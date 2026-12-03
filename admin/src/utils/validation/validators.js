@@ -1,74 +1,38 @@
-import { todayInNairobi } from './dates.js';
-export { todayInNairobi, isValidDate } from './dates.js';
-import { fieldErrors } from './schemaHelpers.js';
-import { getEmployeeSchema, departmentSchema, jobGradeSchema } from './workforceSchemas.js';
-import {
-  DEPARTMENTS,
-  JOB_GRADES,
-} from "../constants/constants.js";
+import { z } from 'zod';
 
-// Validate employee form fields before submission.
-export function validateEmployee(
-  values, employees = [], originalId = null,
-  { importMode = false, departments = DEPARTMENTS, grades = JOB_GRADES } = {},
-) {
-  const schema = getEmployeeSchema({ importMode, originalId });
-  return validateEmployeeRules(values, employees, originalId,
-    { importMode, departments, grades }, fieldErrors(schema, values));
-}
+export const emailSchema = z.string().email('Please enter a valid email address');
+export const phoneSchema = z.string().min(9, 'Phone number must be at least 9 digits');
 
-// Context-dependent checks shared by the employee form and CSV validation.
-export function validateEmployeeRules(
-  values, employees = [], originalId = null,
-  { importMode = false, departments = DEPARTMENTS, grades = JOB_GRADES } = {},
-  errors = {},
-) {
-  if (!values || typeof values !== 'object') return errors;
-  const id = typeof values.id === 'string' ? values.id.trim() : '';
-  const login = typeof values.email === 'string' ? values.email.trim() : '';
-  const others = employees.filter(employee => employee.id !== originalId);
-  if (!errors.id && others.some(employee => employee.id.toLowerCase() === id.toLowerCase()))
-    errors.id = 'This employee ID is already in use.';
-  if (!errors.email && others.some(employee => employee.email?.toLowerCase() === login.toLowerCase()))
-    errors.email = 'This email or login ID is already in use.';
-  if (!departments.includes(values.department)) errors.department = 'Select a department.';
-  if (!grades.some(grade => grade.name === values.grade)) errors.grade = 'Select a civil job grade.';
-  if (!importMode && !errors.birthDate) {
-    if (values.birthDate > todayInNairobi())
-      errors.birthDate = 'Enter a valid birth date that is not in the future.';
-    else if (!errors.hiredDate && values.hiredDate < values.birthDate)
-      errors.hiredDate = 'Hired date cannot be before birth date.';
-  }
-  return errors;
-}
+export const employeeFormSchema = z.object({
+  firstName: z.string().min(2, 'First name is required'),
+  lastName: z.string().min(2, 'Last name is required'),
+  email: emailSchema,
+  phone: phoneSchema,
+  department: z.string().min(1, 'Please select a department'),
+  designation: z.string().min(2, 'Designation / Job title is required'),
+  employmentType: z.string().min(1, 'Please select employment type'),
+  joinDate: z.string().min(1, 'Joining date is required'),
+  salary: z.coerce.number().min(0, 'Salary must be a positive number'),
+  grade: z.string().optional(),
+});
 
-export function validateDepartment(values, departments, employees) {
-  return validateDepartmentRules(values, departments, employees, fieldErrors(departmentSchema, values));
-}
+export const leaveFormSchema = z.object({
+  employeeId: z.string().min(1, 'Select employee'),
+  leaveType: z.string().min(1, 'Select leave type'),
+  startDate: z.string().min(1, 'Start date is required'),
+  endDate: z.string().min(1, 'End date is required'),
+  reason: z.string().min(5, 'Reason must be at least 5 characters'),
+});
 
-export function validateDepartmentRules(values, departments, employees, errors = {}) {
-  if (!values || typeof values !== 'object') return errors;
-  const name = typeof values.name === 'string' ? values.name.trim() : '';
-  const code = typeof values.code === 'string' ? values.code.trim() : '';
-  const others = departments.filter(department => department.id !== values.id);
-  if (!errors.name && others.some(department => department.name.toLowerCase() === name.toLowerCase()))
-    errors.name = 'A department with this name already exists.';
-  if (!errors.code && others.some(department => department.code.toLowerCase() === code.toLowerCase()))
-    errors.code = 'This department code is already in use.';
-  const original = departments.find(department => department.id === values.id);
-  if (values.headId && !employees.some(employee => employee.id === values.headId && employee.department === original?.name))
-    errors.headId = 'Choose an employee assigned to this department.';
-  return errors;
-}
+export const jobFormSchema = z.object({
+  title: z.string().min(3, 'Title is required'),
+  department: z.string().min(1, 'Department is required'),
+  location: z.string().min(2, 'Location is required'),
+  type: z.string().min(1, 'Job type is required'),
+  experience: z.string().min(1, 'Experience requirement is required'),
+  deadline: z.string().min(1, 'Deadline is required'),
+  description: z.string().min(20, 'Description must be at least 20 characters'),
+});
 
-export function validateJobGrade(values, grades) {
-  return validateJobGradeRules(values, grades, fieldErrors(jobGradeSchema, { ...values }));
-}
-
-export function validateJobGradeRules(values, grades, errors = {}) {
-  if (!values || typeof values !== 'object') return errors;
-  const name = typeof values?.name === 'string' ? values.name.trim().replace(/\s+/g, ' ') : '';
-  if (!errors.name && grades.some(grade => grade.id !== values.id && grade.name.toLowerCase() === name.toLowerCase()))
-    errors.name = 'A grade with this title already exists.';
-  return errors;
-}
+export const isNotEmpty = (val) => val !== undefined && val !== null && String(val).trim().length > 0;
+export const isNumber = (val) => !isNaN(parseFloat(val)) && isFinite(val);

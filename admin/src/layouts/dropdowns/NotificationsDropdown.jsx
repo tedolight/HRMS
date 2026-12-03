@@ -1,40 +1,148 @@
-import Icon from '../../components/common/Icon.jsx'
-import { notificationCategory } from '../../utils/constants/notificationConstants.js'
-import { notificationDate } from '../../services/communications/notificationService.js'
+import React, { useState, useRef, useEffect } from 'react';
+import { Bell, CheckCheck, Trash2, CalendarOff, Receipt, Users, Info } from 'lucide-react';
+import useAdminStore from '../../store';
+import { formatRelativeTime } from '../../utils/formatters/formatDate';
+import { resolveAdminNotificationRoute } from '../../routes/config/routes';
 
-export default function NotificationsDropdown({ notifications, notificationSettings, onOpen, onNavigate }) {
-  const unread = notifications.filter(item => !item.read).length
-  const enabled = notificationSettings.enabled && Object.values(notificationSettings.categories).some(Boolean)
-  // Bring unread updates to the preview while keeping the inbox chronological.
-  const preview = [...notifications].sort((a, b) => Number(a.read) - Number(b.read)).slice(0, 4)
-  return <div id="notification-dropdown" aria-label="Notifications"
-    className="header-dropdown tw:absolute tw:right-0 tw:top-[calc(100%+15px)] tw:w-[350px] tw:max-w-[calc(100vw-30px)] tw:bg-white tw:border tw:border-solid tw:border-border tw:rounded-[10px] tw:[box-shadow:0_12px_35px_#163d3920] tw:max-[768px]:right-[-45px]">
-    <div className="tw:flex tw:items-center tw:justify-between tw:gap-[10px] tw:p-[17px] tw:border-0 tw:border-b tw:border-solid tw:border-border">
-      <div><strong className="tw:block tw:text-[13px]">Notifications</strong><small className="tw:block tw:mt-[5px] tw:text-[11px] tw:text-[var(--text-muted)]">Your workspace updates</small></div>
-      <span className="tw:rounded-full tw:bg-icon-bg tw:text-primary tw:text-[10px] tw:font-semibold tw:p-[5px_8px]">{unread} unread</span>
+const typeIcons = {
+  leave: CalendarOff,
+  payroll: Receipt,
+  recruitment: Users,
+  system: Info,
+};
+
+export const NotificationsDropdown = ({ onNavigate }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const notifications = useAdminStore((state) => state.notifications) || [];
+  const markNotificationAsRead = useAdminStore((state) => state.markNotificationAsRead);
+  const markAllNotificationsAsRead = useAdminStore((state) => state.markAllNotificationsAsRead);
+  const deleteNotification = useAdminStore((state) => state.deleteNotification);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="relative p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+        aria-label="Open notifications"
+      >
+        <Bell className="w-5 h-5" />
+        {unreadCount > 0 && (
+          <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white ring-2 ring-white">
+            {unreadCount}
+          </span>
+        )}
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-slate-200 shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/50">
+            <div className="flex items-center gap-2">
+              <h4 className="text-sm font-bold text-slate-900">Notifications</h4>
+              {unreadCount > 0 && (
+                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-primary/10 text-primary">
+                  {unreadCount} new
+                </span>
+              )}
+            </div>
+            {unreadCount > 0 && (
+              <button
+                onClick={markAllNotificationsAsRead}
+                className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                <span>Mark all read</span>
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
+            {notifications.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-400">
+                No notifications right now.
+              </div>
+            ) : (
+              notifications.map((n) => {
+                const Icon = typeIcons[n.type] || Info;
+
+                return (
+                  <div
+                    key={n.id}
+                    onClick={() => {
+                      markNotificationAsRead(n.id);
+                      setIsOpen(false);
+                      const target = resolveAdminNotificationRoute(n);
+                      if (onNavigate) {
+                        onNavigate(target);
+                      } else {
+                        window.history.pushState(null, '', target);
+                        window.dispatchEvent(new PopStateEvent('popstate'));
+                      }
+                    }}
+                    className={`flex items-start gap-3 p-3.5 hover:bg-slate-50 cursor-pointer transition-colors ${
+                      !n.read ? 'bg-primary/5' : ''
+                    }`}
+                  >
+                    <div className="p-2 rounded-xl bg-slate-100 text-slate-600 flex-shrink-0">
+                      <Icon className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-900 truncate">
+                          {n.title}
+                        </span>
+                        <span className="text-[10px] text-slate-400 flex-shrink-0">
+                          {formatRelativeTime(n.timestamp)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
+                        {n.message}
+                      </p>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteNotification(n.id);
+                      }}
+                      className="p-1 text-slate-300 hover:text-rose-500 rounded transition-colors"
+                      title="Delete notification"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="p-2.5 text-center border-t border-slate-100 bg-slate-50">
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                onNavigate?.('/notifications');
+              }}
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              View all notifications
+            </button>
+          </div>
+        </div>
+      )}
     </div>
-    {preview.length ? <ul className="tw:list-none tw:p-0 tw:m-0 tw:max-h-[min(440px,55dvh)] tw:overflow-y-auto">
-      {preview.map(item => {
-        const category = notificationCategory(item.category)
-        return <li key={item.id} className="tw:border-0 tw:border-b tw:border-solid tw:border-border tw:last:border-b-0">
-          <button type="button" onClick={() => onOpen(item)} className={`tw:flex tw:items-start tw:gap-[10px] tw:p-[14px_17px] tw:w-full tw:border-0 tw:text-left tw:hover:bg-[#eaf7f2] ${item.read ? 'tw:bg-white' : 'tw:bg-[#f1faf7]'}`}>
-            <span className={`tw:inline-flex tw:items-center tw:justify-center tw:shrink-0 tw:size-[32px] tw:rounded-[9px] ${category.tone}`}><Icon name={category.icon} size={17} /></span>
-            <span className="tw:flex-1 tw:min-w-0">
-              <strong className="tw:block tw:text-[11px] tw:font-semibold tw:text-text-primary tw:leading-[1.6] tw:line-clamp-2 tw:[overflow-wrap:anywhere]">{item.title}</strong>
-              <span className="tw:block tw:mt-[4px] tw:text-[11px] tw:text-text-secondary tw:leading-[1.7] tw:line-clamp-2 tw:[overflow-wrap:anywhere]">{item.message}</span>
-              <small className="tw:block tw:mt-[7px] tw:text-[10px] tw:text-[var(--text-muted)]">{notificationDate(item)} · {item.read ? 'Read' : 'Unread'}</small>
-            </span>
-          </button>
-        </li>
-      })}
-    </ul> : <div className="tw:flex tw:flex-col tw:items-center tw:gap-[10px] tw:p-[28px_17px] tw:text-center">
-      <Icon name="check-circle" size={30} className="tw:text-primary" />
-      <strong className="tw:text-[13px]">{enabled ? 'You’re all caught up' : 'Notifications are turned off'}</strong>
-      <p className="tw:text-[12px] tw:text-[var(--text-muted)]">{enabled ? 'New updates in your enabled categories will appear here.' : 'Enable notifications in General Settings to see updates.'}</p>
-      {!enabled && <button type="button" className="tw:p-[7px] tw:border-0 tw:bg-transparent tw:text-primary tw:text-[12px] tw:font-semibold" onClick={() => onNavigate('notification-settings')}>Open notification settings</button>}
-    </div>}
-    <button type="button" onClick={() => onNavigate('notifications')} className="tw:flex tw:items-center tw:justify-center tw:gap-[9px] tw:p-[15px] tw:w-full tw:border-0 tw:border-t tw:border-solid tw:border-border tw:bg-transparent tw:text-primary tw:text-[12px] tw:font-semibold tw:hover:bg-icon-bg">
-      View all notifications <Icon name="arrow" size={17} />
-    </button>
-  </div>
-}
+  );
+};
+
+export default NotificationsDropdown;

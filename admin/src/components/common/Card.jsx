@@ -1,5 +1,36 @@
-// Keep each card's native tag and page-specific layout classes.
-export default function Card({ as: Tag = 'section', background = 'surface', className = '', ...props }) {
-  return <Tag {...props} className={`card tw:card-surface:min-w-0 tw:card-surface:border tw:card-surface:border-solid tw:card-surface:border-border
-          tw:card-surface:rounded-[var(--card-radius)] tw:card-surface:[box-shadow:var(--card-shadow)] ${background === "white" ? "tw:card-surface:bg-white" : "tw:card-surface:bg-surface"}  ${className}`} />
+import React from 'react';
+
+export function Card({ as: Tag = 'div', className = '', children, ...props }) {
+  return (
+    <Tag
+      className={`bg-white border border-[#dbebe3] rounded-2xl shadow-xs transition-all duration-200 hover:shadow-md hover:border-[#b9ddd1] ${className}`}
+      {...props}
+    >
+      {children}
+    </Tag>
+  );
 }
+
+export function CardHeader({ children, className = '', ...props }) {
+  return (
+    <div
+      className={`flex items-center justify-between gap-3 pb-3.5 border-b border-[#edf5f1] mb-4 ${className}`}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function CardTitle({ children, className = '', ...props }) {
+  return (
+    <h3
+      className={`text-base font-bold text-[#0a4738] ${className}`}
+      {...props}
+    >
+      {children}
+    </h3>
+  );
+}
+
+export default Card;

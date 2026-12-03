@@ -1,57 +1,64 @@
-import Icon from './Icon.jsx'
-import Card from './Card.jsx'
+import React from 'react';
 
-export default function StatCard({
+export function StatCard({
   label,
   value,
-  icon,
+  icon: Icon,
   tone = 'green',
   detail,
+  className = '',
 }) {
+  const toneClasses = {
+    green: 'text-[#0d6b52] bg-[#e6f7f1]',
+    amber: 'text-[#b45309] bg-[#fef3c7]',
+    blue: 'text-[#0369a1] bg-[#e0f2fe]',
+    lavender: 'text-[#6d28d9] bg-[#ede9fe]',
+  };
+
+  const dotClasses = {
+    green: 'bg-[#00b887]',
+    amber: 'bg-[#f59e0b]',
+    blue: 'bg-[#0ea5e9]',
+    lavender: 'bg-[#8b5cf6]',
+  };
+
+  const isLongText = String(value ?? '').length > 10;
+
   return (
-    <Card
-      as="article"
-      background="white"
-      className={`stat-card tw:flex tw:items-start tw:gap-[15px] tw:p-[23px_18px_20px] tw:min-h-[138px]
-        tw:min-[1280px]:max-[1440px]:gap-[11px] tw:min-[1280px]:max-[1440px]:px-[14px]
-        tw:min-[1024px]:max-[1280px]:min-h-[125px] tw:max-[768px]:p-[17px_15px] tw:max-[768px]:min-h-[127px]
-        tw:max-[768px]:gap-[12px] tw:max-[480px]:min-h-[110px] tw:max-[480px]:p-[18px_20px]
-        tw:max-[480px]:gap-[17px] `}
+    <article
+      className={`bg-white border border-[#dbebe3] rounded-xl p-[22px_18px_20px] min-h-[135px] shadow-xs hover:shadow-sm hover:border-[#b9ddd1] transition-all duration-200 flex items-start gap-3.5 overflow-hidden min-w-0 ${className}`}
     >
-      <div className={`icon-circle tone-${tone} tw:mt-[1px] tw:min-[1280px]:max-[1440px]:w-[38px] tw:min-[1280px]:max-[1440px]:h-[38px] tw:max-[768px]:w-[40px]
-          tw:max-[768px]:h-[40px] tw:max-[480px]:w-[46px] tw:max-[480px]:h-[46px] tw:shared-base:w-[46px]
-          tw:shared-base:h-[46px] tw:shared-base:shrink-0 tw:shared-base:rounded-[50%] tw:shared-base:inline-flex
-          tw:shared-base:items-center tw:shared-base:justify-center tw:[:where(&.tone-green)]:[color:#0b8972]
-          tw:[:where(&.tone-green)]:[background:#e3f5f0] tw:[:where(&.tone-amber)]:[color:#a36b0d]
-          tw:[:where(&.tone-amber)]:[background:#fff5dd] tw:[:where(&.tone-blue)]:[color:#4b8397]
-          tw:[:where(&.tone-blue)]:[background:#eaf2f7] tw:[:where(&.tone-lavender)]:[color:#7566ba]
-          tw:[:where(&.tone-lavender)]:[background:#f0edfb] `}>
-        <Icon className="tw:min-[1280px]:max-[1440px]:w-[22px]" name={icon} size={25} />
-      </div>
-      <div className="stat-content tw:min-w-0">
-        <h2 className={`tw:text-[11px] tw:font-normal tw:text-[var(--text-secondary)] tw:m-[3px_0_9px] tw:tracking-[0] tw:leading-[1.4]
-          tw:min-[1280px]:max-[1440px]:text-[10px] tw:max-[768px]:text-[10px] tw:max-[480px]:text-[11px]
-          tw:max-[480px]:mt-[0] tw:max-[480px]:mb-[5px] `}>{label}</h2>
-        <p className={`stat-value tw:text-[clamp(22px,_1.9vw,_31px)] tw:font-[650] tw:leading-[1.15] tw:tracking-[-0.7px]
-          tw:whitespace-nowrap tw:[.stat-card:last-child_&]:text-[clamp(20px,_1.68vw,_28px)]
-          tw:min-[1280px]:max-[1440px]:[.stat-card:last-child_&]:text-[21px]
-          tw:min-[1024px]:max-[1280px]:text-[29px]
-          tw:min-[1024px]:max-[1280px]:[.stat-card:last-child_&]:text-[29px] tw:max-[1024px]:text-[30px]
-          tw:max-[1024px]:[.stat-card:last-child_&]:text-[30px] tw:max-[768px]:text-[27px]
-          tw:max-[768px]:[.stat-card:last-child_&]:text-[23px] tw:max-[480px]:text-[29px]
-          tw:max-[480px]:[.stat-card:last-child_&]:text-[29px] `}>{value}</p>
-        <p className={`stat-detail tw:flex tw:items-center tw:gap-[6px] tw:mt-[13px] tw:text-[10px] tw:text-[var(--text-muted)]
-          tw:leading-[1.4] tw:max-[768px]:text-[9px] tw:max-[480px]:mt-[8px] tw:max-[480px]:text-[10px] `}>
-          <span className={`status-dot tone-${tone} tw:[:where(&.tone-green)]:[color:#0b8972] tw:[:where(&.tone-green)]:[background:#e3f5f0]
-          tw:[:where(&.tone-amber)]:[color:#a36b0d] tw:[:where(&.tone-amber)]:[background:#fff5dd]
-          tw:[:where(&.tone-blue)]:[color:#4b8397] tw:[:where(&.tone-blue)]:[background:#eaf2f7]
-          tw:[:where(&.tone-lavender)]:[color:#7566ba] tw:[:where(&.tone-lavender)]:[background:#f0edfb]
-          tw:[:where(&.status-dot)]:inline-block tw:[:where(&.status-dot)]:h-[6px]
-          tw:[:where(&.status-dot)]:w-[6px] tw:[:where(&.status-dot)]:shrink-0
-          tw:[:where(&.status-dot)]:rounded-[50%] tw:[:where(&.status-dot)]:[background:currentColor] `} />
-          {detail}
+      {Icon && (
+        <div
+          className={`w-11 h-11 shrink-0 rounded-full inline-flex items-center justify-center mt-0.5 ${toneClasses[tone] || toneClasses.green}`}
+        >
+          <Icon className="w-5 h-5" />
+        </div>
+      )}
+
+      <div className="flex-1 min-w-0 overflow-hidden">
+        <h4 className="text-[11px] font-medium text-[#516d63] leading-tight mb-2" title={label}>
+          {label}
+        </h4>
+        <p
+          className={`font-bold text-[#0a4738] tracking-tight ${
+            isLongText
+              ? 'text-[15px] sm:text-[16px] leading-snug break-words'
+              : 'text-[clamp(22px,1.9vw,28px)] leading-none whitespace-nowrap'
+          }`}
+          title={typeof value === 'string' || typeof value === 'number' ? String(value) : undefined}
+        >
+          {value}
         </p>
+        {detail && (
+          <p className="flex items-center gap-1.5 mt-3 text-[10px] text-[#7c988e] leading-tight">
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClasses[tone] || dotClasses.green}`} />
+            <span>{detail}</span>
+          </p>
+        )}
       </div>
-    </Card>
-  )
+    </article>
+  );
 }
+
+export default StatCard;

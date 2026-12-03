@@ -1,264 +1,574 @@
-import { IconButton } from '../../components/common/Button.jsx'
-import { Fragment, useId, useState } from 'react'
-import Icon from '../../components/common/Icon.jsx'
-import { NAVIGATION, ATTENDANCE_PAGES, PAYROLL_PAGES, RECRUITMENT_PAGES } from '../../utils/constants/constants.js'
+import React, { useState, useEffect } from 'react';
+import BrandLogo from '../../components/common/BrandLogo';
+import {
+  LayoutDashboard,
+  Users,
+  Building2,
+  GraduationCap,
+  CalendarCheck2,
+  CalendarOff,
+  Receipt,
+  Briefcase,
+  Award,
+  ShieldAlert,
+  TrendingUp,
+  Megaphone,
+  BarChart3,
+  Folder,
+  Globe,
+  Bell,
+  Settings,
+  ChevronDown,
+  LogOut,
+  UserPlus,
+  UserCheck,
+  ClipboardList,
+  Clock,
+  Sliders,
+  FileText,
+  Wallet,
+  FileSpreadsheet,
+} from 'lucide-react';
+import useAdminStore from '../../store';
 
-// Shared classes keep the five navigation groups easy to compare and debug.
-const navBase = 'nav-item tw:flex tw:items-center tw:gap-4 tw:min-h-[46px] tw:py-3 tw:px-4 tw:text-[13px] tw:rounded-lg tw:[transition:background_0.15s] tw:min-[1280px]:max-[1440px]:gap-[13px] tw:min-[1280px]:max-[1440px]:px-[13px] tw:min-[1280px]:max-[1440px]:text-[12px] tw:min-[1024px]:max-[1280px]:gap-3 tw:min-[1024px]:max-[1280px]:px-3 tw:min-[1024px]:max-[1280px]:text-[12px]'
-function navItemClass(active, toggle = false) {
-  return navBase + (toggle ? ' employee-nav-toggle tw:w-full tw:[border:0] tw:text-left tw:[&[aria-expanded=false]_.employee-nav-chevron]:[transform:rotate(-90deg)]' : '') + (active
-    ? ' active tw:text-white tw:[background:linear-gradient(100deg,#207469,#19594f)] tw:[box-shadow:inset_0_1px_0_#ffffff08,0_3px_12px_#042c2910] tw:font-semibold tw:[&_svg]:text-[#e1f9f2] tw:[&_svg]:fill-[#daf5ef22]'
-    : ' tw:[background:transparent] tw:hover:bg-[#ffffff0a] tw:[&>svg]:text-[#bfd5d4]')
-}
-function subnavLinkClass(selected) {
-  return 'tw:flex tw:items-center tw:gap-[13px] tw:min-h-[34px] tw:rounded-md tw:[padding:8px_15px_8px_34px] tw:text-[11px]' + (selected
-    ? ' selected tw:bg-[#166358] tw:text-white tw:font-semibold'
-    : ' tw:text-[#d6e8e4] tw:hover:bg-[#ffffff0a]')
-}
-const landscapeShape = 'tw:[clip-path:polygon(0_70%,14%_57%,24%_64%,43%_43%,52%_48%,72%_26%,100%_57%,100%_100%,0_100%)]'
-
-export default function Sidebar({
+export const Sidebar = ({
+  activePath = '/',
   onNavigate,
-  mobile = false,
-  activePage = 'dashboard',
-  account,
-}) {
-  const employeesActive = [
-    'employees',
-    'employee',
-    'add-employee',
-    'edit-employee',
-  ].includes(activePage)
-  const attendanceActive = ATTENDANCE_PAGES.some((item) => item.id === activePage)
-  const leaveActive = ['leave', 'leave-settings'].includes(activePage)
-  const payrollActive = PAYROLL_PAGES.some((item) => item.id === activePage)
-  const recruitmentActive = RECRUITMENT_PAGES.some((item) => item.id === activePage)
-  const activeSection = payrollActive ? 'payroll' : leaveActive ? 'leave' : attendanceActive ? 'attendance' : employeesActive ? 'employees' : activePage
-  const submenuId = useId()
-  const attendanceSubmenuId = useId()
-  const leaveSubmenuId = useId()
-  const payrollSubmenuId = useId()
-  const recruitmentSubmenuId = useId()
-  const [employeeMenu, setEmployeeMenu] = useState({
-    page: activePage,
-    open: employeesActive,
-  })
-  // Open the group on employee routes unless it was toggled on this page.
-  const employeesOpen =
-    employeeMenu.page === activePage ? employeeMenu.open : employeesActive
-  const [attendanceMenu, setAttendanceMenu] = useState({ page: activePage, open: attendanceActive })
-  const attendanceOpen = attendanceMenu.page === activePage ? attendanceMenu.open : attendanceActive
-  const [leaveMenu, setLeaveMenu] = useState({ page: activePage, open: leaveActive })
-  const leaveOpen = leaveMenu.page === activePage ? leaveMenu.open : leaveActive
-  const [payrollMenu, setPayrollMenu] = useState({ page: activePage, open: payrollActive })
-  const payrollOpen = payrollMenu.page === activePage ? payrollMenu.open : payrollActive
-  const [recruitmentMenu, setRecruitmentMenu] = useState({ page: activePage, open: recruitmentActive })
-  const recruitmentOpen = recruitmentMenu.page === activePage ? recruitmentMenu.open : recruitmentActive
+  isMobileOpen = false,
+  onCloseMobile,
+}) => {
+  const adminUser = useAdminStore((state) => state.adminUser);
+
+  // Normalize path removing any hash
+  const normPath = (activePath || '/').replace(/^#/, '');
+  const cleanPath = normPath.startsWith('/') ? normPath : '/' + normPath;
+
+  const isDashboard = cleanPath === '/' || cleanPath === '/dashboard';
+  const isEmployees = cleanPath.startsWith('/employees');
+  const isDepartments = cleanPath.startsWith('/departments');
+  const isGrades = cleanPath.startsWith('/grades');
+  const isAttendance = cleanPath.startsWith('/attendance');
+  const isLeave = cleanPath.startsWith('/leave');
+  const isPayroll = cleanPath.startsWith('/payroll');
+  const isRecruitment = cleanPath.startsWith('/recruitment');
+  const isRewards = cleanPath.startsWith('/rewards');
+  const isDiscipline = cleanPath.startsWith('/discipline');
+  const isCareer = cleanPath.startsWith('/career');
+  const isAnnouncements = cleanPath.startsWith('/announcements');
+  const isReports = cleanPath.startsWith('/reports');
+  const isDocuments = cleanPath.startsWith('/documents');
+  const isServices = cleanPath.startsWith('/services');
+  const isNotifications = cleanPath.startsWith('/notifications');
+  const isSettings = cleanPath.startsWith('/settings');
+
+  const [openSubmenus, setOpenSubmenus] = useState({
+    employees: isEmployees,
+    attendance: isAttendance,
+    leave: isLeave,
+    payroll: isPayroll,
+    recruitment: isRecruitment,
+  });
+
+  useEffect(() => {
+    if (isEmployees) setOpenSubmenus((p) => ({ ...p, employees: true }));
+    if (isAttendance) setOpenSubmenus((p) => ({ ...p, attendance: true }));
+    if (isLeave) setOpenSubmenus((p) => ({ ...p, leave: true }));
+    if (isPayroll) setOpenSubmenus((p) => ({ ...p, payroll: true }));
+    if (isRecruitment) setOpenSubmenus((p) => ({ ...p, recruitment: true }));
+  }, [isEmployees, isAttendance, isLeave, isPayroll, isRecruitment]);
+
+  const toggleSubmenu = (key, e) => {
+    e.stopPropagation();
+    setOpenSubmenus((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const navItemClass = (isActive) =>
+    `flex items-center gap-3.5 min-h-[44px] py-2.5 px-3.5 text-[13px] rounded-xl transition-all duration-200 cursor-pointer w-full text-left select-none ${
+      isActive
+        ? 'text-white font-bold bg-gradient-to-r from-[#0d6b52] to-[#0a5742] shadow-[0_4px_14px_rgba(13,107,82,0.35)] border border-[#34d399]/30'
+        : 'text-[#d1fae5]/85 hover:text-white hover:bg-white/10 font-medium'
+    }`;
+
+  const subItemClass = (isSelected) =>
+    `flex items-center gap-2.5 min-h-[34px] rounded-lg pl-8 pr-3 text-[12px] transition-all duration-150 cursor-pointer w-full text-left select-none ${
+      isSelected
+        ? 'bg-[#0d6b52] text-white font-semibold shadow-xs'
+        : 'text-[#a7f3d0]/80 hover:text-white hover:bg-white/10'
+    }`;
+
+  const handleNav = (path) => {
+    onNavigate?.(path);
+    if (isMobileOpen && onCloseMobile) onCloseMobile();
+  };
+
   return (
-    <aside
-      className={`sidebar tw:fixed tw:[inset:0_auto_0_0] tw:w-[var(--sidebar-width)] tw:z-30 tw:flex tw:flex-col
-        tw:[background:linear-gradient(160deg,#0b3432_0%,#0c3534_55%,var(--sidebar-bottom)_100%)]
-        tw:text-[var(--sidebar-text)] tw:overflow-y-auto tw:[scrollbar-width:thin]
-        tw:[scrollbar-color:#31635c_transparent] ${mobile ? "sidebar-mobile tw:max-[1024px]:relative tw:max-[1024px]:w-full tw:max-[1024px]:overflow-visible tw:max-[1024px]:flex-1" : "tw:max-[1024px]:hidden"}`}
-      aria-label={`${account.role} navigation`}
-    >
-      <a
-        className={`brand tw:flex tw:items-center tw:gap-[13px] tw:[padding:25px_25px_28px] tw:shrink-0
-          tw:min-[1024px]:max-[1440px]:px-5 ${mobile ? "tw:max-[1024px]:pt-[10px]" : ""}`}
-        href="#dashboard"
-        onClick={(event) => {
-          event.preventDefault()
-          onNavigate('dashboard')
-        }}
-        aria-label="HRMS dashboard"
+    <>
+      {/* Mobile Backdrop */}
+      {isMobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden"
+          onClick={onCloseMobile}
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-[252px] flex flex-col justify-between transition-transform duration-200 ease-in-out lg:translate-x-0 ${
+          isMobileOpen ? 'translate-x-0' : '-translate-x-full'
+        } bg-gradient-to-b from-[#092f24] via-[#0b3d2f] to-[#06221a] text-[#d1fae5] border-r border-[#124b3b] select-none overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#145341_transparent]`}
       >
-        <svg
-          className="brand-mark"
-          width="35"
-          height="39"
-          viewBox="0 0 35 39"
-          aria-hidden="true"
-        >
-          <path
-            fill="#10ba91"
-            d="M15 3h13a6 6 0 0 1 6 6v22a6 6 0 0 1-10 4L11 22V9a6 6 0 0 1 4-6"
-          />
-          <path fill="#079d7a" d="m16 12 12 13-11 11a6 6 0 0 1-9-4V20z" />
-          <path
-            fill="#19c59b"
-            d="M7 20h3l8 8-8 8H7a6 6 0 0 1-6-6v-4a6 6 0 0 1 6-6"
-          />
-        </svg>
-        <span>
-          <strong className="tw:block tw:text-[24px] tw:font-[650] tw:tracking-[0.4px] tw:text-[#f4ffff] tw:leading-[1.2]">HRMS</strong>
-          <small className="tw:text-[9px] tw:whitespace-nowrap tw:block tw:text-[#c7dbdc] tw:mt-[3px] tw:tracking-[0.1px]
-          tw:min-[1024px]:max-[1440px]:text-[8px]">People · Process · Progress</small>
-        </span>
-      </a>
-      <div className="sidebar-label tw:text-[#749d99] tw:text-[9px] tw:tracking-[1.6px] tw:font-semibold tw:[padding:7px_31px_13px]">WORKSPACE</div>
-      <nav className="sidebar-nav tw:py-0 tw:px-4 tw:flex tw:flex-col tw:gap-[5px] tw:min-[1280px]:max-[1440px]:px-[13px]">
-        {NAVIGATION.map((item) => (
-          <Fragment key={item.id}>
-            {item.id === 'employees' ? (
+        <div className="flex flex-col flex-1">
+          {/* Brand Identity with exact original text */}
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNav('/');
+            }}
+            className="flex items-center gap-[13px] px-[25px] pt-[25px] pb-[28px] shrink-0 cursor-pointer"
+          >
+            <BrandLogo className="w-8 h-9 shrink-0 drop-shadow" />
+            <div>
+              <strong className="block text-[24px] font-[650] tracking-[0.4px] text-[#f4ffff] leading-[1.2]">
+                HRMS
+              </strong>
+              <small className="text-[9px] whitespace-nowrap block text-[#c7dbdc] mt-[3px] tracking-[0.1px]">
+                People · Process · Progress
+              </small>
+            </div>
+          </a>
+
+          {/* Section Label */}
+          <div className="text-[#86b9a7] text-[9px] tracking-[1.6px] font-semibold px-[31px] py-[7px_13px]">
+            WORKSPACE
+          </div>
+
+          {/* Navigation Links */}
+          <nav className="flex flex-col gap-[5px] px-4">
+            {/* Dashboard */}
+            <button
+              type="button"
+              className={navItemClass(isDashboard)}
+              onClick={() => handleNav('/')}
+            >
+              <LayoutDashboard className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Dashboard</span>
+              {isDashboard && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Employees */}
+            <div>
               <button
                 type="button"
-                className={navItemClass(employeesActive, true)}
-                aria-expanded={employeesOpen}
-                aria-controls={submenuId}
-                onClick={() =>
-                  setEmployeeMenu({ page: activePage, open: !employeesOpen })
-                }
-              >
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-                <Icon
-                  name="chevron-down"
-                  className="employee-nav-chevron tw:ml-auto tw:[transition:transform_0.15s]"
-                  size={15}
-                />
-              </button>
-            ) : item.id === 'attendance' ? (
-              <button type="button"
-                className={navItemClass(attendanceActive, true)}
-                aria-expanded={attendanceOpen} aria-controls={attendanceSubmenuId}
-                onClick={() => setAttendanceMenu({ page: activePage, open: !attendanceOpen })}>
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-                <Icon name="chevron-down" className="employee-nav-chevron tw:ml-auto tw:[transition:transform_0.15s]" size={15} />
-              </button>
-            ) : item.id === 'leave' ? (
-              <button
-                type="button"
-                className={navItemClass(leaveActive, true)}
-                aria-expanded={leaveOpen}
-                aria-controls={leaveSubmenuId}
-                onClick={() => setLeaveMenu({ page: activePage, open: !leaveOpen })}
-              >
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-                <Icon name="chevron-down" className="employee-nav-chevron tw:ml-auto tw:[transition:transform_0.15s]" size={15} />
-              </button>
-            ) : item.id === 'recruitment' ? (
-              <button type="button" className={navItemClass(recruitmentActive, true)}
-                aria-expanded={recruitmentOpen} aria-controls={recruitmentSubmenuId}
-                onClick={() => setRecruitmentMenu({ page: activePage, open: !recruitmentOpen })}>
-                <Icon name={item.icon} /><span>{item.label}</span><Icon name="chevron-down" className="employee-nav-chevron tw:ml-auto tw:[transition:transform_0.15s]" size={15} />
-              </button>
-            ) : item.id === 'payroll' ? (
-              <button type="button" className={navItemClass(payrollActive, true)}
-                aria-expanded={payrollOpen} aria-controls={payrollSubmenuId} onClick={() => setPayrollMenu({ page: activePage, open: !payrollOpen })}>
-                <Icon name={item.icon} /><span>{item.label}</span><Icon name="chevron-down" className="employee-nav-chevron tw:ml-auto tw:[transition:transform_0.15s]" size={15} />
-              </button>
-            ) : (
-              <a
-                className={navItemClass(item.id === activeSection, false)}
-                href={`#${item.id}`}
-                aria-current={item.id === activeSection ? 'page' : undefined}
-                onClick={(event) => {
-                  event.preventDefault()
-                  onNavigate(item.id)
+                className={navItemClass(isEmployees)}
+                onClick={() => {
+                  setOpenSubmenus((prev) => ({ ...prev, employees: !prev.employees }));
+                  handleNav('/employees');
                 }}
               >
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-                {item.id === activeSection && (
-                  <span className="nav-active-dot tw:size-[5px] tw:rounded-[50%] tw:ml-auto tw:bg-[#63ceb2]" />
-                )}
-              </a>
-            )}
-            {item.id === 'recruitment' && <div className="employee-subnav tw:grid tw:gap-[3px] tw:[margin:4px_0_8px] tw:[&[hidden]]:hidden" id={recruitmentSubmenuId} hidden={!recruitmentOpen}>
-              {RECRUITMENT_PAGES.map((page) => <a key={page.id} href={page.href} className={subnavLinkClass(activePage === page.id)}
-                aria-current={activePage === page.id ? 'page' : undefined}
-                onClick={(event) => { event.preventDefault(); onNavigate(page.id) }}><span className="tw:size-1 tw:rounded-[50%] tw:bg-current tw:shrink-0" />{page.label}</a>)}
-            </div>}
-            {item.id === 'payroll' && <div className="employee-subnav tw:grid tw:gap-[3px] tw:[margin:4px_0_8px] tw:[&[hidden]]:hidden" id={payrollSubmenuId} hidden={!payrollOpen}>
-              {PAYROLL_PAGES.map((page) => <a key={page.id} href={page.href} className={subnavLinkClass(activePage === page.id)}
-                aria-current={activePage === page.id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onNavigate(page.id) }}><span className="tw:size-1 tw:rounded-[50%] tw:bg-current tw:shrink-0" />{page.label}</a>)}
-            </div>}
-            {item.id === 'attendance' && (
-              <div className="employee-subnav tw:grid tw:gap-[3px] tw:[margin:4px_0_8px] tw:[&[hidden]]:hidden" id={attendanceSubmenuId} hidden={!attendanceOpen}>
-                {ATTENDANCE_PAGES.map((page) => (
-                  <a key={page.id} href={page.href}
-                    className={subnavLinkClass(activePage === page.id)}
-                    aria-current={activePage === page.id ? 'page' : undefined}
-                    onClick={(event) => { event.preventDefault(); onNavigate(page.id) }}>
-                    <span className="tw:size-1 tw:rounded-[50%] tw:bg-current tw:shrink-0" />{page.label}
-                  </a>
-                ))}
-              </div>
-            )}
-            {item.id === 'leave' && <div className="employee-subnav tw:grid tw:gap-[3px] tw:[margin:4px_0_8px] tw:[&[hidden]]:hidden" id={leaveSubmenuId} hidden={!leaveOpen}>
-              {[['leave', 'Requests', '#/leave'], ['leave-settings', 'Settings & Entitlements', '#/leave/settings']].map(([page, label, href]) =>
-                <a key={page} href={href} className={subnavLinkClass(activePage === page)} aria-current={activePage === page ? 'page' : undefined}
-                  onClick={(event) => { event.preventDefault(); onNavigate(page) }}><span className="tw:size-1 tw:rounded-[50%] tw:bg-current tw:shrink-0" />{label}</a>,
-              )}
-            </div>}
-            {item.id === 'employees' && (
-              <div
-                className="employee-subnav tw:grid tw:gap-[3px] tw:[margin:4px_0_8px] tw:[&[hidden]]:hidden"
-                id={submenuId}
-                hidden={!employeesOpen}
-              >
-                {[
-                  ['employees', 'Employee Directory'],
-                  ['add-employee', 'Add Employee'],
-                ].map(([page, label]) => (
-                  <a
-                    key={page}
-                    href={
-                      page === 'employees' ? '#/employees' : '#/employees/new'
-                    }
-                    className={subnavLinkClass(activePage === page)}
-                    aria-current={activePage === page ? 'page' : undefined}
-                    onClick={(event) => {
-                      event.preventDefault()
-                      onNavigate(page)
-                    }}
+                <Users className="w-[17px] h-[17px] text-[#bfd5d4]" />
+                <span className="flex-1">Employees</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#bfd5d4] transition-transform duration-200 ${
+                    openSubmenus.employees ? 'rotate-0' : '-rotate-90'
+                  }`}
+                  onClick={(e) => toggleSubmenu('employees', e)}
+                />
+              </button>
+              {openSubmenus.employees && (
+                <div className="grid gap-[3px] my-1">
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath.startsWith('/employees') && !cleanPath.includes('new') && !cleanPath.includes('action=add'))}
+                    onClick={() => handleNav('/employees')}
                   >
-                    <span className="tw:size-1 tw:rounded-[50%] tw:bg-current tw:shrink-0" />
-                    {label}
-                  </a>
-                ))}
-              </div>
-            )}
-          </Fragment>
-        ))}
-      </nav>
-      <div className={`sidebar-bottom tw:relative tw:mt-auto tw:pt-[145px] tw:min-h-[310px] ${mobile ? "tw:max-[1024px]:pt-[35px] tw:max-[1024px]:min-h-[100px]" : ""} tw:shrink-0 `}>
-        <div className={`sidebar-landscape tw:absolute tw:[inset:17px_0_70px] tw:overflow-hidden tw:opacity-[0.45] tw:pointer-events-none ${mobile ? "tw:max-[1024px]:hidden" : ""}`} aria-hidden="true">
-          <span className={`tw:absolute tw:inset-0 tw:bg-[#164d48] ${landscapeShape}`} />
-          <span className="tw:absolute tw:inset-0 tw:bg-[#0e403d] tw:[transform:translateY(27px)]
-          tw:[clip-path:polygon(0_65%,22%_40%,40%_63%,54%_47%,72%_57%,85%_40%,100%_50%,100%_100%,0_100%)]" />
-          <span className={`tw:absolute tw:inset-0 tw:bg-[#082f2e] tw:[transform:translateY(58px)] ${landscapeShape}`} />
+                    <Users className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Employee Directory</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath.includes('new') || cleanPath.includes('action=add'))}
+                    onClick={() => handleNav('/employees/new')}
+                  >
+                    <UserPlus className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Add Employee</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Departments */}
+            <button
+              type="button"
+              className={navItemClass(isDepartments)}
+              onClick={() => handleNav('/departments')}
+            >
+              <Building2 className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Departments</span>
+              {isDepartments && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Grades & Scales */}
+            <button
+              type="button"
+              className={navItemClass(isGrades)}
+              onClick={() => handleNav('/grades')}
+            >
+              <GraduationCap className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Grades &amp; Scales</span>
+              {isGrades && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Attendance */}
+            <div>
+              <button
+                type="button"
+                className={navItemClass(isAttendance)}
+                onClick={() => {
+                  setOpenSubmenus((prev) => ({ ...prev, attendance: !prev.attendance }));
+                  handleNav('/attendance');
+                }}
+              >
+                <CalendarCheck2 className="w-[17px] h-[17px] text-[#bfd5d4]" />
+                <span className="flex-1">Attendance</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#bfd5d4] transition-transform duration-200 ${
+                    openSubmenus.attendance ? 'rotate-0' : '-rotate-90'
+                  }`}
+                  onClick={(e) => toggleSubmenu('attendance', e)}
+                />
+              </button>
+              {openSubmenus.attendance && (
+                <div className="grid gap-[3px] my-1">
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/attendance')}
+                    onClick={() => handleNav('/attendance')}
+                  >
+                    <CalendarCheck2 className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Overview</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/attendance/logs')}
+                    onClick={() => handleNav('/attendance/logs')}
+                  >
+                    <ClipboardList className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Check-In Logs</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/attendance/late')}
+                    onClick={() => handleNav('/attendance/late')}
+                  >
+                    <Clock className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Late Arrivals</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/attendance/settings')}
+                    onClick={() => handleNav('/attendance/settings')}
+                  >
+                    <Sliders className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Attendance Settings</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Leave Approvals */}
+            <div>
+              <button
+                type="button"
+                className={navItemClass(isLeave)}
+                onClick={() => {
+                  setOpenSubmenus((prev) => ({ ...prev, leave: !prev.leave }));
+                  handleNav('/leave');
+                }}
+              >
+                <CalendarOff className="w-[17px] h-[17px] text-[#bfd5d4]" />
+                <span className="flex-1">Leave Approvals</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#bfd5d4] transition-transform duration-200 ${
+                    openSubmenus.leave ? 'rotate-0' : '-rotate-90'
+                  }`}
+                  onClick={(e) => toggleSubmenu('leave', e)}
+                />
+              </button>
+              {openSubmenus.leave && (
+                <div className="grid gap-[3px] my-1">
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/leave' || cleanPath === '/leave/requests')}
+                    onClick={() => handleNav('/leave')}
+                  >
+                    <FileText className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Requests</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/leave/settings')}
+                    onClick={() => handleNav('/leave/settings')}
+                  >
+                    <Sliders className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Settings &amp; Entitlements</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Payroll */}
+            <div>
+              <button
+                type="button"
+                className={navItemClass(isPayroll)}
+                onClick={() => {
+                  setOpenSubmenus((prev) => ({ ...prev, payroll: !prev.payroll }));
+                  handleNav('/payroll');
+                }}
+              >
+                <Receipt className="w-[17px] h-[17px] text-[#bfd5d4]" />
+                <span className="flex-1">Payroll</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#bfd5d4] transition-transform duration-200 ${
+                    openSubmenus.payroll ? 'rotate-0' : '-rotate-90'
+                  }`}
+                  onClick={(e) => toggleSubmenu('payroll', e)}
+                />
+              </button>
+              {openSubmenus.payroll && (
+                <div className="grid gap-[3px] my-1">
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/payroll')}
+                    onClick={() => handleNav('/payroll')}
+                  >
+                    <Wallet className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Payroll Overview</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/payroll/deductions')}
+                    onClick={() => handleNav('/payroll/deductions')}
+                  >
+                    <Receipt className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Deductions</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/payroll/reports')}
+                    onClick={() => handleNav('/payroll/reports')}
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Payroll Reports</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Recruitment */}
+            <div>
+              <button
+                type="button"
+                className={navItemClass(isRecruitment)}
+                onClick={() => {
+                  setOpenSubmenus((prev) => ({ ...prev, recruitment: !prev.recruitment }));
+                  handleNav('/recruitment');
+                }}
+              >
+                <Briefcase className="w-[17px] h-[17px] text-[#bfd5d4]" />
+                <span className="flex-1">Recruitment</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#bfd5d4] transition-transform duration-200 ${
+                    openSubmenus.recruitment ? 'rotate-0' : '-rotate-90'
+                  }`}
+                  onClick={(e) => toggleSubmenu('recruitment', e)}
+                />
+              </button>
+              {openSubmenus.recruitment && (
+                <div className="grid gap-[3px] my-1">
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/recruitment')}
+                    onClick={() => handleNav('/recruitment')}
+                  >
+                    <Briefcase className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Job Postings</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={subItemClass(cleanPath === '/recruitment/applicants')}
+                    onClick={() => handleNav('/recruitment/applicants')}
+                  >
+                    <UserCheck className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    <span>Applications</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Rewards */}
+            <button
+              type="button"
+              className={navItemClass(isRewards)}
+              onClick={() => handleNav('/rewards')}
+            >
+              <Award className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Rewards</span>
+              {isRewards && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Discipline */}
+            <button
+              type="button"
+              className={navItemClass(isDiscipline)}
+              onClick={() => handleNav('/discipline')}
+            >
+              <ShieldAlert className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Discipline</span>
+              {isDiscipline && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Career Tracking */}
+            <button
+              type="button"
+              className={navItemClass(isCareer)}
+              onClick={() => handleNav('/career')}
+            >
+              <TrendingUp className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Career Tracking</span>
+              {isCareer && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Announcements */}
+            <button
+              type="button"
+              className={navItemClass(isAnnouncements)}
+              onClick={() => handleNav('/announcements')}
+            >
+              <Megaphone className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Announcements</span>
+              {isAnnouncements && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Reports */}
+            <button
+              type="button"
+              className={navItemClass(isReports)}
+              onClick={() => handleNav('/reports')}
+            >
+              <BarChart3 className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Reports</span>
+              {isReports && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Documents */}
+            <button
+              type="button"
+              className={navItemClass(isDocuments)}
+              onClick={() => handleNav('/documents')}
+            >
+              <Folder className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Documents</span>
+              {isDocuments && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Services */}
+            <button
+              type="button"
+              className={navItemClass(isServices)}
+              onClick={() => handleNav('/services')}
+            >
+              <Globe className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Services</span>
+              {isServices && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* Notifications */}
+            <button
+              type="button"
+              className={navItemClass(isNotifications)}
+              onClick={() => handleNav('/notifications')}
+            >
+              <Bell className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">Notifications</span>
+              {isNotifications && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+
+            {/* General Settings */}
+            <button
+              type="button"
+              className={navItemClass(isSettings)}
+              onClick={() => handleNav('/settings')}
+            >
+              <Settings className="w-[17px] h-[17px] text-[#bfd5d4]" />
+              <span className="flex-1">General Settings</span>
+              {isSettings && (
+                <span className="nav-active-dot w-[5px] h-[5px] rounded-full ml-auto bg-[#34d399] shadow-[0_0_8px_#34d399] animate-pulse" />
+              )}
+            </button>
+          </nav>
         </div>
-        <div className={`sidebar-slogan tw:relative tw:text-[#a0bdbb] tw:text-[13px] tw:leading-[1.5] tw:[padding:0_32px_26px] ${mobile ? "tw:max-[1024px]:hidden" : ""}`}>
-          Great teams
-          <br />
-          build great things
-          <span className="tw:block tw:w-7 tw:h-[2px] tw:bg-[#21af90] tw:mt-[15px]" />
+
+        {/* Sidebar Footer with slogan & profile */}
+        <div className="relative mt-auto pt-8 shrink-0">
+          <div className="text-[#a0bdbb] text-[13px] leading-[1.5] px-8 pb-5">
+            Great teams
+            <br />
+            build great things
+            <span className="block w-7 h-[2px] bg-[#21af90] mt-3" />
+          </div>
+
+          <div className="relative flex items-center py-4 px-5 gap-2.5 border-t border-[#124b3b] bg-[#06221a]/60">
+            <span className="inline-flex shrink-0 items-center justify-center rounded-xl font-bold w-[36px] h-[36px] text-white bg-[#0d6b52] border border-[#34d399]/30 text-xs shadow-xs">
+              {(adminUser?.name || 'B').charAt(0).toUpperCase()}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleNav('/profile')}
+              className="flex-1 min-w-0 bg-transparent border-0 p-0 text-left cursor-pointer"
+            >
+              <strong className="block text-white text-xs font-bold truncate">
+                {adminUser?.role || 'HR Manager'}
+              </strong>
+              <span className="block truncate text-[10px] text-[#86b9a7] font-medium">
+                {adminUser?.name || 'Besufekad Ermias'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNav('/login')}
+              className="p-1.5 text-[#86b9a7] hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer border-0 bg-transparent"
+              title="Log out"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
         </div>
-        <div className={`sidebar-profile tw:relative tw:flex tw:items-center tw:py-[17px] tw:px-5 tw:gap-[10px]
-          tw:[border-top:1px_solid_#ffffff0d] tw:bg-[#062a291f] ${mobile ? "tw:max-[1024px]:mt-[10px]" : ""}`}>
-          <span className="avatar sidebar-avatar tw:inline-flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-[50%]
-          tw:font-semibold tw:size-[34px] tw:text-[#b6ebda] tw:[background:#1d5c53] tw:border tw:border-solid
-          tw:border-[#3c78694d] tw:text-[13px] tw:shared-base:inline-flex tw:shared-base:shrink-0
-          tw:shared-base:items-center tw:shared-base:justify-center tw:shared-base:w-[39px] tw:shared-base:h-[39px]
-          tw:shared-base:rounded-[50%] tw:shared-base:[color:#206c62]
-          tw:shared-base:[background:linear-gradient(140deg,_#e3f4ee,_#c9e7e0)]
-          tw:shared-base:[border:3px_solid_white] tw:shared-base:text-[16px] tw:shared-base:font-semibold">{account.profile.fullName.charAt(0).toUpperCase()}</span>
-          <button type="button" onClick={() => onNavigate('profile')} aria-current={activePage === 'profile' ? 'page' : undefined}
-            className="tw:min-w-0 tw:bg-transparent tw:border-0 tw:p-0 tw:text-left tw:rounded-md" aria-label="Open my account">
-            <strong className="tw:block tw:text-[#e2eeec] tw:text-[11px] tw:font-semibold">{account.role}</strong>
-            <span className="tw:block tw:truncate tw:text-[10px] tw:mt-1 tw:text-[#91b0ad]">{account.profile.fullName}</span>
-          </button>
-          <IconButton variant="sidebar"
-            aria-label="Log out"
-            onClick={() => onNavigate('logout')}
-          >
-            <Icon name="logout" size={18} />
-          </IconButton>
-        </div>
-      </div>
-    </aside>
-  )
-}
+      </aside>
+    </>
+  );
+};
+
+export default Sidebar;

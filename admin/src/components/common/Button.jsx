@@ -1,41 +1,80 @@
-const buttonBase = 'tw:inline-flex tw:items-center tw:justify-center tw:gap-[9px] tw:rounded-[7px] tw:border tw:border-solid tw:font-semibold tw:leading-[1.4] tw:[transition:background_0.15s,box-shadow_0.15s]'
-const buttonSizes = {
-  default: 'tw:min-h-[42px] tw:px-[17px] tw:py-[10px] tw:text-[13px]',
-  payslip: 'tw:min-h-[33px] tw:px-[10px] tw:py-[6px] tw:text-[11px]',
-  'leave-manage': 'tw:min-h-[34px] tw:px-[9px] tw:py-[6px] tw:text-[11px]',
+import React from 'react';
+import { motion } from 'framer-motion';
+
+export function Button({
+  as: Tag = 'button',
+  variant = 'primary',
+  size = 'default',
+  className = '',
+  children,
+  ...props
+}) {
+  const base = 'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6b52]/40';
+  
+  const sizes = {
+    default: 'min-h-[42px] px-4 py-2 text-[13px]',
+    sm: 'min-h-[34px] px-3 py-1.5 text-xs',
+    payslip: 'min-h-[33px] px-2.5 py-1.5 text-[11px]',
+    lg: 'min-h-[48px] px-5 py-2.5 text-sm',
+  };
+
+  const variants = {
+    primary: 'bg-[#0d6b52] hover:bg-[#0a5742] text-white shadow-sm hover:shadow-md hover:shadow-[#0d6b52]/20 border border-transparent',
+    secondary: 'bg-white hover:bg-[#e6f7f1] text-[#0d6b52] border border-[#dbebe3] hover:border-[#0d6b52]/30 shadow-xs',
+    danger: 'bg-red-600 hover:bg-red-700 text-white border border-transparent shadow-xs',
+    'danger-outline': 'bg-white hover:bg-red-50 text-red-600 border border-red-200',
+    outline: 'bg-white hover:bg-[#e6f7f1] text-[#0d6b52] border border-[#0d6b52]',
+    ghost: 'bg-transparent hover:bg-[#e6f7f1] text-[#516d63] hover:text-[#0a4738]',
+  };
+
+  return (
+    <Tag
+      className={`${base} ${sizes[size] || sizes.default} ${variants[variant] || variants.primary} ${className}`}
+      {...props}
+    >
+      {children}
+    </Tag>
+  );
 }
 
-const buttonVariants = {
-  primary: 'tw:border-transparent tw:text-white tw:bg-primary tw:[box-shadow:0_3px_8px_#087f6d10] tw:hover:bg-primary-hover',
-  secondary: 'tw:bg-white tw:border-[#d6e4e8] tw:text-text-secondary tw:hover:bg-[var(--search-bg)]',
-  danger: 'tw:border-transparent tw:text-white tw:bg-[#c73f5b] tw:hover:bg-[#ac2d49]',
-  'danger-outline': 'tw:bg-white tw:border-[#f0cbd4] tw:text-[#be3e58] tw:hover:bg-[#fff2f5]',
-  discipline: 'tw:text-white tw:bg-[#df0015] tw:border-[#df0015] tw:hover:bg-[#bd0012] tw:hover:border-[#bd0012]',
-  reject: 'tw:text-[#b52f3f] tw:border-[#f3c6cd] tw:bg-[#fff3f5] tw:hover:bg-[#ffe1e7]',
+export function IconButton({
+  variant = 'default',
+  className = '',
+  children,
+  ...props
+}) {
+  const variants = {
+    default: 'text-[#516d63] hover:text-[#0d6b52] hover:bg-[#e6f7f1]',
+    edit: 'text-[#516d63] hover:text-[#0d6b52] hover:bg-[#e6f7f1] border border-[#dbebe3]',
+    delete: 'text-[#516d63] hover:text-red-600 hover:bg-red-50',
+    menu: 'text-[#516d63] hover:text-[#0a4738] hover:bg-[#f4faf7]',
+  };
+
+  return (
+    <button
+      type="button"
+      className={`inline-flex items-center justify-center p-2 rounded-xl transition-all duration-150 cursor-pointer active:scale-95 ${variants[variant] || variants.default} ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
 }
 
-const iconBase = 'tw:items-center tw:justify-center tw:p-2 tw:bg-transparent'
-const iconVariants = {
-  default: 'tw:inline-flex tw:[border:none] tw:rounded-lg tw:text-text-secondary tw:hover:bg-[#edf6f5] tw:hover:text-primary',
-  edit: 'tw:inline-flex tw:border tw:border-solid tw:border-border tw:rounded-[9px] tw:text-text-secondary tw:hover:bg-[#edf6f5] tw:hover:text-primary',
-  delete: 'tw:inline-flex tw:[border:none] tw:rounded-lg tw:text-text-secondary tw:hover:bg-[#fff0f3] tw:hover:text-[#b42344]',
-  'muted-delete': 'tw:inline-flex tw:[border:none] tw:rounded-lg tw:text-[var(--text-muted)] tw:hover:bg-[#fff0f3] tw:hover:text-[#b42344]',
-  menu: 'tw:hidden tw:max-[1024px]:inline-flex tw:max-[1024px]:shrink-0 tw:[border:none] tw:rounded-lg tw:text-text-secondary tw:hover:bg-[#edf6f5] tw:hover:text-primary',
-  sidebar: 'tw:inline-flex tw:[border:none] tw:rounded-lg tw:text-[#9bbdb7] tw:hover:bg-[#ffffff12] tw:hover:text-primary',
+export function TextButton({
+  className = '',
+  children,
+  ...props
+}) {
+  return (
+    <button
+      type="button"
+      className={`inline-flex items-center gap-1.5 text-xs font-bold text-[#0d6b52] hover:text-[#0a5742] hover:underline bg-transparent border-0 cursor-pointer p-0 transition-all duration-150 active:scale-95 ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
 }
 
-// Marker classes support contextual Tailwind selectors in existing page layouts.
-export default function Button({ as: Tag = 'button', variant = 'primary', size = 'default', className = '', ...props }) {
-  return <Tag {...props} className={`button button-${variant}  ${buttonBase}  ${buttonSizes[size]}  ${buttonVariants[variant]}  ${className}`} />
-}
-
-export function IconButton({ variant = 'default', notification = false, className = '', ...props }) {
-  return <button {...props} className={`icon-button ${iconBase}  ${variant === "sidebar" ? "tw:w-8 tw:h-9 tw:ml-auto" : "tw:size-10"}  ${iconVariants[variant]}  ${notification ? "tw:relative" : ""}  ${className}`} />
-}
-
-export function TextButton({ className = '', ...props }) {
-  return <button {...props} className={`text-button tw:inline-flex tw:items-center tw:justify-center tw:gap-[9px] tw:min-h-9 tw:py-1 tw:pr-0 tw:pl-2
-          tw:[border:0] tw:bg-none tw:bg-transparent tw:text-primary tw:text-[12px] tw:font-semibold
-          tw:whitespace-nowrap tw:hover:text-primary-hover tw:hover:underline tw:max-[768px]:text-[11px]
-          tw:max-[768px]:gap-[5px] ${className}`} />
-}
+export default Button;

@@ -1,213 +1,255 @@
-import { IconButton } from '../../components/common/Button.jsx'
-import { useEffect, useRef, useState } from 'react'
-import Icon from '../../components/common/Icon.jsx'
-import AdminProfileDropdown from '../dropdowns/AdminProfileDropdown.jsx'
-import NotificationsDropdown from '../dropdowns/NotificationsDropdown.jsx'
-import { ATTENDANCE_PAGES } from '../../utils/constants/constants.js'
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Menu, Search, Users, Building2, CalendarCheck, ArrowRight, Compass } from 'lucide-react';
+import NotificationsDropdown from '../dropdowns/NotificationsDropdown';
+import AdminProfileDropdown from '../dropdowns/AdminProfileDropdown';
+import useAdminStore from '../../store';
 
-export default function Header({
-  search,
-  onSearch,
-  onMenu,
+const ADMIN_PAGES = [
+  { title: 'Dashboard', path: '/', keywords: 'home command center overview' },
+  { title: 'Employee Directory', path: '/employees', keywords: 'staff personnel roster' },
+  { title: 'Add New Employee', path: '/employees/new', keywords: 'register hire onboard' },
+  { title: 'Departments', path: '/departments', keywords: 'units teams divisions' },
+  { title: 'Department Structure', path: '/departments/structure', keywords: 'org chart hierarchy' },
+  { title: 'Grades & Scales', path: '/grades', keywords: 'salary scale job grade' },
+  { title: 'Attendance Overview', path: '/attendance', keywords: 'presence timecard' },
+  { title: 'Check-In Logs', path: '/attendance/logs', keywords: 'clock in out logs' },
+  { title: 'Late Arrivals', path: '/attendance/late', keywords: 'tardy late grace' },
+  { title: 'Attendance Settings', path: '/attendance/settings', keywords: 'schedule shift ip' },
+  { title: 'Leave Overview', path: '/leave', keywords: 'vacation entitlement' },
+  { title: 'Pending Leave Requests', path: '/leave/requests', keywords: 'approve reject leave' },
+  { title: 'Leave Settings', path: '/leave/settings', keywords: 'annual days cap' },
+  { title: 'Payroll Overview', path: '/payroll', keywords: 'salary run finance' },
+  { title: 'Payroll Reports', path: '/payroll/reports', keywords: 'payslips history' },
+  { title: 'Deductions & Taxes', path: '/payroll/deductions', keywords: 'erca pension tax' },
+  { title: 'Recruitment Dashboard', path: '/recruitment', keywords: 'jobs vacancies hiring' },
+  { title: 'Post New Job', path: '/recruitment/new', keywords: 'vacancy publish' },
+  { title: 'View Applicants', path: '/recruitment/applicants', keywords: 'candidates pipeline' },
+  { title: 'Rewards & Recognitions', path: '/rewards', keywords: 'awards honors' },
+  { title: 'Discipline & Penalties', path: '/discipline', keywords: 'compliance warnings' },
+  { title: 'Career Tracking', path: '/career', keywords: 'promotions milestones' },
+  { title: 'Announcements', path: '/announcements', keywords: 'circulars notices' },
+  { title: 'Reports', path: '/reports', keywords: 'analytics audit' },
+  { title: 'Documents', path: '/documents', keywords: 'files policies' },
+  { title: 'Services', path: '/services', keywords: 'hr services requests' },
+  { title: 'Notifications', path: '/notifications', keywords: 'alerts inbox' },
+  { title: 'Main Settings', path: '/settings', keywords: 'system config' },
+  { title: 'My Account', path: '/profile', keywords: 'admin profile password' },
+];
+
+export const Header = ({
+  onToggleSidebar,
   onNavigate,
-  notifications,
-  notificationSettings,
-  account,
-  onOpenNotification,
-  activePage = 'dashboard',
-}) {
-  const [menu, setMenu] = useState(null)
-  const menuRef = useRef(null)
-  const profileRef = useRef(null)
-  const notificationRef = useRef(null)
-  const attendanceActive = ATTENDANCE_PAGES.some((item) => item.id === activePage)
-  const unreadCount = notifications.filter(item => !item.read).length
-  const attendanceTableId = {
-    attendance: 'attendance-table',
-    'check-in-logs': 'check-in-logs-table',
-    'late-arrivals': 'late-arrivals-table',
-  }[activePage]
+}) => {
+  const [searchValue, setSearchValue] = useState('');
+  const [open, setOpen] = useState(false);
+  const inputRef = useRef(null);
+  const boxRef = useRef(null);
+
+  const employees = useAdminStore((state) => state.employees) || [];
+  const departments = useAdminStore((state) => state.departments) || [];
+  const leaveRequests = useAdminStore((state) => state.leaveRequests) || [];
+
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+  const searchPlaceholder = pathname.includes('department')
+    ? 'Search departments by name, code, or head...'
+    : pathname.includes('recruitment')
+    ? 'Search job postings by title or department...'
+    : pathname.includes('payroll')
+    ? 'Search payroll by employee name, ID, or department...'
+    : pathname.includes('leave')
+    ? 'Search leave by name, serial number, or department...'
+    : 'Search employees, departments, or records...';
 
   useEffect(() => {
-    if (!menu) return undefined
-    function dismiss(event) {
-      if (!menuRef.current?.contains(event.target)) setMenu(null)
-    }
-    function onKey(event) {
-      if (event.key === 'Escape') {
-        setMenu(null)
-        const trigger = menu === 'profile' ? profileRef : notificationRef
-        trigger.current?.focus()
+    const onKeyDown = (e) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+        e.preventDefault();
+        inputRef.current?.focus();
+        setOpen(true);
+      } else if (e.key === 'Escape') {
+        setOpen(false);
+        inputRef.current?.blur();
       }
-    }
-    document.addEventListener('pointerdown', dismiss)
-    document.addEventListener('keydown', onKey)
+    };
+    const onClickOutside = (e) => {
+      if (boxRef.current && !boxRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onClickOutside);
     return () => {
-      document.removeEventListener('pointerdown', dismiss)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [menu])
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onClickOutside);
+    };
+  }, []);
 
-  function navigate(action) {
-    setMenu(null)
-    onNavigate(action)
-  }
+  const results = useMemo(() => {
+    const q = searchValue.trim().toLowerCase();
+    if (!q) return [];
+    const items = [];
+
+    ADMIN_PAGES.filter(
+      (p) => p.title.toLowerCase().includes(q) || p.keywords.includes(q),
+    )
+      .slice(0, 4)
+      .forEach((p) => {
+        items.push({
+          id: `page-${p.path}`,
+          label: p.title,
+          sublabel: 'Page / Module',
+          path: p.path,
+          Icon: Compass,
+        });
+      });
+
+    employees
+      .filter((emp) => {
+        const name = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`;
+        return (
+          name.toLowerCase().includes(q) ||
+          (emp.id && String(emp.id).toLowerCase().includes(q)) ||
+          (emp.department && emp.department.toLowerCase().includes(q))
+        );
+      })
+      .slice(0, 4)
+      .forEach((emp) => {
+        const name = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`;
+        items.push({
+          id: `emp-${emp.id}`,
+          label: name,
+          sublabel: `${emp.id} · ${emp.department || 'Staff'}`,
+          path: '/employees',
+          Icon: Users,
+        });
+      });
+
+    departments
+      .filter(
+        (d) =>
+          d.name?.toLowerCase().includes(q) ||
+          d.code?.toLowerCase().includes(q) ||
+          d.head?.toLowerCase().includes(q),
+      )
+      .slice(0, 3)
+      .forEach((d) => {
+        items.push({
+          id: `dept-${d.id}`,
+          label: d.name,
+          sublabel: `Department · ${d.code || d.head || ''}`,
+          path: '/departments',
+          Icon: Building2,
+        });
+      });
+
+    leaveRequests
+      .filter(
+        (r) =>
+          (r.name || r.employeeName || '').toLowerCase().includes(q) ||
+          (r.id && String(r.id).toLowerCase().includes(q)),
+      )
+      .slice(0, 3)
+      .forEach((r) => {
+        items.push({
+          id: `leave-${r.id}`,
+          label: `${r.name || r.employeeName} (${r.status})`,
+          sublabel: `Leave ${r.id} · ${r.daysRequested} days`,
+          path: '/leave',
+          Icon: CalendarCheck,
+        });
+      });
+
+    return items.slice(0, 8);
+  }, [searchValue, employees, departments, leaveRequests]);
+
+  const handleSelect = (path) => {
+    setOpen(false);
+    setSearchValue('');
+    onNavigate?.(path);
+  };
 
   return (
-    <header className="header tw:h-[var(--header-height)] tw:flex tw:items-center tw:justify-between tw:gap-5 tw:py-0 tw:px-[30px]
-          tw:[border-bottom:1px_solid_var(--border)] tw:bg-white tw:sticky tw:top-0 tw:z-20
-          tw:max-[1280px]:px-[22px] tw:max-[1024px]:gap-3 tw:max-[768px]:px-[15px] tw:max-[768px]:gap-2">
-      <IconButton variant="menu"
-        type="button"
-        onClick={onMenu}
-        aria-label="Open navigation"
+    <header className="sticky top-0 z-30 flex items-center justify-between h-[74px] px-6 lg:px-8 glass-header border-b border-[#e1eee8] shadow-[0_4px_24px_rgba(10,47,36,0.04)] transition-all duration-200">
+      {/* Mobile Menu Button */}
+      <button
+        onClick={onToggleSidebar}
+        className="p-2 -ml-2 rounded-xl text-[#516d63] hover:text-[#0a4738] hover:bg-[#e6f7f1] lg:hidden transition-colors"
+        aria-label="Open menu"
       >
-        <Icon name="menu" />
-      </IconButton>
-      {['attendance-settings', 'leave-settings', 'settings', 'profile'].includes(activePage) ? (
-        <div className="attendance-header-title tw:flex tw:items-center tw:flex-1 tw:gap-[9px] tw:text-text-secondary tw:text-[13px]
-          tw:font-semibold"><Icon name={activePage === 'profile' ? 'users' : activePage === 'settings' ? 'settings' : 'shield'} size={19} /> {activePage === 'profile' ? 'My Account' : activePage === 'settings' ? 'General Settings' : activePage === 'leave-settings' ? 'Leave Settings' : 'Attendance Settings'}</div>
-      ) : <div className="search-box tw:flex tw:items-center tw:w-[min(48%,532px)] tw:h-[41px] tw:rounded-[24px] tw:bg-[var(--search-bg)]
-          tw:[padding:4px_14px_4px_5px] tw:border tw:border-solid tw:border-[#eff4f8] tw:gap-[10px]
-          tw:focus-within:border-[#a3d2c8] tw:focus-within:[box-shadow:0_0_0_3px_#dff2ed80] tw:max-[1024px]:mr-auto
-          tw:max-[1024px]:w-[min(50%,532px)] tw:max-[768px]:w-full tw:max-[768px]:max-w-none
-          tw:max-[768px]:gap-[5px] tw:max-[768px]:pr-2">
-        <span className="search-icon tw:inline-flex tw:items-center tw:justify-center tw:bg-white tw:text-[#7091a3] tw:rounded-[50%]
-          tw:size-[31px] tw:shrink-0 tw:max-[768px]:size-[27px]">
-          <Icon name="search" size={19} />
-        </span>
-        <input className="tw:bg-transparent tw:[border:0] tw:[outline:none] tw:min-w-0 tw:w-full tw:text-[11px] tw:text-text-primary
-          tw:placeholder:text-[#6d889e]"
+        <Menu className="w-5 h-5" />
+      </button>
+
+      {/* Pill Search Box matching client design */}
+      <div ref={boxRef} className="relative flex items-center w-full max-w-[480px]">
+        <div className="absolute left-2 w-[32px] h-[32px] rounded-xl bg-[#e6f7f1] flex items-center justify-center text-[#0d6b52] pointer-events-none">
+          <Search className="w-4 h-4" />
+        </div>
+        <input
+          ref={inputRef}
           type="search"
-          value={search}
-          onChange={(event) => onSearch(event.target.value)}
-          placeholder={
-            activePage === 'notifications' ? 'Search notification titles, messages or names…'
-              : activePage === 'services' ? 'Search services, training, or locations…'
-              : activePage === 'documents' ? 'Search documents by title, file name, or audience…'
-              : activePage === 'reports' ? 'Search reports by name, ID, category, or content…'
-              : activePage === 'announcements' ? 'Search announcements by title, message, or audience…'
-              : activePage === 'recruitment' ? 'Search job postings by title or department…'
-              : activePage === 'applicants' ? 'Search candidates by name, national ID, or position…'
-              : activePage === 'career' ? 'Search career milestones by employee, type, or grade…'
-              : activePage === 'discipline' ? 'Search discipline by employee, violation, or sanction…'
-              : activePage === 'rewards' ? 'Search recognitions by employee, award, or category…'
-              : activePage === 'payroll-deductions' ? 'Search other deductions…'
-              : activePage === 'payroll-reports' ? 'Search payroll reports or employees…'
-              : activePage === 'payroll' ? 'Search payroll by employee name, ID, or department…'
-              : activePage === 'leave'
-              ? 'Search leave by name, serial number, or department…'
-              : attendanceActive
-              ? 'Search attendance by name, ID, or department…'
-              : activePage === 'grades'
-              ? 'Search job grades by title or ID…'
-              : activePage === 'departments'
-                ? 'Search departments by name, code, or head…'
-                : 'Search employees, departments, or IDs…'
-          }
-          aria-label={
-            activePage === 'notifications' ? 'Search notifications'
-              : activePage === 'services' ? 'Search services'
-              : activePage === 'documents' ? 'Search documents'
-              : activePage === 'reports' ? 'Search reports'
-              : activePage === 'announcements' ? 'Search announcements'
-              : activePage === 'recruitment' ? 'Search job postings'
-              : activePage === 'applicants' ? 'Search candidate applications'
-              : activePage === 'career' ? 'Search career milestones'
-              : activePage === 'discipline' ? 'Search disciplinary records'
-              : activePage === 'rewards' ? 'Search staff recognitions'
-              : activePage === 'leave'
-              ? 'Search leave by name, serial number, or department'
-              : attendanceActive
-              ? 'Search attendance by name, ID, or department'
-              : activePage === 'grades'
-              ? 'Search job grades by title or ID'
-              : activePage === 'departments'
-                ? 'Search departments by name, code, or head'
-                : 'Search employees, departments, or IDs'
-          }
-          aria-controls={
-            activePage === 'notifications' ? 'notification-list'
-              : activePage === 'services' ? 'services-table'
-              : activePage === 'documents' ? 'documents-table'
-              : activePage === 'reports' ? 'system-reports-table'
-              : activePage === 'announcements' ? 'announcements-table'
-              : activePage === 'recruitment' ? 'job-postings-table'
-              : activePage === 'applicants' ? 'applications-table'
-              : activePage === 'career' ? 'career-table'
-              : activePage === 'discipline' ? 'discipline-table'
-              : activePage === 'rewards' ? 'rewards-table'
-              : activePage === 'leave'
-              ? 'leave-requests-table'
-              : attendanceActive
-              ? attendanceTableId
-              : activePage === 'grades'
-              ? 'grade-table'
-              : activePage === 'departments'
-                ? 'department-table'
-                : activePage === 'employees'
-                  ? 'employee-directory-table'
-                  : activePage === 'dashboard'
-                    ? 'personnel-roster'
-                    : undefined
-          }
-        />
-        <kbd className="tw:py-px tw:px-[5px] tw:text-[#7891a2] tw:bg-[#fff9] tw:border tw:border-solid tw:border-[#e0e9f0] tw:rounded-[4px]
-          tw:text-[10px] tw:max-[768px]:hidden">/</kbd>
-      </div>}
-      <div className="header-controls tw:flex tw:items-center tw:gap-4 tw:shrink-0 tw:min-[1024px]:max-[1280px]:gap-[9px]
-          tw:max-[768px]:gap-[6px]" ref={menuRef}>
-        <div className="dropdown-anchor tw:relative">
-          <IconButton notification
-            type="button"
-            ref={notificationRef}
-            aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
-            aria-expanded={menu === 'notifications'}
-            aria-controls="notification-dropdown"
-            onClick={() =>
-              setMenu(menu === 'notifications' ? null : 'notifications')
+          value={searchValue}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setSearchValue(e.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && results.length > 0) {
+              e.preventDefault();
+              handleSelect(results[0].path);
             }
-          >
-            <Icon name="bell" size={22} />
-            {unreadCount > 0 && <span aria-hidden="true" className="tw:absolute tw:right-0 tw:top-0 tw:bg-[#ef5272] tw:min-w-[17px] tw:h-[17px] tw:px-[3px] tw:flex tw:items-center tw:justify-center tw:rounded-full tw:text-[9px] tw:font-semibold tw:text-white tw:border tw:border-solid tw:border-white">{unreadCount > 99 ? '99+' : unreadCount}</span>}
-          </IconButton>
-          {menu === 'notifications' && (
-            <NotificationsDropdown
-              notifications={notifications}
-              notificationSettings={notificationSettings}
-              onOpen={notification => { setMenu(null); notificationRef.current?.focus(); onOpenNotification(notification) }}
-              onNavigate={navigate}
-            />
-          )}
+          }}
+          placeholder={searchPlaceholder}
+          className="w-full h-[42px] pl-12 pr-10 text-xs bg-[#f4faf7] border border-[#d6e8df] rounded-2xl text-[#0a4738] placeholder-[#7c988e] focus:outline-none focus:border-[#0d6b52] focus:bg-white focus:ring-2 focus:ring-[#00b887]/30 transition-all"
+        />
+        <span className="absolute right-3.5 px-1.5 py-0.5 text-[10px] font-bold text-[#7c988e] bg-white border border-[#d6e8df] rounded-md pointer-events-none">
+          /
+        </span>
+
+        {open && searchValue.trim() && (
+          <div className="absolute left-0 right-0 top-[calc(100%+8px)] bg-white border border-[#d6e8df] rounded-2xl shadow-xl z-50 overflow-hidden">
+            {results.length === 0 ? (
+              <div className="p-4 text-xs text-[#7c988e] text-center">
+                No matching pages, employees, or records for &ldquo;{searchValue}&rdquo;.
+              </div>
+            ) : (
+              <div className="max-h-80 overflow-y-auto divide-y divide-[#eef6f2]">
+                {results.map(({ id, label, sublabel, path, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => handleSelect(path)}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-[#f4faf7] transition-colors cursor-pointer"
+                  >
+                    <span className="w-8 h-8 rounded-lg bg-[#e6f7f1] text-[#0d6b52] flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs font-semibold text-[#0a4738] truncate">
+                        {label}
+                      </span>
+                      <span className="block text-[11px] text-[#7c988e] truncate">
+                        {sublabel}
+                      </span>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#7c988e] shrink-0" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Right Controls: Notifications & Profile */}
+      <div className="flex items-center gap-4">
+        <div className="relative">
+          <NotificationsDropdown onNavigate={onNavigate} />
         </div>
-        <span className="header-divider tw:w-px tw:h-7 tw:bg-[var(--divider)] tw:max-[768px]:hidden" />
-        <div className="dropdown-anchor tw:relative">
-          <button
-            type="button"
-            ref={profileRef}
-            className="profile-button tw:flex tw:items-center tw:gap-[10px] tw:py-1 tw:px-0 tw:[background:none] tw:[border:0]
-          tw:rounded-md tw:max-[768px]:gap-[3px]"
-            aria-label={`Open ${account.profile.fullName}'s account options`}
-            aria-expanded={menu === 'profile'}
-            aria-controls="profile-dropdown"
-            onClick={() => setMenu(menu === 'profile' ? null : 'profile')}
-          >
-            <span className="avatar tw:inline-flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-[50%] tw:font-semibold
-          tw:size-[39px] tw:text-[#206c62] tw:[background:linear-gradient(140deg,#e3f4ee,#c9e7e0)]
-          tw:[border:3px_solid_white] tw:text-[16px] tw:max-[768px]:size-[35px] tw:shared-base:inline-flex
-          tw:shared-base:shrink-0 tw:shared-base:items-center tw:shared-base:justify-center tw:shared-base:w-[39px]
-          tw:shared-base:h-[39px] tw:shared-base:rounded-[50%] tw:shared-base:[color:#206c62]
-          tw:shared-base:[background:linear-gradient(140deg,_#e3f4ee,_#c9e7e0)]
-          tw:shared-base:[border:3px_solid_white] tw:shared-base:text-[16px] tw:shared-base:font-semibold">{account.profile.fullName.charAt(0).toUpperCase()}</span>
-            <span className="profile-text tw:text-left tw:[margin:0_13px_0_0] tw:min-[1024px]:max-[1280px]:mr-1 tw:max-[768px]:hidden">
-              <strong className="tw:block tw:max-w-[160px] tw:truncate tw:font-semibold tw:text-[11px]">{account.profile.fullName}</strong>
-              <small className="tw:block tw:text-[11px] tw:mt-1 tw:text-text-secondary">{account.role}</small>
-            </span>
-            <Icon className="tw:text-[var(--text-muted)] tw:max-[768px]:hidden" name="chevron-down" size={16} />
-          </button>
-          {menu === 'profile' && <AdminProfileDropdown onNavigate={navigate} account={account} />}
-        </div>
+        <AdminProfileDropdown onNavigate={onNavigate} />
       </div>
     </header>
-  )
-}
+  );
+};
+
+export default Header;

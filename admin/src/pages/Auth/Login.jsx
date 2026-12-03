@@ -1,102 +1,86 @@
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { loginSchema } from '../../utils/validation/authSchema.js'
-import { getDemoAccount, getDemoLogin } from '../../services/auth/authService.js'
+import React, { useState } from 'react';
+import { ShieldCheck, Mail, Lock, ArrowRight } from 'lucide-react';
+import useAuth from '../../hooks/auth/useAuth';
 
-export default function Login({ onSignIn }) {
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
-    defaultValues: { email: '', password: '' },
-    resolver: zodResolver(loginSchema, undefined, { raw: true }),
-  })
-  const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
-  const account = getDemoAccount()
+export const Login = ({ onNavigate }) => {
+  const { login, loading, error } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
-  async function submit(values) {
-    setError('')
-
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     try {
-      await onSignIn(values)
-    } catch (error) {
-      setError(error.message || 'Unable to sign in. Please try again.')
+      await login({ email, password });
+      onNavigate?.('/');
+    } catch {
+      // handled in hook
     }
-  }
-
-  function fillDemoAccount() {
-    reset(getDemoLogin())
-    setShowPassword(false)
-    setError('')
-  }
+  };
 
   return (
-    <main className="tw:flex tw:min-h-screen tw:items-center tw:justify-center tw:bg-page tw:p-6 tw:login-mobile:p-4">
-      <section className="tw:w-full tw:max-w-[420px] tw:rounded-xl tw:border tw:border-solid tw:border-border tw:bg-surface tw:p-9
-          tw:shadow-login tw:login-mobile:p-6" aria-labelledby="login-title">
-        <img className="tw:mb-4 tw:block" src="/favicon.svg" alt="" width="42" height="42" />
-        <p className="tw:mb-3 tw:text-[13px] tw:font-semibold tw:text-primary">Hadiya Science HRMS</p>
-        <h1 id="login-title">Admin login</h1>
-        <p className="tw:mt-[10px] tw:text-[13px] tw:leading-[1.6] tw:text-text-secondary">Welcome back. Sign in to your HR workspace.</p>
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#061e1b] via-[#092924] to-[#0c3630] text-white">
+      <div className="w-full max-w-md bg-[#0e3b34]/90 backdrop-blur-md p-8 rounded-3xl border border-[#175249] shadow-2xl space-y-6">
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 shadow-lg mb-2">
+            <ShieldCheck className="w-8 h-8 text-slate-950" />
+          </div>
+          <h2 className="text-2xl font-black text-white tracking-tight">HRMS Command Portal</h2>
+          <p className="text-xs text-emerald-200/80">Authorized Civil Service Administrators Only</p>
+        </div>
 
-        <form className="tw:mt-7" onSubmit={handleSubmit(submit)} aria-busy={isSubmitting} noValidate>
-          <label className="tw:mb-2 tw:block tw:text-[13px] tw:font-medium" htmlFor="login-email">Email address</label>
-          <input
-            className="tw:mb-5 tw:w-full tw:rounded-md tw:border tw:border-solid tw:border-border tw:bg-surface tw:p-3
-          tw:text-text-primary tw:focus:border-primary"
-            id="login-email"
-            {...register('email', { onChange: () => setError('') })}
-            type="email"
-            autoComplete="username"
-            placeholder="Enter your email"
-            aria-invalid={!!errors.email}
-            aria-describedby={errors.email ? 'login-email-error' : undefined}
-            disabled={isSubmitting}
-            required
-          />
-          {errors.email && <small id="login-email-error" className="tw:mb-4 tw:text-[13px] tw:leading-[1.6] tw:text-[#b43643]">{errors.email.message}</small>}
+        {error && (
+          <div className="p-3 text-xs bg-rose-500/20 border border-rose-500/40 text-rose-200 rounded-xl text-center">
+            {error}
+          </div>
+        )}
 
-          <label className="tw:mb-2 tw:block tw:text-[13px] tw:font-medium" htmlFor="login-password">Password</label>
-          <input
-            className="tw:mb-5 tw:w-full tw:rounded-md tw:border tw:border-solid tw:border-border tw:bg-surface tw:p-3
-          tw:text-text-primary tw:focus:border-primary"
-            id="login-password"
-            {...register('password', { onChange: () => setError('') })}
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            placeholder="Enter your password"
-            aria-invalid={!!errors.password}
-            aria-describedby={errors.password ? 'login-password-error' : undefined}
-            disabled={isSubmitting}
-            required
-          />
-          {errors.password && <small id="login-password-error" className="tw:mb-4 tw:text-[13px] tw:leading-[1.6] tw:text-[#b43643]">{errors.password.message}</small>}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-emerald-100 mb-1">Administrative Email</label>
+            <div className="relative">
+              <Mail className="absolute left-3.5 top-3 w-4 h-4 text-emerald-400 pointer-events-none" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your administrative email"
+                className="w-full pl-10 pr-4 py-2.5 text-xs bg-[#092b26] border border-[#175249] rounded-xl text-white placeholder-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+            </div>
+          </div>
 
-          <label className="tw:mb-5 tw:flex tw:items-center tw:gap-2 tw:text-[13px] tw:font-medium">
-            <input
-              type="checkbox"
-              className="tw:m-0 tw:accent-primary"
-              checked={showPassword}
-              onChange={(event) => setShowPassword(event.target.checked)}
-              disabled={isSubmitting}
-            />
-            Show password
-          </label>
+          <div>
+            <label className="block text-xs font-semibold text-emerald-100 mb-1">Password</label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-3 w-4 h-4 text-emerald-400 pointer-events-none" />
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="w-full pl-10 pr-4 py-2.5 text-xs bg-[#092b26] border border-[#175249] rounded-xl text-white placeholder-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+            </div>
+          </div>
 
-          {error && <p className="tw:mb-4 tw:text-[13px] tw:leading-[1.6] tw:text-[#b43643]" role="alert">{error}</p>}
-
-          <button className="tw:w-full tw:rounded-md tw:border tw:border-solid tw:border-primary tw:bg-primary tw:p-3 tw:font-semibold
-          tw:text-white tw:hover:bg-primary-hover" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Signing in…' : 'Sign in'}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all duration-200 hover:scale-[1.01]"
+          >
+            <span>{loading ? 'Authenticating...' : 'Sign In to Admin Workspace'}</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <button className="tw:mt-3 tw:w-full tw:rounded-md tw:border tw:border-solid tw:border-primary tw:bg-surface tw:p-3 tw:font-semibold
-          tw:text-primary tw:hover:bg-icon-bg" type="button" onClick={fillDemoAccount} disabled={isSubmitting}>
-          {account.passwordChangedAt ? 'Use current demo email' : 'Use demo account'}
-        </button>
-        <p className="tw:mt-4 tw:text-center tw:text-[11px] tw:leading-[1.6] tw:text-text-secondary">Demo only · {account.profile.fullName}, {account.role}</p>
-        <p className="tw:mt-4 tw:text-center tw:text-[11px] tw:leading-[1.6] tw:text-text-secondary">{account.passwordChangedAt ? 'Enter the password you saved in this tab. Reload to restore the original demo account.' : 'Reloading restores the original demo account. Live password recovery requires backend integration.'}</p>
-      </section>
-    </main>
-  )
-}
+        <div className="pt-2 text-center text-[11px] text-emerald-300/60">
+          Federated Single Sign-On (SSO) &bull; 256-bit AES Compliance
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Login;

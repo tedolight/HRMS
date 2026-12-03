@@ -1,34 +1,73 @@
-import Button from './Button.jsx'
-import Modal, { ModalActions } from './Modal.jsx'
-import Icon from './Icon.jsx'
+import React from 'react';
+import { AlertTriangle, AlertCircle, HelpCircle } from 'lucide-react';
+import Modal from './Modal';
+import Button from './Button';
 
-export default function ConfirmationModal({
-  title,
-  children,
+export const ConfirmationModal = ({
+  isOpen,
+  onClose,
   onConfirm,
-  onCancel,
-  confirmLabel = 'Confirm',
-  destructive = false,
-}) {
+  title = 'Confirm Action',
+  message = 'Are you sure you want to proceed with this action? This operation cannot be undone.',
+  confirmText = 'Confirm',
+  cancelText = 'Cancel',
+  variant = 'danger',
+  loading = false,
+}) => {
+  const getIcon = () => {
+    switch (variant) {
+      case 'danger':
+        return (
+          <div className="p-3 bg-[#ffe4e6] text-[#be123c] rounded-2xl">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+        );
+      case 'warning':
+        return (
+          <div className="p-3 bg-[#fff5dd] text-[#a36b0d] rounded-2xl">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+        );
+      default:
+        return (
+          <div className="p-3 bg-[#e3f5f0] text-[#087f6d] rounded-2xl">
+            <HelpCircle className="w-6 h-6" />
+          </div>
+        );
+    }
+  };
+
   return (
-    <Modal title={title} onClose={onCancel}>
-      <div className="tw:text-text-secondary tw:text-[14px] tw:leading-[1.8]">{children}</div>
-      <ModalActions >
-        <Button variant="secondary"
-          type="button"
-          onClick={onCancel}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          variant={destructive ? 'danger' : 'primary'}
-          onClick={onConfirm}
-        >
-          {destructive && <Icon name="trash" size={17} />}
-          {confirmLabel}
-        </Button>
-      </ModalActions>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidth="max-w-md"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
+            {cancelText}
+          </Button>
+          <Button
+            variant={variant === 'danger' ? 'danger' : 'primary'}
+            onClick={onConfirm}
+            disabled={loading}
+          >
+            {confirmText}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col items-center text-center p-2">
+        {getIcon()}
+        <h4 className="text-lg font-bold text-[#092a32] mt-4 mb-1.5 tracking-tight">
+          {title}
+        </h4>
+        <p className="text-xs text-[#628097] leading-relaxed max-w-sm">
+          {message}
+        </p>
+      </div>
     </Modal>
-  )
-}
+  );
+};
+
+export default ConfirmationModal;

@@ -1,24 +1,31 @@
-import { useAdminStore } from '../../store/index.js'
+import { format, parseISO, isValid } from 'date-fns';
 
-export default function formatDate(value, options = {}, preferences = useAdminStore.getState().generalSettings) {
-  if (!value) return "—";
-  const date = new Date(`${value}T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return "—";
-  const numeric = preferences.dateFormat !== 'MMM_D_YYYY';
-  const dateOptions = {
-    timeZone: "Africa/Nairobi",
-    month: numeric ? "2-digit" : "short",
-    day: numeric ? "2-digit" : "numeric",
-    year: "numeric",
-    ...options,
-  };
-  const formatter = new Intl.DateTimeFormat(preferences.dateFormat === 'DD_MM_YYYY' ? 'en-GB' : 'en-US', dateOptions);
-  // Keep explicit month titles and partial dates used by headings/statistics.
-  if (preferences.dateFormat === 'YYYY_MM_DD' && ['numeric', '2-digit'].includes(dateOptions.month)) {
-    const parts = formatter.formatToParts(date);
-    const part = type => parts.find(item => item.type === type)?.value;
-    const formatted = ['year', 'month', 'day'].map(part).filter(Boolean).join('-');
-    return part('weekday') ? `${part('weekday')}, ${formatted}` : formatted;
+export const formatDate = (date, formatStr = 'MMM dd, yyyy') => {
+  if (!date) return '-';
+  try {
+    const parsed = typeof date === 'string' ? parseISO(date) : new Date(date);
+    if (!isValid(parsed)) return String(date);
+    return format(parsed, formatStr);
+  } catch {
+    return String(date);
   }
-  return formatter.format(date);
-}
+};
+
+export const formatDateTime = (date) => formatDate(date, 'MMM dd, yyyy HH:mm');
+export const formatTime = (date) => formatDate(date, 'HH:mm:ss');
+export const formatRelativeTime = (date) => {
+  if (!date) return '-';
+  try {
+    const d = typeof date === 'string' ? new Date(date) : date;
+    const diff = Math.floor((new Date() - d) / 1000);
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+    return formatDate(date);
+  } catch {
+    return '-';
+  }
+};
+
+export default formatDate;
