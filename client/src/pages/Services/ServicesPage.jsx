@@ -17,14 +17,26 @@ export default function ServicesPage() {
 
   const mergedServices = useMemo(() => {
     const formattedAdmin = adminServices.map((s) => ({
-      name: s.title,
-      category: s.type === 'TRAINING' ? 'Training' : 'Public Service',
-      timeframe: '3-5 working days',
+      name: s.title || s.name,
+      category: s.type === 'TRAINING' ? 'Training' : (s.category || 'Public Service'),
+      timeframe: s.timeframe || '3-5 working days',
       description: s.description || 'Government public service offering managed by Hadiya Zone Department.',
-      requirements: s.requirements ? s.requirements.split('\n') : ['Standard citizen identification / Fayda ID'],
-      steps: s.howToAccess ? s.howToAccess.split('\n') : ['Visit the zonal service desk or apply online'],
+      requirements: Array.isArray(s.requirements)
+        ? s.requirements
+        : typeof s.requirements === 'string'
+        ? s.requirements.split('\n')
+        : ['Standard citizen identification / Fayda ID'],
+      steps: Array.isArray(s.howToAccess)
+        ? s.howToAccess
+        : typeof s.howToAccess === 'string'
+        ? s.howToAccess.split('\n')
+        : Array.isArray(s.steps)
+        ? s.steps
+        : typeof s.steps === 'string'
+        ? s.steps.split('\n')
+        : ['Visit the zonal service desk or apply online'],
     }));
-    return [...formattedAdmin, ...SERVICES.filter((s) => !formattedAdmin.some((a) => a.name === s.name))];
+    return [...formattedAdmin, ...SERVICES.filter((s) => !formattedAdmin.some((a) => a.name === (s.title || s.name)))];
   }, [adminServices]);
 
   const filteredServices = useMemo(() => {

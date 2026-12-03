@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Check, ArrowRight, ShieldCheck, Award, Building, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '@/context/app/LanguageContext';
+import BrandLogo from '@/components/common/BrandLogo';
 
 export default function AboutCommitment() {
   const { t } = useLanguage();
@@ -13,7 +14,7 @@ export default function AboutCommitment() {
   ];
 
   const metrics = [
-    { labelKey: 'aboutZonalWoredas', value: '24', subKey: 'aboutActiveCoverage' },
+    { labelKey: 'aboutZonalWoredas', value: '24/7', subKey: 'aboutActiveCoverage' },
     { labelKey: 'aboutDirectorates', value: '4', subKey: 'aboutSpecializedTeams' },
     { labelKey: 'aboutSLA', value: '98%', subKey: 'aboutCitizenCharter' },
     { labelKey: 'aboutDigitalRegistry', value: '100%', subKey: 'aboutPaperless' },
@@ -36,8 +37,8 @@ export default function AboutCommitment() {
 
             <div className="relative z-10">
               <div className="flex items-center justify-between mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#00b887] to-[#0d6b52] flex items-center justify-center text-white font-black text-xl shadow-md shadow-[#00b887]/20">
-                  H
+                <div className="w-12 h-12 rounded-2xl bg-[#092b24] flex items-center justify-center shadow-md">
+                  <BrandLogo className="w-7 h-8" />
                 </div>
                 <span className="px-3 py-1 rounded-full bg-white text-[#0d6b52] border border-[#dbebe3] text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#00b887]" />
