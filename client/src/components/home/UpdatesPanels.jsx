@@ -10,13 +10,23 @@ export default function UpdatesPanels() {
   const { announcements, jobs, adminUrl } = useAdminSync();
   const { t } = useLanguage();
 
-  const formattedAnnouncements = announcements.map((a) => ({
-    id: a.id,
-    title: a.title,
-    category: a.category || 'Announcement',
-    date: a.date,
-    excerpt: a.content,
-  }));
+  const formattedAnnouncements = announcements.map((a) => {
+    let excerptText = '';
+    if (Array.isArray(a.content)) {
+      excerptText = a.content[0] || '';
+    } else if (typeof a.content === 'string') {
+      excerptText = a.content;
+    } else {
+      excerptText = a.excerpt || a.summary || '';
+    }
+    return {
+      id: String(a.id),
+      title: typeof a.title === 'string' ? a.title : String(a.title || ''),
+      category: a.category || 'Announcement',
+      date: a.date,
+      excerpt: typeof excerptText === 'string' ? excerptText : String(excerptText || ''),
+    };
+  });
 
   const latestNews = [...formattedAnnouncements, ...NEWS].slice(0, 3);
   const activeJobs = jobs.filter((j) => j.status === 'OPEN').slice(0, 3);
