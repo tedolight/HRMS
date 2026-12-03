@@ -207,7 +207,7 @@ export default function HeroSection() {
                 </Link>
                 <div className="p-3.5 rounded-2xl bg-[#f4faf7] border border-[#dbebe3]">
                   <span className="text-[11px] text-[#516d63] font-medium block">{t('heroCoverageArea')}</span>
-                  <div className="text-xl font-black text-[#0a4738] mt-0.5">24 Woredas</div>
+                  <div className="text-xl font-black text-[#0a4738] mt-0.5">{t('aboutStat2Val')}</div>
                   <span className="text-[10px] text-[#00b887] font-semibold block mt-0.5">
                     Hadiya Zone
                   </span>
