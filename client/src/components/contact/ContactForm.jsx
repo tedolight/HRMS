@@ -9,6 +9,7 @@ export default function ContactForm() {
   const { t } = useLanguage();
   const [submitted, setSubmitted] = useState(false);
   const [ticketId, setTicketId] = useState('');
+  const [targetHeadName, setTargetHeadName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [formData, setFormData] = useState({
@@ -49,6 +50,9 @@ export default function ContactForm() {
         if (json?.data?.ticketId) {
           generatedTicket = json.data.ticketId;
         }
+        if (json?.data?.targetHeadName) {
+          setTargetHeadName(json.data.targetHeadName);
+        }
       }
     } catch {
       // Local fallback continues
@@ -88,7 +92,12 @@ export default function ContactForm() {
         </span>
         <h3 className="text-xl font-bold text-[#0a4738] mb-2">{t('messageDispatched')}</h3>
         <p className="text-xs text-[#516d63] leading-relaxed mb-6 max-w-sm mx-auto">
-          Your enquiry has been formally assigned to the <strong>{formData.department}</strong> directorate.
+          Your enquiry has been formally assigned to the <strong>{formData.department}</strong> directorate
+          {targetHeadName ? (
+            <>
+              {' '}(Department Head: <strong>{targetHeadName}</strong>)
+            </>
+          ) : null}.
           Our public service desk will respond within 24 to 48 business hours.
         </p>
 
