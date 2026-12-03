@@ -1,0 +1,26 @@
+:root {
+  --primary: #0d6b52;
+  --primary-hover: #0a5742;
+  --primary-dark: #074533;
+  --primary-light: #e6f7f1;
+  --primary-subtle: #f0fbf7;
+  
+  --brand-mint: #00b887;
+  --forest-dark: #092f24;
+  --forest-surface: #0f3d30;
+  
+  --accent-gold: #d4a843;
+  --accent-gold-light: #fef8ec;
+  
+  --bg-app: #f4faf7;
+  --surface-card: #ffffff;
+  
+  --text-main: #0a4738;
+  --text-heading: #0a4738;
+  --text-muted: #516d63;
+  --text-soft: #7c988e;
+  
+  --border-light: #dbebe3;
+  --shadow-card: 0 4px 20px rgba(10, 47, 36, 0.05);
+  --shadow-hover: 0 10px 25px rgba(10, 47, 36, 0.08);
+}
