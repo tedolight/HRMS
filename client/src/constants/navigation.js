@@ -5,8 +5,6 @@ import {
   Users,
   Phone,
   Info,
-  HelpCircle,
-  Shield,
   BookOpen,
   Building2,
   ClipboardList,

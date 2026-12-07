@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import BrandLogo from '../../components/common/BrandLogo';
 import {
   LayoutDashboard,
@@ -61,25 +61,42 @@ export const Sidebar = ({
   const isNotifications = cleanPath.startsWith('/notifications');
   const isSettings = cleanPath.startsWith('/settings');
 
-  const [openSubmenus, setOpenSubmenus] = useState({
+  const [toggledSubmenus, setToggledSubmenus] = useState({});
+
+  const activeBySubmenu = {
     employees: isEmployees,
     attendance: isAttendance,
     leave: isLeave,
     payroll: isPayroll,
     recruitment: isRecruitment,
-  });
+  };
 
-  useEffect(() => {
-    if (isEmployees) setOpenSubmenus((p) => ({ ...p, employees: true }));
-    if (isAttendance) setOpenSubmenus((p) => ({ ...p, attendance: true }));
-    if (isLeave) setOpenSubmenus((p) => ({ ...p, leave: true }));
-    if (isPayroll) setOpenSubmenus((p) => ({ ...p, payroll: true }));
-    if (isRecruitment) setOpenSubmenus((p) => ({ ...p, recruitment: true }));
-  }, [isEmployees, isAttendance, isLeave, isPayroll, isRecruitment]);
+  const openSubmenus = {
+    employees: toggledSubmenus.employees ?? activeBySubmenu.employees,
+    attendance: toggledSubmenus.attendance ?? activeBySubmenu.attendance,
+    leave: toggledSubmenus.leave ?? activeBySubmenu.leave,
+    payroll: toggledSubmenus.payroll ?? activeBySubmenu.payroll,
+    recruitment: toggledSubmenus.recruitment ?? activeBySubmenu.recruitment,
+  };
+
+  const setOpenSubmenus = (updater) =>
+    setToggledSubmenus((prev) => {
+      const current = {
+        employees: prev.employees ?? activeBySubmenu.employees,
+        attendance: prev.attendance ?? activeBySubmenu.attendance,
+        leave: prev.leave ?? activeBySubmenu.leave,
+        payroll: prev.payroll ?? activeBySubmenu.payroll,
+        recruitment: prev.recruitment ?? activeBySubmenu.recruitment,
+      };
+      return typeof updater === 'function' ? updater(current) : updater;
+    });
 
   const toggleSubmenu = (key, e) => {
     e.stopPropagation();
-    setOpenSubmenus((prev) => ({ ...prev, [key]: !prev[key] }));
+    setToggledSubmenus((prev) => ({
+      ...prev,
+      [key]: !(prev[key] ?? activeBySubmenu[key]),
+    }));
   };
 
   const navItemClass = (isActive) =>
@@ -126,7 +143,7 @@ export const Sidebar = ({
             }}
             className="flex items-center gap-[13px] px-[25px] pt-[25px] pb-[28px] shrink-0 cursor-pointer"
           >
-            <BrandLogo className="w-8 h-9 shrink-0 drop-shadow" />
+            <BrandLogo className="w-10 h-10 shrink-0 drop-shadow" />
             <div>
               <strong className="block text-[24px] font-[650] tracking-[0.4px] text-[#f4ffff] leading-[1.2]">
                 HRMS

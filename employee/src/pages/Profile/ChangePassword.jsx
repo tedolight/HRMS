@@ -1,4 +1,4 @@
-import { PageContainer, PageItem } from '../../components/common/PageTransition.jsx'
+import { PageContainer } from '../../components/common/PageTransition.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -32,7 +32,7 @@ const fields = [
 ]
 
 export default function ChangePassword() {
-  const { user, securityBusy, setSecurityBusy, setPasswordDirty, setUser, setNotice } =
+  const { user, securityBusy, setSecurityBusy, setPasswordDirty } =
     useEmployeeStore()
   const navigate = useNavigate()
   const [visible, setVisible] = useState({})

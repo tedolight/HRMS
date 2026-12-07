@@ -1,4 +1,3 @@
-import React from 'react';
 import { DailyAttendanceTable } from './DailyAttendanceTable';
 
 export const CheckInLogTable = ({ logs = [] }) => {

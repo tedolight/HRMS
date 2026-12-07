@@ -1,4 +1,3 @@
-import React from 'react';
 import { Trophy, Star, ShieldCheck } from 'lucide-react';
 
 export default function BadgeShowcase() {

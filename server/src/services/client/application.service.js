@@ -1,11 +1,13 @@
-import { dataStore } from '../../database/dataStore.js';
 import { generateApplicationRef } from '../../utils/generateReference.js';
+import { saveBase64ResumeToDisk } from '../../utils/fileHelper.js';
+import { JobPostingModel } from '../../models/recruitment/jobPosting.model.js';
+import { ApplicationModel } from '../../models/recruitment/application.model.js';
+import { NotificationModel } from '../../models/notification/notification.model.js';
 
 export class ApplicationService {
   static async submitApplication(payload) {
     const {
       jobId,
-      jobTitle,
       fullName,
       nationalId,
       email,
@@ -16,74 +18,82 @@ export class ApplicationService {
       cvUrl = '',
       resumeSize = 0,
       resumeType = '',
+      userId = null,
     } = payload;
 
-    // Prevent duplicate applications for the same vacancy by email or nationalId
-    const existingApps = dataStore.getAllApplications() || [];
-    const normalizedEmail = String(email || '').trim().toLowerCase();
-    const normalizedNationalId = String(nationalId || '').trim();
-    const duplicate = existingApps.find(
-      (app) =>
-        String(app.jobId) === String(jobId) &&
-        ((normalizedEmail && String(app.email || '').trim().toLowerCase() === normalizedEmail) ||
-          (normalizedNationalId && String(app.nationalId || '').trim() === normalizedNationalId))
-    );
-    if (duplicate) {
-      const err = new Error('You have already submitted an application for this vacancy.');
-      err.statusCode = 409;
-      throw err;
+    const vacancy = await JobPostingModel.getById(jobId);
+    if (!vacancy) {
+      throw Object.assign(new Error(`Vacancy "${jobId}" was not found or is no longer available.`), {
+        statusCode: 404,
+      });
+    }
+    if (vacancy.status !== 'OPEN') {
+      throw Object.assign(new Error('Applications for this vacancy are currently closed.'), {
+        statusCode: 400,
+      });
     }
 
-    // Verify vacancy exists
-    const vacancy = dataStore.getVacancyById(jobId);
-    const resolvedJobTitle = jobTitle || (vacancy ? vacancy.title : 'Civil Service Role');
-    const resolvedDept = vacancy ? vacancy.department : 'Science & Technology Department';
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const normalizedNationalId = String(nationalId || '').trim();
+    const isDuplicate = await ApplicationModel.findDuplicate(
+      vacancy.dbId,
+      normalizedEmail,
+      normalizedNationalId
+    );
+    if (isDuplicate) {
+      throw Object.assign(new Error('You have already submitted an application for this vacancy.'), {
+        statusCode: 409,
+      });
+    }
 
     const referenceId = generateApplicationRef();
-    const appliedAt = new Date().toISOString();
+    const persistedCvUrl = cvUrl ? saveBase64ResumeToDisk(referenceId, cvUrl, resume) : '';
 
-    const applicationRecord = {
+    const created = await ApplicationModel.create({
       id: referenceId,
-      jobId,
-      jobTitle: resolvedJobTitle,
-      department: resolvedDept,
-      fullName: fullName.trim(),
-      nationalId: nationalId.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
+      jobDbId: vacancy.dbId,
+      userId,
+      fullName: String(fullName).trim(),
+      nationalId: normalizedNationalId,
+      email: normalizedEmail,
+      phone: String(phone).trim(),
       education,
-      coverNote: coverNote.trim(),
-      resume,
-      cvUrl,
-      resumeSize,
-      resumeType,
-      appliedAt,
-      status: 'Application Received / Under Review',
-      stage: 0,
-      scheduledDate: 'Pending credentials verification',
-    };
+      coverNote: String(coverNote || '').trim(),
+      resume: String(resume || '').trim(),
+      cvUrl: persistedCvUrl,
+      resumeSize: Number(resumeSize) || 0,
+      resumeType: String(resumeType || '').trim(),
+    });
 
-    dataStore.addApplication(applicationRecord);
+    await NotificationModel.add({
+      title: 'New Job Application Received',
+      message: `${created.fullName} applied for ${vacancy.title}.`,
+      type: 'RECRUITMENT_UPDATE',
+      category: 'RECRUITMENT',
+      audience: 'ADMIN',
+      entityType: 'job_application',
+      entityId: created.dbId,
+      link: '/recruitment/applicants',
+    });
 
     return {
-      referenceNumber: referenceId,
-      fullName: applicationRecord.fullName,
-      jobTitle: applicationRecord.jobTitle,
-      appliedAt: applicationRecord.appliedAt,
-      status: applicationRecord.status,
+      referenceNumber: created.id,
+      fullName: created.fullName,
+      jobTitle: created.jobTitle,
+      appliedAt: created.appliedAt,
+      status: created.status,
     };
   }
 
-  static trackApplication(refOrNationalId) {
+  static async trackApplication(refOrNationalId) {
     if (!refOrNationalId) {
       throw new Error('Please provide an application reference code or National ID number.');
     }
 
-    const application = dataStore.findApplication(refOrNationalId);
-    if (!application) {
-      return null;
-    }
+    const application = await ApplicationModel.findByRefOrNationalId(refOrNationalId);
+    if (!application) return null;
 
+    const stage = application.stage ?? 0;
     return {
       referenceNumber: application.id,
       fullName: application.fullName,
@@ -92,20 +102,19 @@ export class ApplicationService {
       department: application.department,
       appliedAt: application.appliedAt,
       status: application.status,
-      stage: application.stage ?? 0,
+      stage,
       scheduledDate: application.scheduledDate || 'Pending initial HR review',
       stages: [
         { title: 'Application Logged', desc: 'Registry stamp', completed: true },
-        { title: 'Document Verification', desc: 'Civil service criteria', completed: application.stage >= 1 },
-        { title: 'Competency Exam', desc: 'Written assessment', completed: application.stage >= 2 },
-        { title: 'Department Interview', desc: 'Panel evaluation', completed: application.stage >= 3 },
-        { title: 'Final Placement', desc: 'Offer & onboarding', completed: application.stage >= 4 },
+        { title: 'Document Verification', desc: 'Civil service criteria', completed: stage >= 1 },
+        { title: 'Competency Exam', desc: 'Written assessment', completed: stage >= 2 },
+        { title: 'Department Interview', desc: 'Panel evaluation', completed: stage >= 3 },
+        { title: 'Final Placement', desc: 'Offer & onboarding', completed: stage >= 4 },
       ],
     };
   }
 
-  static getAllApplications() {
-    return dataStore.getAllApplications();
+  static async getAllApplications() {
+    return ApplicationModel.getAll();
   }
 }
-

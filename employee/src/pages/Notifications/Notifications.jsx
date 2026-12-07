@@ -1,4 +1,3 @@
-import React from 'react';
 import { Bell, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import NotificationList from '../../components/notifications/NotificationList';

@@ -1,5 +1,10 @@
-import React from 'react';
-import { Edit2, Trash2, Shield, Percent, Wallet, DollarSign } from 'lucide-react';
+import {
+  Edit2,
+  Trash2,
+  Shield,
+  Percent,
+  Wallet,
+} from 'lucide-react';
 import { TextButton } from '../common/Button';
 import { formatCurrency } from '../../utils/formatters/formatCurrency';
 

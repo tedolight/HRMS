@@ -1,5 +1,9 @@
-import React from 'react';
-import { CalendarCheck2, Clock, AlertTriangle, Clock3 } from 'lucide-react';
+import {
+  CalendarCheck2,
+  Clock,
+  AlertTriangle,
+  Clock3,
+} from 'lucide-react';
 import useEmployeeStore from '../../store';
 
 export default function AttendanceStats() {

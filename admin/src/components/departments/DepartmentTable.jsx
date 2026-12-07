@@ -1,4 +1,3 @@
-import React from 'react';
 import { Building2, Edit2, Trash2 } from 'lucide-react';
 
 export default function DepartmentTable({

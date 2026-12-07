@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { toast } from 'sonner';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
 import {
   GraduationCap,
   Plus,
@@ -10,7 +10,6 @@ import {
   Award,
   Edit2,
   Trash2,
-  Eye,
   ChevronLeft,
   ChevronRight,
   Info,
@@ -20,11 +19,12 @@ import { Button } from '../../components/common/Button';
 import GradeModal from '../../components/grades/GradeModal';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import useAdminStore from '../../store';
-import { formatCurrency } from '../../utils/formatters/formatCurrency';
 
-export const GradeList = ({ onNavigate }) => {
-  const storeGrades = useAdminStore((state) => state.grades) || [];
-  const employees = useAdminStore((state) => state.employees) || [];
+const EMPTY_LIST = [];
+
+export const GradeList = () => {
+  const storeGrades = useAdminStore((state) => state.grades) || EMPTY_LIST;
+  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
   const addGrade = useAdminStore((state) => state.addGrade);
   const deleteGrade = useAdminStore((state) => state.deleteGrade);
 
@@ -37,17 +37,7 @@ export const GradeList = ({ onNavigate }) => {
   const [editingGrade, setEditingGrade] = useState(null);
   const [deletingGrade, setDeletingGrade] = useState(null);
 
-  // Default grades if empty
-  const defaultGrades = useMemo(() => {
-    if (storeGrades.length > 0) return storeGrades;
-    return [
-      { id: '1', name: 'Junior IT Officer', salary: 8500 },
-      { id: '2', name: 'Software Engineer', salary: 16500 },
-      { id: '3', name: 'Senior Systems Administrator', salary: 22000 },
-      { id: '4', name: 'Lead Cloud Architect', salary: 28500 },
-      { id: '5', name: 'Director of IT Services', salary: 38500 },
-    ];
-  }, [storeGrades]);
+  const defaultGrades = storeGrades;
 
   // Enrich grades with staff counts
   const enrichedRows = useMemo(() => {

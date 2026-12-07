@@ -1,6 +1,5 @@
-import React from 'react';
 import { toast } from 'sonner';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
 import { ArrowLeft } from 'lucide-react';
 import PostJobForm from '../../components/recruitment/PostJobForm';
 import useAdminStore from '../../store';

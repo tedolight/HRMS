@@ -12,7 +12,7 @@ export const payrollService = {
 
   getDeductions: async () => {
     try {
-      return await api.get('/admin/payroll/deductions');
+      return await api.get('/admin/payroll/policy');
     } catch {
       return useAdminStore.getState().deductions;
     }
@@ -20,7 +20,7 @@ export const payrollService = {
 
   processItem: async (id) => {
     try {
-      return await api.post(`/admin/payroll/${id}/process`);
+      return await api.post(`/admin/payroll/runs/${id}/forward`);
     } catch {
       useAdminStore.getState().processPayrollItem(id);
       return { success: true, id };

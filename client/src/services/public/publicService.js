@@ -2,7 +2,7 @@ import { api } from '../auth/authService';
 
 export async function getDepartments() {
   try {
-    const { data } = await api.get('/departments');
+    const { data } = await api.get('/client/departments');
     return { success: true, data: data.departments || data };
   } catch (error) {
     const message =
@@ -13,7 +13,7 @@ export async function getDepartments() {
 
 export async function getServices() {
   try {
-    const { data } = await api.get('/services');
+    const { data } = await api.get('/client/services');
     return { success: true, data: data.services || data };
   } catch (error) {
     const message =
@@ -24,7 +24,7 @@ export async function getServices() {
 
 export async function getDocuments() {
   try {
-    const { data } = await api.get('/documents');
+    const { data } = await api.get('/client/documents');
     return { success: true, data: data.documents || data };
   } catch (error) {
     const message =

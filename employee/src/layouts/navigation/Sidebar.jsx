@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   LayoutDashboard,
   User,
@@ -70,7 +69,7 @@ export const Sidebar = ({
       {/* Brand Header with exact original text */}
       <div className="p-5 flex items-center justify-between border-b border-[#145341]/60">
         <div className="flex items-center gap-[13px]">
-          <BrandMark className="w-8 h-9 shrink-0 drop-shadow" />
+          <BrandMark className="w-10 h-10 shrink-0 drop-shadow" />
           <div>
             <strong className="block text-[24px] font-[650] tracking-[0.4px] text-[#f4ffff] leading-[1.2]">
               HRMS
@@ -127,7 +126,8 @@ export const Sidebar = ({
             </p>
             {[
               { path: ROUTES.DEPARTMENT_TEAM, label: 'My Team', icon: Users },
-              { path: ROUTES.DEPARTMENT_ATTENDANCE, label: 'Team Attendance', icon: CalendarCheck },
+              { path: ROUTES.DEPARTMENT_ATTENDANCE, label: 'Team Attendance', icon: Clock },
+              { path: ROUTES.DEPARTMENT_LEAVE, label: 'Team Leave Approvals', icon: CalendarCheck },
             ].map((item) => {
               const Icon = item.icon;
               const isActive = item.exact

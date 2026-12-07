@@ -1,4 +1,3 @@
-import React from 'react';
 import { Users, Printer } from 'lucide-react';
 import Modal, { ModalActions } from '../common/Modal';
 import Button from '../common/Button';

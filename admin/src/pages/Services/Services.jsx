@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { toast } from 'sonner';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
 import {
   Globe,
   Plus,
@@ -11,7 +11,6 @@ import {
   Download,
   ChevronLeft,
   ChevronRight,
-  Eye,
   Edit2,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
@@ -19,6 +18,8 @@ import { Button } from '../../components/common/Button';
 import Modal, { ModalActions } from '../../components/common/Modal';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import useAdminStore from '../../store';
+
+const EMPTY_LIST = [];
 
 const SERVICE_TYPES = [
   { value: 'TRAINING', label: 'Training Program', badge: 'bg-[#e0ecfc] text-[#245389]' },
@@ -28,7 +29,7 @@ const SERVICE_TYPES = [
 ];
 
 export const Services = () => {
-  const storeServices = useAdminStore((state) => state.services) || [];
+  const storeServices = useAdminStore((state) => state.services) || EMPTY_LIST;
   const addService = useAdminStore((state) => state.addService);
   const deleteService = useAdminStore((state) => state.deleteService);
 
@@ -49,44 +50,7 @@ export const Services = () => {
     description: '',
   });
 
-  // Default mock services if store is empty
-  const defaultServices = useMemo(() => {
-    if (storeServices.length > 0) return storeServices;
-    return [
-      {
-        id: 'SRV-01',
-        name: 'Government Cloud Infrastructure Hosting & VM Provisioning',
-        type: 'INFRASTRUCTURE',
-        audience: 'Regional Public Agencies',
-        status: 'Published',
-        description: 'Secure shared virtualization infrastructure and high-availability database hosting.',
-      },
-      {
-        id: 'SRV-02',
-        name: 'Public Sector Cybersecurity Awareness & Audit Training',
-        type: 'TRAINING',
-        audience: 'Zonal Civil Personnel',
-        status: 'Published',
-        description: 'Comprehensive 4-week certificate program on threat mitigation and data security.',
-      },
-      {
-        id: 'SRV-03',
-        name: 'E-Government Digital Services Integration Consultancy',
-        type: 'ADVISORY',
-        audience: 'Municipal IT Divisions',
-        status: 'Published',
-        description: 'Technical guidance for migrating municipal citizen workflows into digital portals.',
-      },
-      {
-        id: 'SRV-04',
-        name: 'Open Data & Statistical Repository Public API Service',
-        type: 'SUPPORT',
-        audience: 'Research & General Public',
-        status: 'Draft',
-        description: 'Public API documentation and datasets covering regional development indicators.',
-      },
-    ];
-  }, [storeServices]);
+  const defaultServices = storeServices;
 
   const trainingCount = defaultServices.filter((s) => s.type === 'TRAINING').length;
   const publishedCount = defaultServices.filter((s) => s.status === 'Published').length;

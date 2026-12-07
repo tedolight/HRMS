@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Check, ArrowRight, ShieldCheck, Award, Building, Sparkles } from 'lucide-react';
+import { Check, ArrowRight, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '@/context/app/LanguageContext';
 import BrandLogo from '@/components/common/BrandLogo';
@@ -37,8 +37,8 @@ export default function AboutCommitment() {
 
             <div className="relative z-10">
               <div className="flex items-center justify-between mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-[#092b24] flex items-center justify-center shadow-md">
-                  <BrandLogo className="w-7 h-8" />
+                <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-md p-0.5">
+                  <BrandLogo className="w-full h-full" />
                 </div>
                 <span className="px-3 py-1 rounded-full bg-white text-[#0d6b52] border border-[#dbebe3] text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#00b887]" />

@@ -9,9 +9,9 @@
     "db:migrate": "node src/database/migrate.js",
     "db:seed": "node src/database/seed.js",
     "migrate": "node src/database/migrate.js",
-    "test": "node --test test/**/*.test.js",
-    "test:unit": "node --test test/unit/*.test.js",
-    "test:integration": "node --test test/integration/*.test.js"
+    "test": "node --test --test-concurrency=1 test/**/*.test.js",
+    "test:unit": "node --test --test-concurrency=1 test/unit/*.test.js",
+    "test:integration": "node --test --test-concurrency=1 test/integration/*.test.js"
   },
   "keywords": [],
   "author": "",

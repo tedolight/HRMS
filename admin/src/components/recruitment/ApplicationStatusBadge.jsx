@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function ApplicationStatusBadge({ status = 'OPEN' }) {
   const norm = String(status || '').toUpperCase();

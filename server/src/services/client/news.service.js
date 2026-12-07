@@ -1,12 +1,12 @@
-import { dataStore } from '../../database/dataStore.js';
+import { NewsModel } from '../../models/public/news.model.js';
 
 export class NewsService {
-  static getNews(filters = {}) {
-    return dataStore.getNews(filters);
+  static async getNews(filters = {}) {
+    return NewsModel.getAll(filters);
   }
 
-  static getNewsById(id) {
-    const item = dataStore.getNewsById(id);
+  static async getNewsById(id) {
+    const item = await NewsModel.getById(id);
     if (!item) {
       throw new Error(`News announcement with ID "${id}" was not found.`);
     }
@@ -17,4 +17,3 @@ export class NewsService {
     return ['All', 'Announcement', 'Policy', 'Recruitment', 'Press Release', 'Events'];
   }
 }
-

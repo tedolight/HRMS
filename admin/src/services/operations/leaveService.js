@@ -4,7 +4,7 @@ import useAdminStore from '../../store';
 export const leaveService = {
   getAll: async () => {
     try {
-      return await api.get('/admin/leave');
+      return await api.get('/admin/leave/requests');
     } catch {
       return useAdminStore.getState().leaveRequests;
     }
@@ -12,7 +12,7 @@ export const leaveService = {
 
   submit: async (leaveData) => {
     try {
-      return await api.post('/admin/leave', leaveData);
+      return await api.post('/admin/leave/requests', leaveData);
     } catch {
       useAdminStore.getState().addLeaveRequest(leaveData);
       return leaveData;
@@ -21,7 +21,7 @@ export const leaveService = {
 
   updateStatus: async (id, status, notes = '') => {
     try {
-      return await api.patch(`/admin/leave/${id}/status`, { status, notes });
+      return await api.patch(`/admin/leave/requests/${id}/status`, { status, notes });
     } catch {
       useAdminStore.getState().updateLeaveStatus(id, status, notes);
       return { success: true, id, status, notes };

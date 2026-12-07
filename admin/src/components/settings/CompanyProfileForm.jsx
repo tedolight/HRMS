@@ -1,7 +1,7 @@
-﻿import React, { useState } from 'react';
+﻿import { useState } from 'react';
 import { Card } from '../common/Card';
 import useAdminStore from '../../store';
-import { Building2, Mail, Globe, Phone, MapPin, Check } from 'lucide-react';
+import { Building2, Check } from 'lucide-react';
 
 export const CompanyProfileForm = () => {
   const settings = useAdminStore((state) => state.settings);

@@ -5,7 +5,7 @@ import LeaveBalanceSummary from '../../components/leave/LeaveBalanceSummary.jsx'
 import LeaveHistoryTable from '../../components/leave/LeaveHistoryTable.jsx'
 import LeaveRequestForm from '../../components/leave/LeaveRequestForm.jsx'
 import { useEmployeeStore } from '../../store/index.js'
-import { PageContainer, PageItem } from '../../components/common/PageTransition.jsx'
+import { PageContainer } from '../../components/common/PageTransition.jsx'
 
 export default function MyLeave({ initiallyOpen = false }) {
   const { data, error, loading, refresh, save } = useLeave()

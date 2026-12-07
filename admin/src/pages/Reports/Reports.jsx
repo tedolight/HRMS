@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { toast } from 'sonner';
 import {
   BarChart3,
@@ -7,12 +7,13 @@ import {
   FileText,
   ChevronLeft,
   ChevronRight,
-  Filter,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import useAdminStore from '../../store';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
+
+const EMPTY_LIST = [];
 
 const REPORT_CATEGORIES = [
   { value: 'Payroll', label: 'Payroll & Compensation', badge: 'bg-[#e0f5ed] text-[#076755]' },
@@ -23,55 +24,14 @@ const REPORT_CATEGORIES = [
 ];
 
 export const Reports = () => {
-  const storeReports = useAdminStore((state) => state.reports) || [];
+  const storeReports = useAdminStore((state) => state.reports) || EMPTY_LIST;
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Default reports if empty
-  const defaultReports = useMemo(() => {
-    if (storeReports.length > 0) return storeReports;
-    return [
-      {
-        id: 'REP-2026-11',
-        title: 'Monthly Payroll & ERCA Tax Withholding Audit',
-        category: 'Payroll',
-        submittedBy: 'HR Finance Desk',
-        date: '2026-11-20',
-        fileSize: '450 KB',
-        status: 'Generated',
-      },
-      {
-        id: 'REP-2026-10',
-        title: 'Departmental Attendance Compliance & Delay Summary',
-        category: 'Attendance',
-        submittedBy: 'System Automation',
-        date: '2026-11-15',
-        fileSize: '320 KB',
-        status: 'Generated',
-      },
-      {
-        id: 'REP-2026-09',
-        title: 'Fiscal Year 2019 E.C. Leave Liability Analysis',
-        category: 'Leave',
-        submittedBy: 'HR Operations',
-        date: '2026-11-01',
-        fileSize: '580 KB',
-        status: 'Generated',
-      },
-      {
-        id: 'REP-2026-08',
-        title: 'Civil Service Headcount & Grade Allocation Breakdown',
-        category: 'Workforce',
-        submittedBy: 'Directorate Office',
-        date: '2026-10-25',
-        fileSize: '720 KB',
-        status: 'Generated',
-      },
-    ];
-  }, [storeReports]);
+  const defaultReports = storeReports;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();

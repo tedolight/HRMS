@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 
 export default function StatCard({ label, value, subtext, icon: Icon, color = 'green', onClick }) {

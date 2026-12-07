@@ -1,12 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { toast } from 'sonner';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
 import {
   AlertTriangle,
   Plus,
   Trash2,
   Search,
-  Calendar,
   ChevronLeft,
   ChevronRight,
   Shield,
@@ -17,6 +16,8 @@ import Modal, { ModalActions } from '../../components/common/Modal';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import useAdminStore from '../../store';
 
+const EMPTY_LIST = [];
+
 const SANCTION_TYPES = [
   { value: 'Warning', label: 'Formal Written Warning', badge: 'bg-[#fff2d9] text-[#895b16]' },
   { value: 'Fine', label: 'Salary Deduction / Fine', badge: 'bg-[#ffe3e8] text-[#b4213e]' },
@@ -25,8 +26,8 @@ const SANCTION_TYPES = [
 ];
 
 export const DisciplineAndPenalties = () => {
-  const storeActions = useAdminStore((state) => state.disciplinaryActions) || [];
-  const employees = useAdminStore((state) => state.employees) || [];
+  const storeActions = useAdminStore((state) => state.disciplinaryActions) || EMPTY_LIST;
+  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
   const addDisciplinaryAction = useAdminStore((state) => state.addDisciplinaryAction);
   const deleteDisciplinaryAction = useAdminStore((state) => state.deleteDisciplinaryAction);
 
@@ -45,32 +46,7 @@ export const DisciplineAndPenalties = () => {
     status: 'Active',
   });
 
-  // Default records mock if store is empty
-  const defaultActions = useMemo(() => {
-    if (storeActions.length > 0) return storeActions;
-    return [
-      {
-        id: 'DIS-101',
-        employeeId: '2121',
-        employeeName: 'Tsedeke Wondimu',
-        department: 'Cybersecurity & Quality Assurance',
-        date: '2026-11-10',
-        sanction: 'Warning',
-        violation: 'Repeated late check-ins exceeding 25 minutes grace threshold',
-        status: 'Active',
-      },
-      {
-        id: 'DIS-102',
-        employeeId: 'T2323',
-        employeeName: 'Tedwodros Kifle',
-        department: 'Cybersecurity & Quality Assurance',
-        date: '2026-10-14',
-        sanction: 'Fine',
-        violation: 'Unscheduled absence without prior administrative notification',
-        status: 'Resolved',
-      },
-    ];
-  }, [storeActions]);
+  const defaultActions = storeActions;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();

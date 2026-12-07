@@ -17,16 +17,16 @@ export const submitApplication = async (req, res) => {
 
 export const trackApplication = async (req, res) => {
   try {
-    const query = req.params.refOrNationalId || req.query.q;
-    if (!query) {
+    const q = req.params.refOrNationalId || req.query.q;
+    if (!q) {
       return sendError(res, 'Reference number or National ID is required for tracking.', 400);
     }
 
-    const trackingResult = ApplicationService.trackApplication(query);
+    const trackingResult = await ApplicationService.trackApplication(q);
     if (!trackingResult) {
       return sendError(
         res,
-        `No application records matched "${query}". Please verify your reference code or National ID.`,
+        `No application records matched "${q}". Please verify your reference code or National ID.`,
         404
       );
     }
@@ -37,12 +37,11 @@ export const trackApplication = async (req, res) => {
   }
 };
 
-export const getAllApplications = async (req, res) => {
+export const getAllApplications = async (_req, res) => {
   try {
-    const apps = ApplicationService.getAllApplications();
+    const apps = await ApplicationService.getAllApplications();
     return sendSuccess(res, apps, `Retrieved ${apps.length} applications.`);
   } catch (error) {
     return sendError(res, error.message, error.statusCode || 500);
   }
 };
-

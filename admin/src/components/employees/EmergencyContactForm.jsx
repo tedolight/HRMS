@@ -1,4 +1,3 @@
-﻿import React from 'react';
 
 export const EmergencyContactForm = ({ data, onChange }) => {
   const contact = data.emergencyContact || {};

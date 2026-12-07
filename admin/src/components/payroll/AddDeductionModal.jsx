@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Modal, { ModalActions } from '../common/Modal';
 import Button from '../common/Button';
 
 export default function AddDeductionModal({
   deduction,
   month = '2026-11',
-  employees = [],
   onSave,
   onClose,
 }) {

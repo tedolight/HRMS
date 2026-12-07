@@ -1,5 +1,9 @@
-import React from 'react';
-import { Clock, CheckCircle2, FileText, Award } from 'lucide-react';
+import {
+  Clock,
+  CheckCircle2,
+  FileText,
+  Award,
+} from 'lucide-react';
 
 export default function RecentActivities() {
   const activities = [

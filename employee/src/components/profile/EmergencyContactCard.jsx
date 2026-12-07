@@ -1,4 +1,3 @@
-import React from 'react';
 import { PhoneCall } from 'lucide-react';
 
 export default function EmergencyContactCard() {

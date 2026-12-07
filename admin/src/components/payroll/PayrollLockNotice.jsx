@@ -1,4 +1,3 @@
-import React from 'react';
 import { Shield } from 'lucide-react';
 import Button from '../common/Button';
 import { monthLabel } from '../../utils/payrollCalculations';

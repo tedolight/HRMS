@@ -1,5 +1,4 @@
-import React from 'react';
-import { Eye, Edit2, Trash2 } from 'lucide-react';
+import { Eye, Edit2, Trash2, KeyRound } from 'lucide-react';
 
 const AVATAR_COLORS = [
   { bg: '#e2eee6', text: '#607c56' },
@@ -23,6 +22,7 @@ export default function EmployeeTable({
   onSelect,
   onEdit,
   onDelete,
+  onResetPassword,
   onStatusChange,
 }) {
   const allSelected =
@@ -178,9 +178,10 @@ export default function EmployeeTable({
                     className="px-2 py-1 rounded-[6px] text-[9.5px] font-semibold bg-[#ddf7e9] text-[#07814c] border-0 cursor-pointer focus:outline-none"
                   >
                     <option value="Active">Active</option>
-                    <option value="On Leave">On Leave</option>
-                    <option value="Inactive">Inactive</option>
-                    <option value="Onboarding">Onboarding</option>
+                    <option value="Transferred">Transferred</option>
+                    <option value="Suspended">Suspended</option>
+                    <option value="Retired">Retired</option>
+                    <option value="Terminated">Terminated</option>
                   </select>
                 </td>
 
@@ -207,6 +208,14 @@ export default function EmployeeTable({
                       title="Edit employee"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onResetPassword && onResetPassword(emp)}
+                      className="w-7 h-7 inline-flex items-center justify-center rounded-[6px] bg-[#fff5dc] text-[#906916] hover:brightness-95 transition-all"
+                      title="Reset employee password"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"

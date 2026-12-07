@@ -1,167 +1,181 @@
-import { dataStore } from '../../database/dataStore.js';
+import { NewsModel } from '../../models/public/news.model.js';
+import { DocumentModel } from '../../models/public/document.model.js';
+import { PublicServiceModel } from '../../models/public/publicService.model.js';
+import { EnquiryModel } from '../../models/public/enquiry.model.js';
+import { ReportModel } from '../../models/report/report.model.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 
-// --- ANNOUNCEMENTS ---
-export const getAnnouncements = (req, res) => {
-  const news = dataStore.getNews();
-  const announcements = news.map((item) => {
-    let content = '';
-    if (typeof item.content === 'string') {
-      content = item.content;
-    } else if (Array.isArray(item.content)) {
-      content = item.content.join('\n\n');
-    } else {
-      content = item.excerpt || '';
-    }
-
-    return {
+export const getAnnouncements = async (_req, res) => {
+  try {
+    const news = await NewsModel.getAll();
+    const announcements = news.map((item) => ({
       id: String(item.id),
       title: item.title,
-      content: content || item.excerpt || 'Official notice details.',
-      targetAudience: item.targetAudience || (item.category === 'Recruitment' ? 'PUBLIC' : (item.category === 'Policy' ? 'EMPLOYEES' : 'ALL')),
-      postedBy: item.postedBy || item.author || 'Besufekad Ermias',
-      date: item.date || new Date().toISOString().split('T')[0],
+      content: Array.isArray(item.content) ? item.content.join('\n\n') : item.excerpt || '',
+      targetAudience: item.targetAudience || 'ALL',
+      postedBy: item.postedBy || item.author || 'HR Management',
+      date: item.date,
       category: item.category || 'Announcement',
+    }));
+    return sendSuccess(res, announcements, 'Announcements retrieved.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to retrieve announcements.', 500);
+  }
+};
+
+export const createAnnouncement = async (req, res) => {
+  try {
+    const { title, content, category, targetAudience, postedBy, date } = req.body || {};
+    if (!title || !content) {
+      return sendError(res, 'Title and content are required.', 400);
+    }
+    const ann = await NewsModel.create({
+      title,
+      content,
+      category: category || 'Announcement',
+      targetAudience: targetAudience || 'ALL',
+      postedBy: postedBy || req.user?.name || 'HR Management',
+      date,
+    });
+    const formattedAnn = {
+      id: String(ann.id),
+      title: ann.title,
+      content: Array.isArray(ann.content) ? ann.content.join('\n\n') : ann.excerpt,
+      targetAudience: ann.targetAudience,
+      postedBy: ann.postedBy,
+      date: ann.date,
+      category: ann.category,
     };
-  });
-  return sendSuccess(res, announcements, 'Announcements retrieved.');
-};
-
-export const createAnnouncement = (req, res) => {
-  const { title, content, category, targetAudience, postedBy, date } = req.body;
-  if (!title || !content) {
-    return sendError(res, 'Title and content are required.', 400);
+    return sendSuccess(res, formattedAnn, 'Announcement published and synced with client portal.', 201);
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to create announcement.', 400);
   }
-
-  const ann = dataStore.saveAnnouncement({
-    title,
-    content,
-    category: category || 'Announcement',
-    targetAudience: targetAudience || 'ALL',
-    postedBy: postedBy || 'Besufekad Ermias',
-    author: postedBy || 'Besufekad Ermias',
-    date: date || new Date().toISOString().split('T')[0],
-  });
-
-  const formattedAnn = {
-    id: String(ann.id),
-    title: ann.title,
-    content: typeof ann.content === 'string' ? ann.content : (Array.isArray(ann.content) ? ann.content.join('\n\n') : ann.excerpt),
-    targetAudience: ann.targetAudience,
-    postedBy: ann.postedBy,
-    date: ann.date,
-    category: ann.category,
-  };
-
-  return sendSuccess(res, formattedAnn, 'Announcement published and synced with client portal.', 201);
 };
 
-export const deleteAnnouncement = (req, res) => {
-  const deleted = dataStore.deleteAnnouncement(req.params.id);
-  if (!deleted) {
-    return sendError(res, `Announcement "${req.params.id}" not found.`, 404);
+export const deleteAnnouncement = async (req, res) => {
+  try {
+    const deleted = await NewsModel.delete(req.params.id);
+    if (!deleted) {
+      return sendError(res, `Announcement "${req.params.id}" not found.`, 404);
+    }
+    return sendSuccess(res, null, 'Announcement deleted.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to delete announcement.', 500);
   }
-  return sendSuccess(res, null, 'Announcement deleted.');
 };
 
-// --- GOVERNANCE DOCUMENTS ---
-export const getDocuments = (req, res) => {
-  const docs = dataStore.getDocuments();
-  return sendSuccess(res, docs, 'Official documents retrieved.');
-};
-
-export const createDocument = (req, res) => {
-  const { name, title, category, audience, type, fileType, size, fileSize, fileName, fileDataUrl, description } = req.body;
-  if (!name && !title) {
-    return sendError(res, 'Document title is required.', 400);
+export const getDocuments = async (_req, res) => {
+  try {
+    const docs = await DocumentModel.getAll();
+    return sendSuccess(res, docs, 'Official documents retrieved.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to retrieve documents.', 500);
   }
-
-  const doc = dataStore.saveDocument({
-    name: name || title,
-    title: title || name,
-    category: category || 'Guidelines',
-    audience: audience || 'Public & Staff',
-    type: type || fileType || 'PDF',
-    fileType: fileType || type || 'PDF',
-    size: size || fileSize || '2.0 MB',
-    fileSize: fileSize || size || '2.0 MB',
-    fileName: fileName || '',
-    fileDataUrl: fileDataUrl || '',
-    description: description || 'Certified governance document.',
-  });
-
-  return sendSuccess(res, doc, 'Document published and live for citizen download.', 201);
 };
 
-export const deleteDocument = (req, res) => {
-  const deleted = dataStore.deleteDocument(req.params.id);
-  if (!deleted) {
-    return sendError(res, `Document "${req.params.id}" not found.`, 404);
+export const createDocument = async (req, res) => {
+  try {
+    const { name, title } = req.body || {};
+    if (!name && !title) {
+      return sendError(res, 'Document title is required.', 400);
+    }
+    const doc = await DocumentModel.create(req.body);
+    return sendSuccess(res, doc, 'Document published and live for citizen download.', 201);
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to create document.', 400);
   }
-  return sendSuccess(res, null, 'Document removed.');
 };
 
-// --- PUBLIC SERVICES ---
-export const getServices = (req, res) => {
-  const services = dataStore.getServices();
-  return sendSuccess(res, services, 'Public services retrieved.');
-};
-
-export const createOrUpdateService = (req, res) => {
-  const { id, name, title, category, timeframe, description, requirements, steps } = req.body;
-  if (!name && !title) {
-    return sendError(res, 'Service title is required.', 400);
+export const deleteDocument = async (req, res) => {
+  try {
+    const deleted = await DocumentModel.delete(req.params.id);
+    if (!deleted) {
+      return sendError(res, `Document "${req.params.id}" not found.`, 404);
+    }
+    return sendSuccess(res, null, 'Document removed.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to delete document.', 500);
   }
-
-  const srv = dataStore.saveService({
-    id,
-    name: name || title,
-    category: category || 'Public Service',
-    timeframe: timeframe || '3-5 working days',
-    description: description || '',
-    requirements: requirements || ['Citizen identification'],
-    steps: steps || ['Submit online or at zonal office'],
-  });
-
-  return sendSuccess(res, srv, 'Public service charter saved and live on portal.', 201);
 };
 
-export const deleteService = (req, res) => {
-  const deleted = dataStore.deleteService(req.params.id);
-  if (!deleted) {
-    return sendError(res, `Service "${req.params.id}" not found.`, 404);
+export const getServices = async (_req, res) => {
+  try {
+    const services = await PublicServiceModel.getAll();
+    return sendSuccess(res, services, 'Public services retrieved.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to retrieve services.', 500);
   }
-  return sendSuccess(res, null, 'Public service deleted.');
 };
 
-// --- CITIZEN ENQUIRIES ---
-export const getEnquiries = (req, res) => {
-  const enquiries = dataStore.getEnquiries();
-  return sendSuccess(res, { count: enquiries.length, enquiries }, 'Citizen enquiries retrieved.');
-};
-
-export const updateEnquiryStatus = (req, res) => {
-  const { status } = req.body;
-  const updated = dataStore.updateEnquiryStatus(req.params.id, status || 'Resolved');
-  if (!updated) {
-    return sendError(res, `Enquiry "${req.params.id}" not found.`, 404);
+export const createOrUpdateService = async (req, res) => {
+  try {
+    const { name, title } = req.body || {};
+    if (!name && !title) {
+      return sendError(res, 'Service title is required.', 400);
+    }
+    const srv = await PublicServiceModel.save(req.body);
+    return sendSuccess(res, srv, 'Public service charter saved and live on portal.', 201);
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to save public service.', 400);
   }
-  return sendSuccess(res, updated, 'Enquiry status updated.');
 };
 
-// --- REPORTS ---
-export const getReports = (req, res) => {
-  const reports = dataStore.getReports();
-  return sendSuccess(res, reports, 'Audit reports retrieved.');
-};
-
-export const createReport = (req, res) => {
-  const { title, category, summary, format } = req.body;
-  if (!title) {
-    return sendError(res, 'Report title is required.', 400);
+export const deleteService = async (req, res) => {
+  try {
+    const deleted = await PublicServiceModel.delete(req.params.id);
+    if (!deleted) {
+      return sendError(res, `Service "${req.params.id}" not found.`, 404);
+    }
+    return sendSuccess(res, null, 'Public service deleted.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to delete public service.', 500);
   }
-
-  const rep = dataStore.addReport({ title, category, summary, format });
-  return sendSuccess(res, rep, 'Report generated successfully.', 201);
 };
 
+export const getEnquiries = async (_req, res) => {
+  try {
+    const enquiries = await EnquiryModel.getAll();
+    return sendSuccess(res, { count: enquiries.length, enquiries }, 'Citizen enquiries retrieved.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to retrieve enquiries.', 500);
+  }
+};
+
+export const updateEnquiryStatus = async (req, res) => {
+  try {
+    const { status } = req.body || {};
+    const updated = await EnquiryModel.updateStatus(
+      req.params.id,
+      status || 'Resolved',
+      req.user?.userId || null
+    );
+    if (!updated) {
+      return sendError(res, `Enquiry "${req.params.id}" not found.`, 404);
+    }
+    return sendSuccess(res, updated, 'Enquiry status updated.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to update enquiry status.', 400);
+  }
+};
+
+export const getReports = async (_req, res) => {
+  try {
+    const reports = await ReportModel.getAll();
+    return sendSuccess(res, reports, 'Audit reports retrieved.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to load reports.', 500);
+  }
+};
+
+export const createReport = async (req, res) => {
+  try {
+    const { title, category, summary, format } = req.body || {};
+    if (!title) {
+      return sendError(res, 'Report title is required.', 400);
+    }
+    const rep = await ReportModel.add({ title, category, summary, format });
+    return sendSuccess(res, rep, 'Report generated successfully.', 201);
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to create report.', 400);
+  }
+};
