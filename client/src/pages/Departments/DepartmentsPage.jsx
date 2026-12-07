@@ -1,11 +1,16 @@
-import { Building2, MapPin, Users, Sparkles, ShieldCheck, ExternalLink } from 'lucide-react';
+import {
+  Building2,
+  MapPin,
+  Users,
+  ShieldCheck,
+} from 'lucide-react';
 import PageHeader from '@/components/common/PageHeader';
 import DepartmentAccordion from '@/components/departments/DepartmentAccordion';
 import { useAdminSync } from '@/hooks/useAdminSync';
 import { useLanguage } from '@/context/app/LanguageContext';
 
 export default function DepartmentsPage() {
-  const { departments, adminUrl } = useAdminSync();
+  const { departments } = useAdminSync();
   const { t } = useLanguage();
 
   const headerStats = [

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   Search,
@@ -37,7 +37,6 @@ export default function Vacancies() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     api
       .get('/client/vacancies')
       .then((res) => {

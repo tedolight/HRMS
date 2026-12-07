@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Check, ImagePlus, RotateCcw, ShieldCheck, Trash2, UserRound } from 'lucide-react'
-import { PageContainer, PageItem } from '../../components/common/PageTransition.jsx'
+import { PageContainer } from '../../components/common/PageTransition.jsx'
 import PersonalInfoCard from '../../components/profile/PersonalInfoCard.jsx'
 import EmploymentDetailsCard from '../../components/profile/EmploymentDetailsCard.jsx'
 import {

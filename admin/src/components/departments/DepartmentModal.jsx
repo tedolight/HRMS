@@ -1,42 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Modal, { ModalActions } from '../common/Modal';
 import Button from '../common/Button';
 import useAdminStore from '../../store';
 
-export default function DepartmentModal({
-  isOpen,
-  onClose,
-  onSubmit,
-  department = null,
-}) {
+function DepartmentForm({ department, onSubmit, onClose }) {
   const employees = useAdminStore((state) => state.employees || []);
   const [formData, setFormData] = useState({
-    name: '',
-    code: '',
-    headId: '',
-    description: '',
-    status: 'Active',
+    name: department?.name || '',
+    code: department?.code || '',
+    headId: department?.headId || department?.head?.id || '',
+    description: department?.description || '',
+    status: department?.status || 'Active',
   });
-
-  useEffect(() => {
-    if (department) {
-      setFormData({
-        name: department.name || '',
-        code: department.code || '',
-        headId: department.headId || (department.head?.id || ''),
-        description: department.description || '',
-        status: department.status || 'Active',
-      });
-    } else {
-      setFormData({
-        name: '',
-        code: '',
-        headId: '',
-        description: '',
-        status: 'Active',
-      });
-    }
-  }, [department, isOpen]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -45,13 +20,6 @@ export default function DepartmentModal({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={department ? 'Edit Department' : 'Add Department'}
-      subtitle="Organize your team and department details"
-      maxWidth="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-semibold text-[#092a32] mb-1">
@@ -138,6 +106,31 @@ export default function DepartmentModal({
           </Button>
         </ModalActions>
       </form>
+  );
+}
+
+export default function DepartmentModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  department = null,
+}) {
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={department ? 'Edit Department' : 'Add Department'}
+      subtitle="Organize your team and department details"
+      maxWidth="max-w-md"
+    >
+      {isOpen && (
+        <DepartmentForm
+          key={department?.id || 'new'}
+          department={department}
+          onSubmit={onSubmit}
+          onClose={onClose}
+        />
+      )}
     </Modal>
   );
 }

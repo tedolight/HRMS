@@ -1,4 +1,3 @@
-import React from 'react';
 import Card from '../common/Card';
 import { Users, ChevronRight } from 'lucide-react';
 

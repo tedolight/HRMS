@@ -1,4 +1,3 @@
-import React from 'react';
 
 const metaMap = {
   '/': { title: 'Dashboard', subtitle: 'Welcome to your employee self-service portal' },

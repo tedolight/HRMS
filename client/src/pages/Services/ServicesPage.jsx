@@ -1,22 +1,29 @@
 import { useState, useMemo } from 'react';
-import { Compass, Clock, CheckCircle2, ShieldCheck, Filter, Users, ExternalLink } from 'lucide-react';
+import {
+  Compass,
+  Clock,
+  ShieldCheck,
+  Filter,
+  Users,
+} from 'lucide-react';
 import PageHeader from '@/components/common/PageHeader';
 import SearchBar from '@/components/common/SearchBar';
 import ServiceCard from '@/components/services/ServiceCard';
 import ServiceModal from '@/components/services/ServiceModal';
 import { useAdminSync } from '@/hooks/useAdminSync';
-import { SERVICES, SERVICE_CATEGORIES } from '@/constants/data';
 import { useLanguage } from '@/context/app/LanguageContext';
+
+const SERVICE_CATEGORIES = ['All', 'Research', 'Training', 'Public Service', 'Innovation', 'Infrastructure'];
 
 export default function ServicesPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [selectedService, setSelectedService] = useState(null);
-  const { services: adminServices, adminUrl } = useAdminSync();
+  const { services: adminServices } = useAdminSync();
   const { t } = useLanguage();
 
   const mergedServices = useMemo(() => {
-    const formattedAdmin = adminServices.map((s) => ({
+    return (adminServices || []).map((s) => ({
       name: s.title || s.name,
       category: s.type === 'TRAINING' ? 'Training' : (s.category || 'Public Service'),
       timeframe: s.timeframe || '3-5 working days',
@@ -36,7 +43,6 @@ export default function ServicesPage() {
         ? s.steps.split('\n')
         : ['Visit the zonal service desk or apply online'],
     }));
-    return [...formattedAdmin, ...SERVICES.filter((s) => !formattedAdmin.some((a) => a.name === (s.title || s.name)))];
   }, [adminServices]);
 
   const filteredServices = useMemo(() => {

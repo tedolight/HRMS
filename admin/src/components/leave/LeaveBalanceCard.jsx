@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function LeaveBalanceCard({ balance, maxBalance = 90 }) {
   if (!balance) {

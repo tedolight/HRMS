@@ -1,7 +1,12 @@
-﻿import React from 'react';
-import { Building2, Users, DollarSign, MapPin, Eye, Edit2, Trash2 } from 'lucide-react';
+import {
+  Building2,
+  Users,
+  DollarSign,
+  MapPin,
+  Edit2,
+  Trash2,
+} from 'lucide-react';
 import { Card } from '../common/Card';
-import Badge from '../common/Badge';
 import { formatCurrency } from '../../utils/formatters/formatCurrency';
 
 export const DepartmentCard = ({ dept, onEdit, onDelete }) => {

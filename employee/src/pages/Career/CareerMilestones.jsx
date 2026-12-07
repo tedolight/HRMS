@@ -1,4 +1,4 @@
-import { PageContainer, PageItem } from '../../components/common/PageTransition.jsx'
+import { PageContainer } from '../../components/common/PageTransition.jsx'
 import { RefreshCw, TrendingUp } from 'lucide-react'
 import useCareer from '../../hooks/growth/useCareer.js'
 import MilestoneTimeline from '../../components/career/MilestoneTimeline.jsx'

@@ -1,5 +1,4 @@
-import React from 'react';
-import { Check, X, Edit2, Eye } from 'lucide-react';
+import { Check, X, Eye } from 'lucide-react';
 import Button from '../common/Button';
 import LeaveBalanceCard from './LeaveBalanceCard';
 
@@ -43,6 +42,11 @@ export default function LeaveRequestsTable({
         <tbody className="divide-y divide-[#f0f4f6]">
           {rows.map((row) => {
             const statusUpper = (row.status || 'PENDING').toUpperCase();
+            const isHead =
+              row.isDepartmentHead ||
+              row.employeeRole === 'DEPARTMENT_HEAD' ||
+              row.portalRole === 'Head of Department';
+            const handledByHead = !isHead && row.hasDepartmentHead;
             return (
               <tr key={row.id} className="hover:bg-[#f9fcfb] transition-colors">
                 {/* Employee */}
@@ -50,9 +54,20 @@ export default function LeaveRequestsTable({
                   <strong className="block text-[12.5px] font-bold text-[#092a32]">
                     {row.name || row.employeeName}
                   </strong>
-                  <small className="block font-mono text-[10px] text-[#547082] mt-0.5">
-                    {row.employeeId}
-                  </small>
+                  <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    <small className="font-mono text-[10px] text-[#547082]">
+                      {row.employeeId}
+                    </small>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-semibold ${
+                        isHead
+                          ? 'bg-[#e0f5ef] text-[#087565]'
+                          : 'bg-[#f0f4f6] text-[#628097]'
+                      }`}
+                    >
+                      {isHead ? 'Dept Head' : 'Employee'}
+                    </span>
+                  </div>
                 </td>
 
                 {/* Department */}
@@ -104,7 +119,14 @@ export default function LeaveRequestsTable({
 
                 {/* Actions */}
                 <td className="py-4 px-3 align-middle text-right">
-                  {statusUpper === 'PENDING' ? (
+                  {handledByHead ? (
+                    <span
+                      className="inline-block px-2 py-1 rounded bg-[#f0f4f6] text-[#628097] text-[10px] font-medium"
+                      title="Regular employee leave requests are approved by their Department Head"
+                    >
+                      Dept Head Approval
+                    </span>
+                  ) : statusUpper === 'PENDING' ? (
                     <div className="flex flex-col items-end gap-1.5">
                       <button
                         type="button"

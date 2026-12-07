@@ -1,8 +1,11 @@
-import { dataStore } from '../../database/dataStore.js';
-import { sendSuccess } from '../../utils/apiResponse.js';
+import { AdminDashboardService } from '../../services/admin/dashboard.service.js';
+import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 
-export const getDashboardSummary = (req, res) => {
-  const summary = dataStore.getAdminDashboardSummary();
-  return sendSuccess(res, summary, 'Admin dashboard summary retrieved successfully.');
+export const getDashboardSummary = async (_req, res) => {
+  try {
+    const summary = await AdminDashboardService.getSummary();
+    return sendSuccess(res, summary, 'Admin dashboard summary retrieved successfully.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to retrieve dashboard summary.', 500);
+  }
 };
-

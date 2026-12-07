@@ -1,33 +1,53 @@
-import { dataStore } from '../../database/dataStore.js';
+import { NotificationModel } from '../../models/notification/notification.model.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 
-export const getNotifications = (req, res) => {
-  const notifications = dataStore.getNotifications();
-  return sendSuccess(res, notifications, 'Notifications retrieved.');
-};
-
-export const addNotification = (req, res) => {
-  const notif = dataStore.addNotification(req.body);
-  return sendSuccess(res, notif, 'Notification created successfully.', 201);
-};
-
-export const markNotificationRead = (req, res) => {
-  const notif = dataStore.markNotificationRead(req.params.id);
-  if (!notif) {
-    return sendError(res, `Notification "${req.params.id}" not found.`, 404);
+export const getNotifications = async (_req, res) => {
+  try {
+    const notifications = await NotificationModel.getAll();
+    return sendSuccess(res, notifications, 'Notifications retrieved.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to load notifications.', 500);
   }
-  return sendSuccess(res, notif, 'Notification marked as read.');
 };
 
-export const markAllNotificationsRead = (req, res) => {
-  const list = dataStore.markAllNotificationsRead();
-  return sendSuccess(res, list, 'All notifications marked as read.');
-};
-
-export const deleteNotification = (req, res) => {
-  const deleted = dataStore.deleteNotification(req.params.id);
-  if (!deleted) {
-    return sendError(res, `Notification "${req.params.id}" not found.`, 404);
+export const addNotification = async (req, res) => {
+  try {
+    const notif = await NotificationModel.add(req.body);
+    return sendSuccess(res, notif, 'Notification created successfully.', 201);
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to create notification.', 400);
   }
-  return sendSuccess(res, deleted, 'Notification deleted successfully.');
+};
+
+export const markNotificationRead = async (req, res) => {
+  try {
+    const notif = await NotificationModel.markRead(req.params.id);
+    if (!notif) {
+      return sendError(res, `Notification "${req.params.id}" not found.`, 404);
+    }
+    return sendSuccess(res, notif, 'Notification marked as read.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to update notification.', 500);
+  }
+};
+
+export const markAllNotificationsRead = async (_req, res) => {
+  try {
+    const list = await NotificationModel.markAllRead();
+    return sendSuccess(res, list, 'All notifications marked as read.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to update notifications.', 500);
+  }
+};
+
+export const deleteNotification = async (req, res) => {
+  try {
+    const deleted = await NotificationModel.delete(req.params.id);
+    if (!deleted) {
+      return sendError(res, `Notification "${req.params.id}" not found.`, 404);
+    }
+    return sendSuccess(res, deleted, 'Notification deleted successfully.');
+  } catch (err) {
+    return sendError(res, err.message || 'Unable to delete notification.', 500);
+  }
 };

@@ -1,51 +1,59 @@
-import { describe, it, afterEach } from 'node:test';
+import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import { resolveEmployeeIdFromRequest } from '../../src/controllers/auth/auth.controller.js';
-import { dataStore } from '../../src/database/dataStore.js';
+import { ensureSchemaReady } from '../../src/database/schemaBootstrapper.js';
+import { EmployeeModel } from '../../src/models/employee/employee.model.js';
+import { ApplicationModel } from '../../src/models/recruitment/application.model.js';
+import { EnquiryModel } from '../../src/models/public/enquiry.model.js';
+import { NotificationModel } from '../../src/models/notification/notification.model.js';
+import { JobPostingModel } from '../../src/models/recruitment/jobPosting.model.js';
+import { JWT_SECRET } from '../../src/config/jwt.js';
+import { isPasswordHashed, verifyPassword } from '../../src/utils/password.js';
+import { queryOne, closePool } from '../../src/config/db.js';
 import { ApplicationService } from '../../src/services/client/application.service.js';
 import { EnquiryService } from '../../src/services/client/enquiry.service.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'hadiya-hrms-unified-secret-key-2026';
-
-describe('Portal Features Unit Tests', () => {
+describe('Portal Features Unit Tests (MySQL)', () => {
   const createdEmployeeIds = [];
   const createdEnquiryTickets = [];
   const createdAppIds = [];
   const createdNotifIds = [];
+  const createdJobIds = [];
 
-  afterEach(() => {
-    if (createdEmployeeIds.length) {
-      dataStore.data.employees = (dataStore.data.employees || []).filter(
-        (e) => !createdEmployeeIds.includes(String(e.id))
-      );
-      createdEmployeeIds.length = 0;
+  before(async () => {
+    await ensureSchemaReady();
+  });
+
+  after(async () => {
+    await closePool();
+  });
+
+  afterEach(async () => {
+    for (const id of createdEmployeeIds.splice(0)) {
+      await EmployeeModel.delete(id);
     }
-    if (createdEnquiryTickets.length) {
-      dataStore.data.enquiries = (dataStore.data.enquiries || []).filter(
-        (e) => !createdEnquiryTickets.includes(e.ticketId)
-      );
-      createdEnquiryTickets.length = 0;
+    for (const ticket of createdEnquiryTickets.splice(0)) {
+      await EnquiryModel.deleteByTicket(ticket);
     }
-    if (createdAppIds.length) {
-      dataStore.data.applications = (dataStore.data.applications || []).filter(
-        (a) => !createdAppIds.includes(a.id)
-      );
-      createdAppIds.length = 0;
+    for (const ref of createdAppIds.splice(0)) {
+      await ApplicationModel.deleteByReference(ref);
     }
-    if (createdNotifIds.length) {
-      dataStore.data.notifications = (dataStore.data.notifications || []).filter(
-        (n) => !createdNotifIds.includes(n.id)
-      );
-      createdNotifIds.length = 0;
+    for (const jobId of createdJobIds.splice(0)) {
+      await JobPostingModel.delete(jobId);
     }
-    dataStore.save();
+    for (const notifId of createdNotifIds.splice(0)) {
+      await NotificationModel.delete(notifId);
+    }
   });
 
   describe('resolveEmployeeIdFromRequest', () => {
-    it('prefers query.employeeId when present', () => {
-      const req = { query: { employeeId: '2121' }, headers: { 'x-employee-id': 'T2323' } };
-      assert.strictEqual(resolveEmployeeIdFromRequest(req), '2121');
+    it('enforces authenticated user identity for non-admin tokens (IDOR guard)', () => {
+      const req = {
+        user: { id: 'HD-IT-001', role: 'DEPARTMENT_HEAD' },
+        query: { employeeId: 'T2323' },
+      };
+      assert.strictEqual(resolveEmployeeIdFromRequest(req), 'HD-IT-001');
     });
 
     it('extracts employee id from Bearer JWT token', () => {
@@ -59,41 +67,39 @@ describe('Portal Features Unit Tests', () => {
       const req = { query: {}, headers: { cookie: `other=1; hrms_token=${token}` } };
       assert.strictEqual(resolveEmployeeIdFromRequest(req), '2121');
     });
-
-    it('falls back to x-employee-id header and then default T2323', () => {
-      assert.strictEqual(
-        resolveEmployeeIdFromRequest({ query: {}, headers: { 'x-employee-id': '5601' } }),
-        '5601'
-      );
-      assert.strictEqual(resolveEmployeeIdFromRequest({ query: {}, headers: {} }), 'T2323');
-    });
   });
 
-  describe('dataStore.addEmployee & updateEmployee', () => {
-    it('persists portalRole, DEPARTMENT_HEAD role, password, and mustChangePassword', () => {
+  describe('EmployeeModel.create & update', () => {
+    it('persists portalRole, DEPARTMENT_HEAD role, bcrypt password, and mustChangePassword in MySQL', async () => {
       const testId = `UNIT-HEAD-${Date.now()}`;
       createdEmployeeIds.push(testId);
 
-      const created = dataStore.addEmployee({
+      const created = await EmployeeModel.create({
         id: testId,
         name: 'Unit Test Head',
         email: `unit.head.${Date.now()}@test.et`,
-        department: 'Software Engineering',
+        department: 'Software & Systems Engineering',
         portalRole: 'Head of Department',
         temporaryPassword: 'TempPassword123!',
       });
 
       assert.strictEqual(created.role, 'DEPARTMENT_HEAD');
       assert.strictEqual(created.portalRole, 'Head of Department');
-      assert.strictEqual(created.password, 'TempPassword123!');
       assert.strictEqual(created.mustChangePassword, true);
 
-      const updated = dataStore.updateEmployee(testId, {
+      const uRow = await queryOne('SELECT password_hash FROM users WHERE user_id = ?', [created.userId]);
+      assert.ok(isPasswordHashed(uRow.password_hash));
+      assert.ok(verifyPassword('TempPassword123!', uRow.password_hash));
+
+      const updated = await EmployeeModel.update(testId, {
         portalRole: 'Employee',
         temporaryPassword: 'ResetPassword123!',
       });
       assert.strictEqual(updated.role, 'EMPLOYEE');
-      assert.strictEqual(updated.password, 'ResetPassword123!');
+
+      const uRow2 = await queryOne('SELECT password_hash FROM users WHERE user_id = ?', [created.userId]);
+      assert.ok(isPasswordHashed(uRow2.password_hash));
+      assert.ok(verifyPassword('ResetPassword123!', uRow2.password_hash));
     });
   });
 
@@ -102,9 +108,17 @@ describe('Portal Features Unit Tests', () => {
       const uniqueEmail = `unit.app.${Date.now()}@test.et`;
       const uniqueNatId = String(Math.floor(1000000000 + Math.random() * 8999999999));
 
+      const job = await JobPostingModel.save({
+        id: `JOB-U-${Date.now()}`,
+        title: 'QA Engineer Unit',
+        department: 'Cybersecurity & Quality Assurance',
+        deadline: '2026-12-31',
+        status: 'OPEN',
+      });
+      createdJobIds.push(job.id);
+
       const first = await ApplicationService.submitApplication({
-        jobId: 'JOB-UNIT-1',
-        jobTitle: 'QA Engineer',
+        jobId: job.id,
         fullName: 'Unit Applicant',
         nationalId: uniqueNatId,
         email: uniqueEmail,
@@ -116,8 +130,7 @@ describe('Portal Features Unit Tests', () => {
       await assert.rejects(
         () =>
           ApplicationService.submitApplication({
-            jobId: 'JOB-UNIT-1',
-            jobTitle: 'QA Engineer',
+            jobId: job.id,
             fullName: 'Unit Applicant',
             nationalId: uniqueNatId,
             email: uniqueEmail,
@@ -129,9 +142,9 @@ describe('Portal Features Unit Tests', () => {
   });
 
   describe('EnquiryService.submitEnquiry', () => {
-    it('routes enquiry to the selected directorate Department Head and logs notification', () => {
-      const beforeIds = new Set((dataStore.getNotifications() || []).map((n) => n.id));
-      const res = EnquiryService.submitEnquiry({
+    it('routes enquiry to selected directorate Department Head and logs notification', async () => {
+      const beforeIds = new Set((await NotificationModel.getAll()).map((n) => n.id));
+      const res = await EnquiryService.submitEnquiry({
         fullName: 'Unit Citizen',
         email: 'unit.citizen@test.et',
         phone: '+251911223344',
@@ -141,17 +154,14 @@ describe('Portal Features Unit Tests', () => {
       });
       createdEnquiryTickets.push(res.ticketId);
 
-      const newNotifs = (dataStore.getNotifications() || []).filter((n) => !beforeIds.has(n.id));
+      const newNotifs = (await NotificationModel.getAll()).filter((n) => !beforeIds.has(n.id));
       newNotifs.forEach((n) => createdNotifIds.push(n.id));
 
       assert.strictEqual(res.targetHeadId, '2121');
       assert.strictEqual(res.targetHeadName, 'Tsedeke Wondimu');
       assert.ok(
         newNotifs.some(
-          (n) =>
-            n.ticketId === res.ticketId &&
-            n.targetEmployeeId === '2121' &&
-            n.type === 'enquiry'
+          (n) => n.ticketId === res.ticketId && n.targetEmployeeId === '2121' && n.type === 'enquiry'
         )
       );
     });

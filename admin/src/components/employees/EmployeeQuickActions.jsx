@@ -1,4 +1,3 @@
-import React from 'react';
 import Card from '../common/Card';
 import { Zap, Plus, Upload, Download, ChevronRight } from 'lucide-react';
 

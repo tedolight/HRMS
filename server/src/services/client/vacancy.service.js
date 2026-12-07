@@ -1,20 +1,19 @@
-import { dataStore } from '../../database/dataStore.js';
+import { JobPostingModel } from '../../models/recruitment/jobPosting.model.js';
 
 export class VacancyService {
-  static getVacancies(filters = {}) {
-    return dataStore.getVacancies(filters);
+  static async getVacancies(filters = {}) {
+    return JobPostingModel.getAll(filters);
   }
 
-  static getVacancyById(id) {
-    const vacancy = dataStore.getVacancyById(id);
+  static async getVacancyById(id) {
+    const vacancy = await JobPostingModel.getById(id);
     if (!vacancy) {
       throw new Error(`Vacancy with ID "${id}" was not found.`);
     }
     return vacancy;
   }
 
-  static getDepartments() {
-    return dataStore.getVacancyDepartments();
+  static async getDepartments() {
+    return JobPostingModel.getDepartments();
   }
 }
-

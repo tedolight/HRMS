@@ -1,4 +1,3 @@
-import React from 'react';
 import StatCard from '../common/StatCard';
 import { Clock, CalendarCheck, CheckCircle } from 'lucide-react';
 

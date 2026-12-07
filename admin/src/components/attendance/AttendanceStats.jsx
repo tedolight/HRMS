@@ -1,5 +1,11 @@
-import React from 'react';
-import { Users, CheckCircle, Clock, UserMinus, Calendar, AlertCircle } from 'lucide-react';
+import {
+  Users,
+  CheckCircle,
+  Clock,
+  UserMinus,
+  Calendar,
+  AlertCircle,
+} from 'lucide-react';
 import Card from '../common/Card';
 
 export function AttendanceStats({ summary = {} }) {

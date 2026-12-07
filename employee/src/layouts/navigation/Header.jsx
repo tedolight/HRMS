@@ -1,4 +1,9 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import {
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+} from 'react';
 import { Menu, Search, Compass, Bell, ArrowRight } from 'lucide-react';
 import NotificationsDropdown from '../dropdowns/NotificationsDropdown';
 import UserProfileDropdown from '../dropdowns/UserProfileDropdown';

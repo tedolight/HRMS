@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { toast } from 'sonner';
 import {
   Building2,
@@ -21,7 +21,7 @@ import DepartmentOverviewChart from '../../components/departments/DepartmentOver
 import DepartmentDistributionBars from '../../components/departments/DepartmentDistributionBars';
 import DepartmentRecentChanges from '../../components/departments/DepartmentRecentChanges';
 import useAdminStore from '../../store';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
 
 const DEPARTMENT_COLORS = [
   '#087f6d', // teal

@@ -1,5 +1,4 @@
-import React from 'react';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
 import OrgChartTree from '../../components/departments/OrgChartTree';
 
 export const DepartmentStructure = () => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UserPlus, Search, Users } from 'lucide-react';
 import { loadDepartmentTeam } from '../../services/department/departmentService.js';
@@ -11,8 +11,8 @@ export default function MyTeam() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
     try {
       const res = await loadDepartmentTeam();
       setData(res);
@@ -22,7 +22,8 @@ export default function MyTeam() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const t = window.setTimeout(() => void load(false), 0);
+    return () => window.clearTimeout(t);
   }, [load]);
 
   const query = search.trim().toLowerCase();

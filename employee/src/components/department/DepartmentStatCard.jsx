@@ -1,4 +1,3 @@
-import React from 'react';
 
 const TONES = {
   teal: 'bg-[#e4f4ed] text-[#087f6d]',

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import { useState } from 'react';
 import { Card } from '../common/Card';
 import useAdminStore from '../../store';
 import { Check } from 'lucide-react';

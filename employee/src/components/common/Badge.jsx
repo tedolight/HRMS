@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function Badge({ children, variant = 'default', className = '' }) {
   const styles = {

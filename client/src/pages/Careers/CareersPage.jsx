@@ -6,13 +6,9 @@ import {
   Clock,
   CheckCircle2,
   Users,
-  Search,
   Filter,
-  ArrowRight,
   ShieldCheck,
-  Send,
   X,
-  FileCheck,
   Upload,
   FileText,
   Trash2,
@@ -21,7 +17,6 @@ import PageHeader from '@/components/common/PageHeader';
 import SearchBar from '@/components/common/SearchBar';
 import { useAdminSync } from '@/hooks/useAdminSync';
 import { BACKEND_URL } from '@/services/adminSync';
-import { JOBS } from '@/constants/data';
 import { useLanguage } from '@/context/app/LanguageContext';
 import { useAuthContext } from '@/context/auth/AuthContext';
 import { toast } from 'sonner';
@@ -75,8 +70,7 @@ export default function CareersPage() {
   };
 
   const mergedJobs = useMemo(() => {
-    const list = adminJobs.length ? adminJobs : JOBS;
-    return list.map((j) => ({
+    return (adminJobs || []).map((j) => ({
       id: j.id,
       title: j.title,
       department: j.department || 'Science & Technology',
@@ -181,7 +175,7 @@ export default function CareersPage() {
           appliedMap[email] = list;
           localStorage.setItem('portal_applied_jobs', JSON.stringify(appliedMap));
         }
-      } catch {}
+      } catch { /* ignore */ }
       setSubmittedRef(ref);
       toast.success(`Application submitted! Reference: ${ref}`);
       setFormData({
@@ -203,7 +197,7 @@ export default function CareersPage() {
   const handleTrack = async (e) => {
     e.preventDefault();
     if (!trackId.trim()) {
-      toast.error('Please enter an application reference code.');
+      toast.error('Please enter an application reference code or National ID.');
       return;
     }
     const code = trackId.trim().toUpperCase();
@@ -214,27 +208,22 @@ export default function CareersPage() {
         const app = json?.data;
         if (app) {
           setTrackResult({
-            code: app.id || code,
+            code: app.referenceNumber || app.id || code,
             status: app.status || 'PENDING',
-            stage: app.stageLabel || (app.status === 'SHORTLISTED' ? 'Shortlisted for Exam & Interview' : app.status === 'HIRED' ? 'Selected / Onboarding' : app.status === 'REJECTED' ? 'Reviewed - Not Selected' : 'Document Verification & Eligibility Check'),
-            updatedAt: app.updatedAt ? String(app.updatedAt).slice(0, 10) : (app.appliedDate || '2026-11-20'),
-            message: app.notes || `Application for ${app.jobTitle || 'Civil Service Role'} (${app.fullName || 'Candidate'}) is currently ${app.status || 'PENDING'}.`,
+            stage: app.scheduledDate || app.status || 'Document Verification & Eligibility Check',
+            updatedAt: app.appliedAt ? String(app.appliedAt).slice(0, 10) : '',
+            message: `Application for ${app.jobTitle || 'Civil Service Role'} (${app.fullName || 'Candidate'}) is currently ${app.status || 'PENDING'}.`,
           });
-          toast.success(`Live status loaded for ${app.id || code}`);
+          toast.success(`Live status loaded for ${app.referenceNumber || app.id || code}`);
           return;
         }
       }
+      setTrackResult(null);
+      toast.error(`No application matched "${code}".`);
     } catch {
-      // Fallback below
+      setTrackResult(null);
+      toast.error('Unable to reach the recruitment tracking service.');
     }
-    setTrackResult({
-      code,
-      status: 'UNDER_REVIEW',
-      stage: 'Document Verification & Eligibility Check',
-      updatedAt: '2026-11-20',
-      message: 'Your application has been received and verified for civil service criteria evaluation.',
-    });
-    toast.info(`Status retrieved for ${code}`);
   };
 
   const headerStats = [

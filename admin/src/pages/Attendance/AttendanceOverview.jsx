@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { toast } from 'sonner';
 import {
   Clock,
   Shield,
@@ -7,95 +8,173 @@ import {
   Building,
   ChevronLeft,
   ChevronRight,
-  Filter,
-  CheckCircle,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
+import Modal, { ModalActions } from '../../components/common/Modal';
 import AttendanceStats from '../../components/attendance/AttendanceStats';
 import DailyAttendanceTable from '../../components/attendance/DailyAttendanceTable';
 import useAdminStore from '../../store';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
 
-const RECENT_DATES = [
-  '2026-11-23',
-  '2026-11-20',
-  '2026-11-19',
-  '2026-11-18',
-  '2026-11-17',
-];
+const EMPTY_LIST = [];
+
+function formatEatTime(isoOrStr) {
+  if (!isoOrStr) return null;
+  const parsed = Date.parse(isoOrStr);
+  if (Number.isNaN(parsed)) return String(isoOrStr);
+  return new Date(parsed).toLocaleTimeString('en-US', {
+    timeZone: 'Africa/Addis_Ababa',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function toEatInputTime(isoOrStr, fallback = '') {
+  if (!isoOrStr) return fallback;
+  const parsed = Date.parse(isoOrStr);
+  if (Number.isNaN(parsed)) return fallback;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Addis_Ababa',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date(parsed));
+  const hh = parts.find((p) => p.type === 'hour')?.value || '08';
+  const mm = parts.find((p) => p.type === 'minute')?.value || '15';
+  return `${hh}:${mm}`;
+}
 
 export const AttendanceOverview = () => {
-  const employees = useAdminStore((state) => state.employees) || [];
-  const departments = useAdminStore((state) => state.departments) || [];
-  const [selectedDate, setSelectedDate] = useState('2026-11-23');
+  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
+  const departments = useAdminStore((state) => state.departments) || EMPTY_LIST;
+  const attendanceRecords = useAdminStore((state) => state.attendanceRecords) || EMPTY_LIST;
+  const hydrateFromBackend = useAdminStore((state) => state.hydrateFromBackend);
+  const recordAttendance = useAdminStore((state) => state.recordAttendance);
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [selectedDate, setSelectedDate] = useState(todayIso);
 
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
+  const [roleFilter, setRoleFilter] = useState('hod');
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
+  const [savingEmpId, setSavingEmpId] = useState('');
+  const [editingRow, setEditingRow] = useState(null);
+  const [editForm, setEditForm] = useState({ status: 'Present', checkIn: '08:15', checkOut: '' });
 
-  // Synthesize attendance rows based on employees
+  useEffect(() => {
+    hydrateFromBackend?.();
+  }, [hydrateFromBackend]);
+
+  const recentDates = useMemo(() => {
+    const dateSet = new Set([todayIso]);
+    attendanceRecords.forEach((r) => {
+      if (r.date) dateSet.add(r.date);
+    });
+    return [...dateSet].sort((a, b) => b.localeCompare(a)).slice(0, 5);
+  }, [attendanceRecords, todayIso]);
+
+  // Real attendance rows joined with MySQL employees & departments for selectedDate
   const dailyRows = useMemo(() => {
-    return employees.map((emp, index) => {
+    const deptHeadSet = new Set(departments.filter((d) => d.headId).map((d) => d.name));
+    const logByEmp = new Map();
+    attendanceRecords
+      .filter((r) => r.date === selectedDate)
+      .forEach((r) => logByEmp.set(String(r.employeeId), r));
+
+    return employees.map((emp) => {
       const isHead =
-        emp.portalRole === 'Head of Department' ||
-        emp.id === 'HD-IT-001' ||
-        emp.id === '2121';
-
-      let attendanceStatus = 'Present';
-      let checkIn = '08:14 AM';
-      let checkOut = '05:05 PM';
-      let lateMinutes = 0;
-      let checkInIp = '196.188.12.4';
-      let checkOutIp = '196.188.12.4';
-      let checkInVerification = 'Verified';
-      let checkOutVerification = 'Verified';
-
-      if (index === 1) {
-        attendanceStatus = 'Late';
-        checkIn = '08:42 AM';
-        checkOut = '05:15 PM';
-        lateMinutes = 27;
-        checkInIp = '196.188.12.8';
-        checkOutIp = '196.188.12.8';
-      } else if (index === 2) {
-        attendanceStatus = 'On Leave';
-        checkIn = null;
-        checkOut = null;
-        checkInIp = null;
-        checkOutIp = null;
-        checkInVerification = 'Unavailable';
-        checkOutVerification = 'Unavailable';
-      } else if (index === 4) {
-        attendanceStatus = 'Present';
-        checkIn = '08:00 AM';
-        checkOut = null;
-        checkInIp = '196.188.12.15';
-        checkOutIp = null;
-        checkOutVerification = 'Unavailable';
-      }
-
+        emp.role === 'DEPARTMENT_HEAD' || emp.portalRole === 'Head of Department';
+      const hasDepartmentHead = deptHeadSet.has(emp.department);
+      const log = logByEmp.get(String(emp.id));
       const displayName = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`;
 
       return {
         id: emp.id,
         name: displayName,
-        department: emp.department || 'Software Engineering',
+        department: emp.department || 'Unassigned',
         isHead,
-        checkIn,
-        checkOut,
-        attendanceStatus,
-        lateMinutes,
-        checkInIp,
-        checkOutIp,
-        checkInVerification,
-        checkOutVerification,
+        hasDepartmentHead,
+        rawCheckIn: log?.checkIn || null,
+        rawCheckOut: log?.checkOut || null,
+        checkIn: formatEatTime(log?.checkIn),
+        checkOut: formatEatTime(log?.checkOut),
+        attendanceStatus: log?.displayStatus || 'No data',
+        lateMinutes: Number(log?.lateMinutes || 0),
+        checkInIp: log?.checkInIp || null,
+        checkOutIp: log?.checkOutIp || null,
+        checkInVerification:
+          log?.checkInVerification === 'VERIFIED'
+            ? 'Verified'
+            : log?.checkInVerification === 'UNAVAILABLE'
+              ? 'Unavailable'
+              : log?.checkInVerification || (log?.checkIn ? 'Verified' : 'Unavailable'),
+        checkOutVerification:
+          log?.checkOutVerification === 'VERIFIED'
+            ? 'Verified'
+            : log?.checkOutVerification === 'UNAVAILABLE'
+              ? 'Unavailable'
+              : log?.checkOutVerification || (log?.checkOut ? 'Verified' : 'Unavailable'),
       };
     });
-  }, [employees]);
+  }, [employees, departments, attendanceRecords, selectedDate]);
+
+  const handleMarkAttendance = async (row, actionOrStatus) => {
+    if (actionOrStatus === 'EDIT') {
+      setEditingRow(row);
+      setEditForm({
+        status: row.attendanceStatus === 'No data' ? 'Present' : row.attendanceStatus,
+        checkIn: toEatInputTime(row.rawCheckIn, '08:15'),
+        checkOut: toEatInputTime(row.rawCheckOut, ''),
+      });
+      return;
+    }
+
+    setSavingEmpId(String(row.id));
+    try {
+      const checkInTime =
+        actionOrStatus === 'Present'
+          ? '08:15'
+          : actionOrStatus === 'Late'
+            ? '09:00'
+            : null;
+      await recordAttendance({
+        employeeId: row.id,
+        date: selectedDate,
+        status: actionOrStatus,
+        checkIn: checkInTime,
+      });
+      toast.success(`Marked ${row.name} as ${actionOrStatus} for ${selectedDate}.`);
+    } catch (err) {
+      toast.error(err?.message || 'Unable to save attendance record.');
+    } finally {
+      setSavingEmpId('');
+    }
+  };
+
+  const handleSaveAttendanceModal = async (e) => {
+    e.preventDefault();
+    if (!editingRow) return;
+    setSavingEmpId(String(editingRow.id));
+    try {
+      await recordAttendance({
+        employeeId: editingRow.id,
+        date: selectedDate,
+        status: editForm.status,
+        checkIn: editForm.checkIn || null,
+        checkOut: editForm.checkOut || null,
+      });
+      toast.success(`Saved attendance for ${editingRow.name}.`);
+      setEditingRow(null);
+    } catch (err) {
+      toast.error(err?.message || 'Unable to update attendance.');
+    } finally {
+      setSavingEmpId('');
+    }
+  };
 
   // Overall summary for stat cards
   const summary = useMemo(() => {
@@ -252,11 +331,12 @@ export const AttendanceOverview = () => {
 
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[#628097] text-[11px] font-medium">Recent dates:</span>
-          {RECENT_DATES.map((dateStr) => {
+          {recentDates.map((dateStr) => {
             const isSelected = selectedDate === dateStr;
-            const label = new Date(dateStr).toLocaleDateString('en-US', {
+            const label = new Date(`${dateStr}T00:00:00Z`).toLocaleDateString('en-US', {
               month: 'short',
               day: 'numeric',
+              timeZone: 'UTC',
             });
             return (
               <button
@@ -414,7 +494,11 @@ export const AttendanceOverview = () => {
         </div>
 
         {/* Table */}
-        <DailyAttendanceTable rows={visibleRows} />
+        <DailyAttendanceTable
+          rows={visibleRows}
+          onMarkAttendance={handleMarkAttendance}
+          savingEmployeeId={savingEmpId}
+        />
 
         {/* Pagination Footer */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#edf3f6] mt-4 text-xs text-[#628097]">
@@ -527,9 +611,67 @@ export const AttendanceOverview = () => {
 
       {/* Attendance Footer */}
       <footer className="flex flex-col sm:flex-row justify-between items-center gap-3 text-[#74909b] py-5 text-[11px]">
-        <span>Uses the current roster and department assignments. Each employee is counted once per date.</span>
+        <span>Uses the current roster and MySQL attendance logs. HR Admin manages Department Heads; Department Heads manage their team&apos;s daily attendance.</span>
         <span className="inline-flex items-center gap-1.5 font-medium">Hadiya Science · IT Department</span>
       </footer>
+
+      {editingRow && (
+        <Modal
+          isOpen={!!editingRow}
+          onClose={() => setEditingRow(null)}
+          title={`Record Attendance — ${editingRow.name}`}
+          size="md"
+        >
+          <form onSubmit={handleSaveAttendanceModal} className="space-y-4">
+            <p className="text-xs text-[#628097]">
+              Work Date: <strong className="text-[#092a32]">{selectedDate}</strong> (East Africa Time, UTC+3)
+            </p>
+            <div>
+              <label className="block text-xs font-semibold text-[#092a32] mb-1">Attendance Status</label>
+              <select
+                value={editForm.status}
+                onChange={(e) => setEditForm((p) => ({ ...p, status: e.target.value }))}
+                className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32]"
+              >
+                <option value="Present">Present</option>
+                <option value="Late">Late</option>
+                <option value="Absent">Absent</option>
+                <option value="On Leave">On Leave</option>
+              </select>
+            </div>
+            {(editForm.status === 'Present' || editForm.status === 'Late') && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#092a32] mb-1">Check-In (EAT)</label>
+                  <input
+                    type="time"
+                    value={editForm.checkIn}
+                    onChange={(e) => setEditForm((p) => ({ ...p, checkIn: e.target.value }))}
+                    className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs text-[#092a32]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#092a32] mb-1">Check-Out (EAT)</label>
+                  <input
+                    type="time"
+                    value={editForm.checkOut}
+                    onChange={(e) => setEditForm((p) => ({ ...p, checkOut: e.target.value }))}
+                    className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs text-[#092a32]"
+                  />
+                </div>
+              </div>
+            )}
+            <ModalActions>
+              <Button variant="secondary" type="button" onClick={() => setEditingRow(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" type="submit" disabled={savingEmpId === String(editingRow.id)}>
+                Save Attendance
+              </Button>
+            </ModalActions>
+          </form>
+        </Modal>
+      )}
     </PageContainer>
   );
 };

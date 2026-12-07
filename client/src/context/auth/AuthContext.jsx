@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -16,7 +16,8 @@ export function AuthProvider({ children }) {
     return localStorage.getItem('portal_token') || null;
   });
 
-  const login = (userData, authToken = 'demo_token_' + Date.now()) => {
+  const login = (userData, authToken) => {
+    if (!userData || !authToken) return;
     setUser(userData);
     setToken(authToken);
     localStorage.setItem('portal_user', JSON.stringify(userData));
@@ -41,6 +42,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuthContext() {
   const context = useContext(AuthContext);
   if (!context) {

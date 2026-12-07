@@ -1,5 +1,12 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, CheckCircle2, Users, Briefcase, GraduationCap, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  Sparkles,
+  Users,
+  Briefcase,
+  GraduationCap,
+  ShieldCheck,
+} from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '@/context/app/LanguageContext';
 
