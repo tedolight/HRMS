@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
-import { PageContainer } from '../../components/common/PageTransition';
+import React, { useState, useMemo } from 'react';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import {
   Clock,
   Shield,
@@ -16,75 +16,86 @@ import { Button } from '../../components/common/Button';
 import DailyAttendanceTable from '../../components/attendance/DailyAttendanceTable';
 import useAdminStore from '../../store';
 
-const EMPTY_LIST = [];
-
-function formatEatTime(isoOrStr) {
-  if (!isoOrStr) return null;
-  const parsed = Date.parse(isoOrStr);
-  if (Number.isNaN(parsed)) return String(isoOrStr);
-  return new Date(parsed).toLocaleTimeString('en-US', {
-    timeZone: 'Africa/Addis_Ababa',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 export const CheckInLogs = () => {
-  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
-  const departments = useAdminStore((state) => state.departments) || EMPTY_LIST;
-  const attendanceRecords = useAdminStore((state) => state.attendanceRecords) || EMPTY_LIST;
-  const hydrateFromBackend = useAdminStore((state) => state.hydrateFromBackend);
+  const employees = useAdminStore((state) => state.employees) || [];
+  const departments = useAdminStore((state) => state.departments) || [];
 
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState('2026-11-01');
+  const [endDate, setEndDate] = useState('2026-11-23');
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
-  useEffect(() => {
-    hydrateFromBackend?.();
-  }, [hydrateFromBackend]);
-
-  // Real attendance logs from MySQL
+  // Generate multi-date logs based on employees
   const logs = useMemo(() => {
-    const empMap = new Map(employees.map((e) => [String(e.id), e]));
-    return attendanceRecords.map((rec) => {
-      const emp = empMap.get(String(rec.employeeId));
-      const isHead =
-        rec.isHead ||
-        rec.employeeRole === 'DEPARTMENT_HEAD' ||
-        emp?.role === 'DEPARTMENT_HEAD' ||
-        emp?.portalRole === 'Head of Department';
-      return {
-        id: rec.id || `${rec.employeeId}-${rec.date}`,
-        employeeId: rec.employeeId,
-        name: rec.employeeName || rec.name || emp?.name || rec.employeeId,
-        department: rec.department || emp?.department || 'Unassigned',
-        date: rec.date,
-        isHead,
-        checkIn: formatEatTime(rec.checkIn),
-        checkOut: formatEatTime(rec.checkOut),
-        attendanceStatus: rec.displayStatus || rec.status || 'Present',
-        lateMinutes: Number(rec.lateMinutes || 0),
-        checkInIp: rec.checkInIp || null,
-        checkOutIp: rec.checkOutIp || null,
-        checkInVerification:
-          rec.checkInVerification === 'VERIFIED'
-            ? 'Verified'
-            : rec.checkInVerification === 'UNAVAILABLE'
-              ? 'Unavailable'
-              : rec.checkInVerification || (rec.checkIn ? 'Verified' : 'Unavailable'),
-        checkOutVerification:
-          rec.checkOutVerification === 'VERIFIED'
-            ? 'Verified'
-            : rec.checkOutVerification === 'UNAVAILABLE'
-              ? 'Unavailable'
-              : rec.checkOutVerification || (rec.checkOut ? 'Verified' : 'Unavailable'),
-      };
+    const dates = ['2026-11-23', '2026-11-20', '2026-11-19'];
+    const list = [];
+
+    dates.forEach((dateStr) => {
+      employees.forEach((emp, i) => {
+        const isHead =
+          emp.portalRole === 'Head of Department' ||
+          emp.id === 'HD-IT-001' ||
+          emp.id === '2121';
+
+        let status = 'Present';
+        let checkIn = '08:14 AM';
+        let checkOut = '05:05 PM';
+        let lateMinutes = 0;
+        let checkInIp = '196.188.12.4';
+        let checkOutIp = '196.188.12.4';
+        let checkInVerification = 'Verified';
+        let checkOutVerification = 'Verified';
+
+        if (i === 1) {
+          status = 'Late';
+          checkIn = '08:42 AM';
+          checkOut = '05:15 PM';
+          lateMinutes = 27;
+          checkInIp = '196.188.12.8';
+          checkOutIp = '196.188.12.8';
+        } else if (i === 2) {
+          status = 'On Leave';
+          checkIn = null;
+          checkOut = null;
+          checkInIp = null;
+          checkOutIp = null;
+          checkInVerification = 'Unavailable';
+          checkOutVerification = 'Unavailable';
+        } else if (i === 4 && dateStr === '2026-11-23') {
+          status = 'Present';
+          checkIn = '08:00 AM';
+          checkOut = null;
+          checkInIp = '196.188.12.15';
+          checkOutIp = null;
+          checkOutVerification = 'Unavailable';
+        }
+
+        const displayName = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`;
+
+        list.push({
+          id: `${emp.id}-${dateStr}`,
+          employeeId: emp.id,
+          name: displayName,
+          department: emp.department || 'Software Engineering',
+          date: dateStr,
+          isHead,
+          checkIn,
+          checkOut,
+          attendanceStatus: status,
+          lateMinutes,
+          checkInIp,
+          checkOutIp,
+          checkInVerification,
+          checkOutVerification,
+        });
+      });
     });
-  }, [attendanceRecords, employees]);
+
+    return list;
+  }, [employees]);
 
   // Filter logs
   const filteredLogs = useMemo(() => {

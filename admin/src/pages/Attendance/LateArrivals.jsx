@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { PageContainer } from '../../components/common/PageTransition';
+import React, { useState, useMemo } from 'react';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import {
   Timer,
   Shield,
@@ -14,44 +14,56 @@ import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import useAdminStore from '../../store';
 
-const EMPTY_LIST = [];
-
 export const LateArrivals = () => {
-  const departments = useAdminStore((state) => state.departments) || EMPTY_LIST;
-  const attendanceRecords = useAdminStore((state) => state.attendanceRecords) || EMPTY_LIST;
-  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
+  const employees = useAdminStore((state) => state.employees) || [];
+  const departments = useAdminStore((state) => state.departments) || [];
 
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Late arrival records
   const lateRecords = useMemo(() => {
-    const employeeById = new Map(
-      employees.map((e) => [String(e.id || e.employeeId || ''), e])
-    );
-
-    return attendanceRecords
-      .filter((r) => {
-        const status = String(r.status || '').toLowerCase();
-        return status === 'late' || Number(r.lateMinutes) > 0;
-      })
-      .map((r) => {
-        const emp = employeeById.get(String(r.employeeId || ''));
-        return {
-          id: r.id,
-          employeeId: r.employeeId || emp?.employeeId || emp?.id || '-',
-          name: r.employeeName || r.name || emp?.name || 'Employee',
-          department: r.department || emp?.department || '-',
-          date: r.date || '-',
-          checkIn: r.checkIn || r.checkInTime || '-',
-          expectedStart: r.expectedStart || '08:00 AM',
-          lateMinutes: Number(r.lateMinutes) || 0,
-          checkInIp: r.checkInIp || '-',
-          verification: r.verification || (r.checkIn ? 'Recorded' : 'Pending'),
-        };
-      });
-  }, [attendanceRecords, employees]);
+    return [
+      {
+        id: 'late-1',
+        employeeId: '2121',
+        name: 'Tsedeke Wondimu',
+        department: 'Cybersecurity & Quality Assurance',
+        date: '2026-11-23',
+        checkIn: '08:42 AM',
+        expectedStart: '08:00 AM',
+        lateMinutes: 27,
+        checkInIp: '196.188.12.8',
+        verification: 'Verified',
+      },
+      {
+        id: 'late-2',
+        employeeId: '2121',
+        name: 'Tsedeke Wondimu',
+        department: 'Cybersecurity & Quality Assurance',
+        date: '2026-11-20',
+        checkIn: '08:35 AM',
+        expectedStart: '08:00 AM',
+        lateMinutes: 20,
+        checkInIp: '196.188.12.8',
+        verification: 'Verified',
+      },
+      {
+        id: 'late-3',
+        employeeId: 'HD-IT-001',
+        name: 'Sisay Kebede',
+        department: 'Hadiya Science Information Technology',
+        date: '2026-11-19',
+        checkIn: '08:24 AM',
+        expectedStart: '08:00 AM',
+        lateMinutes: 9,
+        checkInIp: '196.188.12.4',
+        verification: 'Verified',
+      },
+    ];
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();

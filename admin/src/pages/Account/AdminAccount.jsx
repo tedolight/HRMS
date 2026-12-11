@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { PageContainer } from '../../components/common/PageTransition';
+import React, { useState, useEffect } from 'react';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import { User, Key, ArrowLeft, Check, LogOut } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -162,13 +162,13 @@ export const AdminAccount = ({ onNavigate }) => {
           <p className="mt-0.5 text-xs text-[#74909b]">{companyName}</p>
         </div>
         <span className="rounded-full bg-[#def8ef] px-3.5 py-1.5 text-xs font-semibold text-[#05695c]">
-          Database account · Active
+          Demo account · Active
         </span>
       </Card>
 
       {/* Informational Box */}
       <p className="mb-5 rounded-lg border border-[#d6e4e8] bg-white p-4 text-xs leading-[1.8] text-[#628097]">
-        Profile and password updates are persisted in the MySQL HRMS database and applied immediately across your active session.
+        Profile and login changes are saved for this browser tab, including after signing out. Reloading restores the original demo account. Live account storage and recovery require backend integration.
       </p>
 
       {/* Tabs */}
@@ -472,7 +472,7 @@ export const AdminAccount = ({ onNavigate }) => {
               <div>
                 <dt className="text-[#628097]">Password updated</dt>
                 <dd className="m-0 mt-1.5 font-bold text-[#092a32]">
-                  {adminUser?.passwordChangedAt ? new Date(adminUser.passwordChangedAt).toLocaleDateString() : 'Managed in MySQL'}
+                  Original demo password
                 </dd>
               </div>
             </dl>

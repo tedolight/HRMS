@@ -39,7 +39,7 @@ export const recruitmentService = {
 
   getApplicants: async (jobId) => {
     try {
-      return await api.get(`/admin/recruitment/applications`, { params: { jobId } });
+      return await api.get(`/admin/recruitment/applicants`, { params: { jobId } });
     } catch {
       const all = useAdminStore.getState().applicants;
       return jobId ? all.filter((a) => a.jobId === jobId) : all;
@@ -48,7 +48,7 @@ export const recruitmentService = {
 
   updateApplicantStage: async (id, stage, status) => {
     try {
-      return await api.patch(`/admin/recruitment/applications/${id}/decision`, { stage, status });
+      return await api.patch(`/admin/recruitment/applicants/${id}/stage`, { stage, status });
     } catch {
       useAdminStore.getState().updateApplicantStage(id, stage, status);
       return { success: true, id, stage, status };

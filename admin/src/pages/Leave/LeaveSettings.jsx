@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { toast } from 'sonner';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import {
   Shield,
   ArrowLeft,
@@ -9,14 +9,13 @@ import {
   Search,
   Edit2,
   Check,
+  RotateCcw,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import LeaveBalanceCard from '../../components/leave/LeaveBalanceCard';
 import LeaveEntitlementModal from '../../components/leave/LeaveEntitlementModal';
 import useAdminStore from '../../store';
-
-const EMPTY_LIST = [];
 
 const DEFAULT_SETTINGS = {
   defaultEntitlement: 90,
@@ -28,8 +27,8 @@ const DEFAULT_SETTINGS = {
 
 export const LeaveSettings = ({ onNavigate }) => {
   const storeSettings = useAdminStore((state) => state.leaveSettings) || DEFAULT_SETTINGS;
-  const leaveBalances = useAdminStore((state) => state.leaveBalances) || EMPTY_LIST;
-  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
+  const leaveBalances = useAdminStore((state) => state.leaveBalances) || [];
+  const employees = useAdminStore((state) => state.employees) || [];
   const updateLeaveSettings = useAdminStore((state) => state.updateLeaveSettings);
   const updateLeaveEntitlement = useAdminStore((state) => state.updateLeaveEntitlement);
 

@@ -1,64 +1,59 @@
+import { dataStore } from '../../database/dataStore.js';
 import { generateEnquiryTicket } from '../../utils/generateReference.js';
-import { DepartmentModel } from '../../models/department/department.model.js';
-import { EmployeeModel } from '../../models/employee/employee.model.js';
-import { EnquiryModel } from '../../models/public/enquiry.model.js';
-import { NotificationModel } from '../../models/notification/notification.model.js';
 
 export class EnquiryService {
-  static async submitEnquiry(payload) {
-    const { fullName, email, phone, subject, department, departmentId, message, userId = null } = payload;
+  static submitEnquiry(payload) {
+    const { fullName, email, phone, subject, department, message } = payload;
     const ticketId = generateEnquiryTicket();
+    const createdAt = new Date().toISOString();
+    const targetDeptName = department || 'General Public Enquiry';
 
-    let matchedDept = null;
-    if (departmentId) {
-      matchedDept = await DepartmentModel.getById(departmentId);
-    }
-    if (!matchedDept && department) {
-      matchedDept = await DepartmentModel.getById(department);
-    }
+    // Resolve the Department Head for the selected directorate/department
+    const depts = dataStore.data.departments || [];
+    const employees = dataStore.data.employees || [];
+    const matchedDept = depts.find(
+      (d) => String(d.name || '').trim().toLowerCase() === String(targetDeptName).trim().toLowerCase()
+    );
+    const headEmployee =
+      (matchedDept?.headId &&
+        employees.find((e) => String(e.id) === String(matchedDept.headId))) ||
+      employees.find(
+        (e) =>
+          String(e.department || '').trim().toLowerCase() === String(targetDeptName).trim().toLowerCase() &&
+          (e.role === 'DEPARTMENT_HEAD' || e.portalRole === 'Head of Department')
+      ) ||
+      null;
 
-    const targetDeptName = matchedDept?.name || department || 'General Public Enquiry';
-    let headEmployee = null;
-
-    if (matchedDept?.headId) {
-      headEmployee = await EmployeeModel.getById(matchedDept.headId);
-    }
-    if (!headEmployee && matchedDept?.name) {
-      const deptEmployees = await EmployeeModel.getAll({ department: matchedDept.name });
-      headEmployee =
-        deptEmployees.find(
-          (e) => e.role === 'DEPARTMENT_HEAD' || e.portalRole === 'Head of Department'
-        ) || null;
-    }
-
-    const enquiry = await EnquiryModel.create({
+    const enquiry = {
       ticketId,
-      userId,
-      fullName: String(fullName).trim(),
-      email: String(email).trim().toLowerCase(),
-      phone: phone ? String(phone).trim() : '',
+      fullName: fullName.trim(),
+      email: email.trim(),
+      phone: phone ? phone.trim() : '',
+      subject: subject.trim(),
       department: targetDeptName,
-      targetHeadEmployeeDbId: headEmployee ? headEmployee.dbId : null,
-      subject: String(subject || 'Official Citizen Enquiry').trim(),
-      message: String(message).trim(),
-    });
+      targetHeadId: headEmployee ? String(headEmployee.id) : null,
+      targetHeadName: headEmployee ? headEmployee.name : null,
+      message: message.trim(),
+      createdAt,
+      status: 'Received / Queued for Response',
+    };
 
-    await NotificationModel.add({
+    dataStore.addEnquiry(enquiry);
+
+    dataStore.addNotification({
       title: `New Enquiry (${targetDeptName}): ${enquiry.subject}`,
       message: `From ${enquiry.fullName} (${enquiry.email}${enquiry.phone ? `, ${enquiry.phone}` : ''}) — "${enquiry.message}" [Ticket: ${ticketId}]`,
       type: 'enquiry',
       category: 'ENQUIRY',
       audience: headEmployee ? 'DEPARTMENT_HEAD' : 'ALL',
-      targetEmployeeId: headEmployee ? headEmployee.id : undefined,
+      targetEmployeeId: headEmployee ? String(headEmployee.id) : undefined,
       department: targetDeptName,
       ticketId,
-      entityType: 'enquiry',
-      entityId: enquiry.dbId,
       link: '/head/notifications',
     });
 
     return {
-      ticketId: enquiry.ticketId,
+      ticketId,
       fullName: enquiry.fullName,
       subject: enquiry.subject,
       department: enquiry.department,
@@ -69,10 +64,15 @@ export class EnquiryService {
     };
   }
 
-  static async getEnquiryStatus(ticketId) {
+  static getEnquiryStatus(ticketId) {
     if (!ticketId) {
       throw new Error('Please provide an enquiry ticket reference.');
     }
-    return EnquiryModel.getByTicket(ticketId);
+    const enquiry = dataStore.getEnquiryByTicket(ticketId);
+    if (!enquiry) {
+      return null;
+    }
+    return enquiry;
   }
 }
+

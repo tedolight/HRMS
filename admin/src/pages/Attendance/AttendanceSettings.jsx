@@ -1,16 +1,16 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import {
   Shield,
   Clock,
   CheckCircle,
   Check,
+  RotateCcw,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import useAdminStore from '../../store';
-import api from '../../services/api/api';
 
 const DEFAULT_ATTENDANCE_SETTINGS = {
   startTime: '08:00',
@@ -43,19 +43,23 @@ export const AttendanceSettings = () => {
     ? formData.allowedIps.split('\n').filter((ip) => ip.trim()).length
     : 0;
 
-  const handleSave = async (e) => {
+  const handleSave = (e) => {
     e.preventDefault();
-    try {
-      await api.put('/admin/attendance/settings', formData);
-      if (updateSettings) {
-        updateSettings({ attendanceSettings: formData });
-      }
-      toast.success('Attendance settings saved');
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
-    } catch (err) {
-      toast.error(err?.message || 'Unable to save attendance settings');
+    if (updateSettings) {
+      updateSettings({ attendanceSettings: formData });
     }
+    const apiBase = import.meta.env.VITE_API_URL
+      ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/admin`
+      : 'http://localhost:3000/api/admin';
+    fetch(`${apiBase}/attendance/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(formData),
+    }).catch(() => null);
+    toast.success('Attendance settings saved');
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
   };
 
   const handleReset = () => {

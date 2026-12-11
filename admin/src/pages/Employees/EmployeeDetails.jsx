@@ -1,10 +1,11 @@
-import { PageContainer } from '../../components/common/PageTransition';
+import React from 'react';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import Badge from '../../components/common/Badge';
 import { formatCurrency } from '../../utils/formatters/formatCurrency';
 import { formatDate } from '../../utils/formatters/formatDate';
 import { Mail, Phone, Building2, Calendar, Award, ShieldAlert } from 'lucide-react';
 
-export const EmployeeDetails = ({ employee }) => {
+export const EmployeeDetails = ({ employee, onClose }) => {
   if (!employee) return null;
 
   return (

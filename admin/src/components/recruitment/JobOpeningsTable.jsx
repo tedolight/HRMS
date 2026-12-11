@@ -1,3 +1,4 @@
+import React from 'react';
 import { Edit2 } from 'lucide-react';
 import { IconButton } from '../common/Button';
 import ApplicationStatusBadge from './ApplicationStatusBadge';

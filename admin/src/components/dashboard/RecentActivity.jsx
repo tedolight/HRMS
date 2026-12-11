@@ -1,3 +1,4 @@
+import React from 'react';
 import { Card, CardHeader, CardTitle } from '../common/Card';
 import useAdminStore from '../../store';
 import { formatRelativeTime } from '../../utils/formatters/formatDate';

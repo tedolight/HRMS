@@ -1,4 +1,5 @@
-import { ShieldCheck, Users } from 'lucide-react';
+import React from 'react';
+import { ShieldCheck, ChevronDown, Users } from 'lucide-react';
 import useAdminStore from '../../store';
 
 export const OrgChartTree = () => {

@@ -1,5 +1,6 @@
 import { Award, Calendar, Sparkles, ShieldCheck } from 'lucide-react';
 import PageHeader from '@/components/common/PageHeader';
+import StatsSection from '@/components/about/StatsSection';
 import MissionVision from '@/components/about/MissionVision';
 import CoreValues from '@/components/about/CoreValues';
 import Leadership from '@/components/about/Leadership';

@@ -58,7 +58,7 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="sm:col-span-2 lg:col-span-1">
             <Link to="/" className="flex items-center gap-3 mb-4">
-              <BrandLogo className="w-10 h-10 shrink-0" />
+              <BrandLogo className="w-8 h-9 shrink-0" />
               <div>
                 <p className="text-sm font-bold text-white leading-tight tracking-tight">
                   HADIYA ZONE

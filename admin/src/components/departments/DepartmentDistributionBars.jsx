@@ -1,3 +1,4 @@
+import React from 'react';
 import Card from '../common/Card';
 import { Building2 } from 'lucide-react';
 

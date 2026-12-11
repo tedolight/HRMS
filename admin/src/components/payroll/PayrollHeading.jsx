@@ -1,10 +1,5 @@
-import {
-  Calendar,
-  Wallet,
-  FileText,
-  Plus,
-  Download,
-} from 'lucide-react';
+import React from 'react';
+import { Calendar, Wallet, FileText, Plus, Download } from 'lucide-react';
 import Button from '../common/Button';
 import { monthLabel } from '../../utils/payrollCalculations';
 

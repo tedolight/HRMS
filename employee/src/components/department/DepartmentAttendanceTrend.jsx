@@ -1,3 +1,4 @@
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, BarChart3 } from 'lucide-react';
 import { formatAttendanceDate } from '../../utils/formatters/attendanceTime.js';

@@ -4,18 +4,14 @@ import {
   getEnquiryStatus,
 } from '../../controllers/client/enquiry.controller.js';
 import { validateEnquiry } from '../../validators/client/enquiry.validator.js';
-import { createRateLimiter } from '../../middlewares/common/rateLimiter.middleware.js';
 
 const router = Router();
 
-const enquiryLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  keyPrefix: 'client-enquiry',
-  message: 'Too many enquiries submitted from this IP. Please try again shortly.',
-});
+// Submit public enquiry or feedback
+router.post('/', validateEnquiry, submitEnquiry);
 
-router.post('/', enquiryLimiter, validateEnquiry, submitEnquiry);
+// Track enquiry by ticket reference
 router.get('/:ticketId', getEnquiryStatus);
 
 export default router;
+

@@ -1,5 +1,6 @@
+import React from 'react';
 
-export default function DailyAttendanceTable({ rows = [], onMarkAttendance = null, savingEmployeeId = '' }) {
+export default function DailyAttendanceTable({ rows = [] }) {
   const getStatusBadge = (status) => {
     const s = (status || 'No data').toLowerCase();
     if (s.includes('present')) {
@@ -35,7 +36,6 @@ export default function DailyAttendanceTable({ rows = [], onMarkAttendance = nul
             <th className="py-3 px-3.5">Attendance</th>
             <th className="py-3 px-3.5">IP Address</th>
             <th className="py-3 px-3.5">IP Verification</th>
-            {onMarkAttendance && <th className="py-3 px-3.5 text-right">Attendance Control</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-[#edf3f6]">
@@ -136,43 +136,11 @@ export default function DailyAttendanceTable({ rows = [], onMarkAttendance = nul
                   </span>
                 </div>
               </td>
-
-              {onMarkAttendance && (
-                <td className="py-3.5 px-3.5 align-middle text-right">
-                  {row.isHead || !row.hasDepartmentHead ? (
-                    <div className="inline-flex flex-wrap justify-end gap-1">
-                      {['Present', 'Late', 'Absent', 'On Leave'].map((statusOpt) => (
-                        <button
-                          key={statusOpt}
-                          type="button"
-                          disabled={savingEmployeeId === String(row.id)}
-                          onClick={() => onMarkAttendance(row, statusOpt)}
-                          className="px-2 py-1 rounded text-[10px] font-semibold border border-[#d6e4e8] bg-white text-[#092a32] hover:border-[#087f6d] hover:text-[#087f6d] disabled:opacity-50 cursor-pointer"
-                        >
-                          {statusOpt}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        disabled={savingEmployeeId === String(row.id)}
-                        onClick={() => onMarkAttendance(row, 'EDIT')}
-                        className="px-2 py-1 rounded text-[10px] font-semibold bg-[#087f6d] text-white hover:bg-[#066756] disabled:opacity-50 cursor-pointer"
-                      >
-                        Time
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="inline-block px-2 py-1 rounded bg-[#f0f4f6] text-[#628097] text-[10px] font-medium">
-                      Managed by Dept Head
-                    </span>
-                  )}
-                </td>
-              )}
             </tr>
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={onMarkAttendance ? 8 : 7} className="py-12 text-center text-[#628097]">
+              <td colSpan={7} className="py-12 text-center text-[#628097]">
                 No attendance records found for this date.
               </td>
             </tr>

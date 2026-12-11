@@ -1,20 +1,20 @@
-import { DocumentModel } from '../../models/public/document.model.js';
+import { dataStore } from '../../database/dataStore.js';
 
 export class DocumentService {
-  static async getDocuments(filters = {}) {
-    return DocumentModel.getAll(filters);
+  static getDocuments(filters = {}) {
+    return dataStore.getDocuments(filters);
   }
 
-  static async getDocumentById(id) {
-    const doc = await DocumentModel.getById(id);
+  static getDocumentById(id) {
+    const doc = dataStore.getDocumentById(id);
     if (!doc) {
       throw new Error(`Document with ID "${id}" was not found.`);
     }
     return doc;
   }
 
-  static async recordDownload(id) {
-    const doc = await DocumentModel.incrementDownloads(id);
+  static recordDownload(id) {
+    const doc = dataStore.incrementDocDownloads(id);
     if (!doc) {
       throw new Error(`Document with ID "${id}" was not found.`);
     }
@@ -22,6 +22,7 @@ export class DocumentService {
   }
 
   static getCategories() {
-    return ['All', 'Policies', 'Forms', 'Charters', 'Guidelines', 'Directives', 'Reports'];
+    return ['All', 'Policies', 'Forms', 'Charters', 'Guidelines', 'Reports'];
   }
 }
+

@@ -9,6 +9,5 @@ const router = Router();
 router.get('/', getPayroll);
 router.get('/:runId', getPayslip);
 router.get('/:runId/pdf', downloadPayslipPdf);
-router.get('/:runId/payslip', downloadPayslipPdf);
 
 export default router;

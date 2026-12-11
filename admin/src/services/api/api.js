@@ -1,5 +1,4 @@
 import axios from 'axios';
-import useAdminStore from '../../store';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
@@ -26,8 +25,7 @@ api.interceptors.response.use(
     const message = error.response?.data?.message || error.message || 'An unexpected error occurred';
     if (error.response?.status === 401) {
       localStorage.removeItem('hrms_admin_token');
-      sessionStorage.removeItem('hrms_admin_token');
-      useAdminStore.getState().setAdminUser(null);
+      // Graceful session expiry
     }
     return Promise.reject(new Error(message));
   }

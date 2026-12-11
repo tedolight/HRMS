@@ -23,7 +23,6 @@ const DepartmentDashboard = lazy(() => import('./pages/Department/DepartmentDash
 const MyTeam = lazy(() => import('./pages/Department/MyTeam.jsx'))
 const AddTeamEmployee = lazy(() => import('./pages/Department/AddTeamEmployee.jsx'))
 const TeamAttendance = lazy(() => import('./pages/Department/TeamAttendance.jsx'))
-const TeamLeaveApprovals = lazy(() => import('./pages/Department/TeamLeaveApprovals.jsx'))
 const Notifications = lazy(() => import('./pages/Notifications/Notifications.jsx'))
 
 function ProtectedRoutes() {
@@ -292,14 +291,6 @@ export default function App() {
               element={
                 <Suspense fallback={<p role="status">Loading team attendance…</p>}>
                   <TeamAttendance />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/team-leave"
-              element={
-                <Suspense fallback={<p role="status">Loading team leave approvals…</p>}>
-                  <TeamLeaveApprovals />
                 </Suspense>
               }
             />

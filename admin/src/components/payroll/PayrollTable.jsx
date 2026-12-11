@@ -1,3 +1,4 @@
+import React from 'react';
 import { FileText, Wallet } from 'lucide-react';
 import Button from '../common/Button';
 import PayrollStatus from './PayrollStatus';

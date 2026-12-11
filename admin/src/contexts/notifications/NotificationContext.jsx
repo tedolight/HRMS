@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import React, { createContext, useContext } from 'react';
 import useAdminStore from '../../store';
 
 const NotificationContext = createContext(null);
@@ -26,6 +26,5 @@ export const NotificationProvider = ({ children }) => {
   );
 };
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const useNotificationContext = () => useContext(NotificationContext);
 export default NotificationContext;

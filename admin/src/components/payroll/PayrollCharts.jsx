@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { TrendingUp, PieChart as PieChartIcon } from 'lucide-react';
 import Card from '../common/Card';
 import { monthLabel, summarizePayroll } from '../../utils/payrollCalculations';
+import { formatCurrency } from '../../utils/formatters/formatCurrency';
 
 export function PayrollTrend({ runs = [], month = '2026-11' }) {
   const [length, setLength] = useState(6);

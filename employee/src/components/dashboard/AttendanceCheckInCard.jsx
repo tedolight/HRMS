@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Clock3, CheckCircle2 } from 'lucide-react';
 import useEmployeeStore from '../../store';
 

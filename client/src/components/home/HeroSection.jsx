@@ -5,7 +5,11 @@ import {
   ExternalLink,
   CheckCircle2,
   Search,
+  Sparkles,
   ShieldCheck,
+  Briefcase,
+  Layers,
+  TrendingUp,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import heroOfficeImg from '@/assets/hero-office.jpg';
@@ -15,7 +19,7 @@ import { useLanguage } from '@/context/app/LanguageContext';
 export default function HeroSection() {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
-  const { jobs, departments, announcements } = useAdminSync();
+  const { jobs, departments, announcements, adminUrl } = useAdminSync();
   const { t } = useLanguage();
 
   const openJobsCount = jobs.filter((j) => j.status === 'OPEN').length;

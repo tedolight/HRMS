@@ -1,21 +1,12 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { toast } from 'sonner';
-import { PageContainer } from '../../components/common/PageTransition';
-import {
-  Award,
-  Plus,
-  Trash2,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { Award, Plus, Trash2, Search, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import Modal, { ModalActions } from '../../components/common/Modal';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import useAdminStore from '../../store';
-
-const EMPTY_LIST = [];
 
 const REWARD_CATEGORIES = [
   { value: 'Excellence', label: 'Institutional Excellence', color: 'bg-[#e0f5ed] text-[#076755]' },
@@ -25,8 +16,8 @@ const REWARD_CATEGORIES = [
 ];
 
 export const RewardsAndRecognitions = () => {
-  const storeRewards = useAdminStore((state) => state.rewards) || EMPTY_LIST;
-  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
+  const storeRewards = useAdminStore((state) => state.rewards) || [];
+  const employees = useAdminStore((state) => state.employees) || [];
   const addReward = useAdminStore((state) => state.addReward);
   const deleteReward = useAdminStore((state) => state.deleteReward);
 
@@ -44,7 +35,42 @@ export const RewardsAndRecognitions = () => {
     description: '',
   });
 
-  const defaultRewards = storeRewards;
+  // Default rewards mock if store is empty
+  const defaultRewards = useMemo(() => {
+    if (storeRewards.length > 0) return storeRewards;
+    return [
+      {
+        id: 'REW-101',
+        employeeId: 'HD-IT-001',
+        employeeName: 'Sisay Kebede',
+        department: 'Hadiya Science Information Technology',
+        title: 'Outstanding Cloud Migration Leadership',
+        category: 'Excellence',
+        date: '2026-11-15',
+        description: 'Successfully transitioned internal servers to unified regional cloud infrastructure with zero downtime.',
+      },
+      {
+        id: 'REW-102',
+        employeeId: '5601',
+        employeeName: 'Tesfaye Alemayew',
+        department: 'Software Engineering',
+        title: 'Portal Security Architecture Award',
+        category: 'Innovation',
+        date: '2026-10-28',
+        description: 'Designed hardened multi-factor authentication modules and role-based access governance.',
+      },
+      {
+        id: 'REW-103',
+        employeeId: 'Epy123',
+        employeeName: 'Besufekad Ermias',
+        department: 'Database & Cloud Administration',
+        title: 'Annual Punctuality & System Uptime',
+        category: 'Punctuality',
+        date: '2026-09-12',
+        description: 'Maintained 99.98% database cluster uptime throughout the fiscal Ethiopian operating year.',
+      },
+    ];
+  }, [storeRewards]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();

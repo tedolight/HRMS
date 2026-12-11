@@ -1,8 +1,0 @@
-{
-  "ignore": [
-    "data/*",
-    "uploads/*",
-    "test/*"
-  ],
-  "ext": "js,mjs,json"
-}

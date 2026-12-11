@@ -1,12 +1,13 @@
+import React from 'react';
 import { Search } from 'lucide-react';
 import useAdminStore from '../../store';
 
-const FALLBACK_GRADES = [
-  'Grade I',
+const JOB_GRADES = [
+  'Grade II (Associate)',
   'Grade II',
+  'Grade III (Senior)',
   'Grade III',
   'Grade IV',
-  'Grade V',
 ];
 
 export const EmployeeFilters = ({
@@ -19,8 +20,6 @@ export const EmployeeFilters = ({
   onClear,
 }) => {
   const departments = useAdminStore((state) => state.departments) || [];
-  const grades = useAdminStore((state) => state.grades) || [];
-  const gradeOptions = grades.length ? grades.map((g) => g.name) : FALLBACK_GRADES;
 
   return (
     <div className="flex items-center flex-wrap gap-2.5 pb-4 border-b border-[#f0f4f6] mb-4">
@@ -57,7 +56,7 @@ export const EmployeeFilters = ({
         className="h-[38px] px-3 bg-white border border-[#d6e4e8] rounded-[6px] text-[#466b82] text-xs outline-none cursor-pointer focus:border-[#087f6d] max-w-[160px]"
       >
         <option value="">All Job Grades</option>
-        {gradeOptions.map((g) => (
+        {JOB_GRADES.map((g) => (
           <option key={g} value={g}>
             {g}
           </option>
@@ -72,10 +71,9 @@ export const EmployeeFilters = ({
       >
         <option value="">All Status</option>
         <option value="Active">Active</option>
-        <option value="Transferred">Transferred</option>
-        <option value="Suspended">Suspended</option>
-        <option value="Retired">Retired</option>
-        <option value="Terminated">Terminated</option>
+        <option value="On Leave">On Leave</option>
+        <option value="Inactive">Inactive</option>
+        <option value="Onboarding">Onboarding</option>
       </select>
 
       {/* Clear Button */}

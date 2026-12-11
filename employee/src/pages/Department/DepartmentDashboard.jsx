@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -41,8 +41,8 @@ export default function DepartmentDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async (showSpinner = true) => {
-    if (showSpinner) setLoading(true);
+  const refresh = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await loadDepartmentAttendance();
       setData(res);
@@ -55,8 +55,7 @@ export default function DepartmentDashboard() {
   }, []);
 
   useEffect(() => {
-    const t = window.setTimeout(() => void refresh(false), 0);
-    return () => window.clearTimeout(t);
+    void refresh();
   }, [refresh]);
 
   const employees = data?.employees || [];
@@ -133,13 +132,6 @@ export default function DepartmentDashboard() {
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
                 <span>Refresh</span>
               </button>
-              <Link
-                to="/head/team-leave"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#d8e5df] bg-white px-4 text-[12px] font-semibold text-[#0a4738] hover:bg-[#f4faf7]"
-              >
-                <span>Team Leave Approvals</span>
-                <ArrowUpRight size={15} />
-              </Link>
               <Link
                 to="/head/team-attendance"
                 className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0d6b52] px-4 text-[12px] font-semibold text-white shadow-[0_3px_8px_rgba(8,127,109,0.16)] hover:bg-[#0a5742]"
@@ -314,7 +306,7 @@ export default function DepartmentDashboard() {
       </PageItem>
 
       <p className="px-1 text-[11px] leading-relaxed text-[#7c988e]">
-        You manage daily attendance and leave approvals for employees in your department; Department Head records and leave requests are reviewed by HR Management.
+        Official attendance corrections and employee-record changes remain with HR.
       </p>
     </PageContainer>
   );

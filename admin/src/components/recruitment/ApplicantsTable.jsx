@@ -1,9 +1,6 @@
-import {
-  Mail,
-  FileText,
-  Users,
-  X,
-} from 'lucide-react';
+import React from 'react';
+import { Mail, FileText, Users, X } from 'lucide-react';
+import Button from '../common/Button';
 import ApplicationStatusBadge from './ApplicationStatusBadge';
 import { formatDate } from '../../utils/formatters/formatDate';
 

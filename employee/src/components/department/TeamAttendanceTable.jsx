@@ -1,3 +1,4 @@
+import React from 'react';
 import { ATTENDANCE_STATUS_LABELS } from '../../utils/validation/attendanceSchemas.js';
 import { formatAttendanceDate, formatTime } from '../../utils/formatters/attendanceTime.js';
 

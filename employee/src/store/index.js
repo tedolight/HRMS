@@ -1,6 +1,33 @@
 import { create } from 'zustand'
 import { API_BASE_URL } from '../config/api.js'
 
+const INITIAL_NOTIFICATIONS = [
+  {
+    id: 'notif-1',
+    title: 'October Payroll Generated',
+    message: 'Your payslip for October 2026 has been generated and forwarded to finance.',
+    date: '2026-10-31',
+    read: false,
+    type: 'payroll',
+  },
+  {
+    id: 'notif-2',
+    title: 'Annual Leave Approved',
+    message: 'Your 30-day annual leave request has been approved by the HR department.',
+    date: '2026-10-28',
+    read: true,
+    type: 'leave',
+  },
+  {
+    id: 'notif-3',
+    title: 'Service Excellence Award',
+    message: 'Congratulations on receiving the Service Excellence Recognition for Q3.',
+    date: '2026-11-18',
+    read: false,
+    type: 'reward',
+  },
+]
+
 export const useEmployeeStore = create((set, get) => ({
   user: null,
   phase: 'loading',
@@ -15,7 +42,7 @@ export const useEmployeeStore = create((set, get) => ({
   leaveDirty: false,
   reportBusy: false,
   reportDirty: false,
-  notifications: [],
+  notifications: INITIAL_NOTIFICATIONS,
   searchQuery: '',
   setSearchQuery: (searchQuery) => set({ searchQuery }),
   signOut: () => {
@@ -38,11 +65,7 @@ export const useEmployeeStore = create((set, get) => ({
   setNotice: (notice) => set({ notice }),
   fetchNotifications: async () => {
     try {
-      const token = typeof window !== 'undefined' ? window.localStorage.getItem('hrms_employee_token') : null
-      const resp = await fetch(`${API_BASE_URL}/notifications`, {
-        credentials: 'include',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
+      const resp = await fetch(`${API_BASE_URL}/notifications`, { credentials: 'include' })
       if (!resp.ok) return
       const data = await resp.json()
       const list = Array.isArray(data) ? data : data?.data
@@ -66,11 +89,9 @@ export const useEmployeeStore = create((set, get) => ({
     set((state) => ({
       notifications: (state.notifications || []).map((n) => (n.id === id ? { ...n, read: true } : n)),
     }))
-    const token = typeof window !== 'undefined' ? window.localStorage.getItem('hrms_employee_token') : null
     fetch(`${API_BASE_URL}/notifications/${id}/read`, {
       method: 'PUT',
       credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
     }).catch(() => {})
   },
   markNotificationsRead: () => {
@@ -78,12 +99,10 @@ export const useEmployeeStore = create((set, get) => ({
     set((state) => ({
       notifications: (state.notifications || []).map((n) => ({ ...n, read: true })),
     }))
-    const token = typeof window !== 'undefined' ? window.localStorage.getItem('hrms_employee_token') : null
     unread.forEach((n) => {
       fetch(`${API_BASE_URL}/notifications/${n.id}/read`, {
         method: 'PUT',
         credentials: 'include',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
       }).catch(() => {})
     })
   },

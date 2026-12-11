@@ -1,10 +1,5 @@
-import {
-  AlertCircle,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  X,
-} from 'lucide-react';
+﻿import React from 'react';
+import { AlertCircle, CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
 import { cn } from '../../utils/helpers/helpers';
 
 const icons = {

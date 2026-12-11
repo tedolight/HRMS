@@ -1,3 +1,4 @@
+import React from 'react';
 import Dashboard from '../../pages/Dashboard/Dashboard';
 import EmployeeDirectory from '../../pages/Employees/EmployeeDirectory';
 import AddEmployee from '../../pages/Employees/AddEmployee';

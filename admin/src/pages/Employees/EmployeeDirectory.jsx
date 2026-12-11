@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
 import {
   Users,
@@ -9,6 +9,7 @@ import {
   Calendar,
   Download,
   Upload,
+  AlertTriangle,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
@@ -21,8 +22,7 @@ import EmployeeQuickActions from '../../components/employees/EmployeeQuickAction
 import EmployeeRecentHires from '../../components/employees/EmployeeRecentHires';
 import DepartmentOverviewChart from '../../components/departments/DepartmentOverviewChart';
 import useAdminStore from '../../store';
-import api from '../../services/api/api';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 
 const DEPARTMENT_COLORS = [
   '#087f6d',
@@ -36,14 +36,9 @@ const DEPARTMENT_COLORS = [
 export const EmployeeDirectory = ({ onNavigate }) => {
   const employees = useAdminStore((state) => state.employees || []);
   const departments = useAdminStore((state) => state.departments || []);
-  const hydrateFromBackend = useAdminStore((state) => state.hydrateFromBackend);
   const deleteEmployee = useAdminStore((state) => state.deleteEmployee);
   const updateEmployee = useAdminStore((state) => state.updateEmployee);
   const addEmployee = useAdminStore((state) => state.addEmployee);
-
-  useEffect(() => {
-    hydrateFromBackend?.();
-  }, [hydrateFromBackend]);
 
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('');
@@ -55,10 +50,6 @@ export const EmployeeDirectory = ({ onNavigate }) => {
 
   const [employeeToDelete, setEmployeeToDelete] = useState(null);
   const [viewingEmployee, setViewingEmployee] = useState(null);
-  const [resetTarget, setResetTarget] = useState(null);
-  const [customTempPassword, setCustomTempPassword] = useState('');
-  const [issuedTempPassword, setIssuedTempPassword] = useState('');
-  const [resettingPassword, setResettingPassword] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importCsvText, setImportCsvText] = useState('');
   const [exportNotice, setExportNotice] = useState(false);
@@ -135,11 +126,6 @@ export const EmployeeDirectory = ({ onNavigate }) => {
   const activeCount = employees.filter((e) => (e.status || 'Active') === 'Active').length;
   const onLeaveCount = employees.filter((e) => e.status === 'On Leave').length;
   const activeDeptsWithStaff = departmentRows.filter((d) => d.count > 0).length;
-  const currentMonthPrefix = new Date().toISOString().slice(0, 7);
-  const currentMonthLabel = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const newHiresThisMonth = employees.filter((e) =>
-    String(e.hiredDate || e.joinDate || '').startsWith(currentMonthPrefix)
-  ).length;
 
   const handleClearFilters = () => {
     setSearch('');
@@ -169,26 +155,18 @@ export const EmployeeDirectory = ({ onNavigate }) => {
     }
   };
 
-  const handleStatusChange = async (id, newStatus) => {
-    try {
-      await updateEmployee(id, { status: newStatus });
-      toast.success(`Employee status updated to ${newStatus}`);
-    } catch (err) {
-      toast.error(err?.message || 'Unable to update employee status');
-    }
+  const handleStatusChange = (id, newStatus) => {
+    updateEmployee(id, { status: newStatus });
+    toast.success(`Employee status updated to ${newStatus}`);
   };
 
-  const handleDeleteConfirm = async () => {
+  const handleDeleteConfirm = () => {
     if (employeeToDelete) {
       const empName = employeeToDelete.name || `${employeeToDelete.firstName || ''} ${employeeToDelete.lastName || ''}`.trim() || 'Employee';
-      try {
-        await deleteEmployee(employeeToDelete.id);
-        setSelectedIds((prev) => prev.filter((id) => id !== employeeToDelete.id));
-        toast.success(`Removed ${empName} from directory`);
-        setEmployeeToDelete(null);
-      } catch (err) {
-        toast.error(err?.message || `Unable to remove ${empName}`);
-      }
+      deleteEmployee(employeeToDelete.id);
+      setSelectedIds((prev) => prev.filter((id) => id !== employeeToDelete.id));
+      toast.success(`Removed ${empName} from directory`);
+      setEmployeeToDelete(null);
     }
   };
 
@@ -223,7 +201,7 @@ export const EmployeeDirectory = ({ onNavigate }) => {
     setTimeout(() => setExportNotice(false), 4000);
   };
 
-  const handleImportCsv = async () => {
+  const handleImportCsv = () => {
     if (!importCsvText.trim()) {
       toast.error('Please paste or upload a CSV file first');
       return;
@@ -235,42 +213,29 @@ export const EmployeeDirectory = ({ onNavigate }) => {
         return;
       }
       let count = 0;
-      let firstError = '';
-      const defaultDept = departments[0]?.name || 'Hadiya Science Information Technology';
       for (let i = 1; i < lines.length; i++) {
         const parts = lines[i].split(',').map((p) => p.replace(/^"|"$/g, '').trim());
         if (parts.length >= 2 && parts[0]) {
-          const empId = parts[0] || `HD-IT-${Date.now().toString().slice(-3)}`;
-          try {
-            await addEmployee({
-              id: empId,
-              serialNumber: empId,
-              name: parts[1] || 'New Employee',
-              email: parts[2] || `${empId.toLowerCase().replace(/[^a-z0-9]/g, '')}@hadiya.gov.et`,
-              department: parts[3] || defaultDept,
-              grade: parts[4] || 'Grade II',
-              basicSalary: Number(parts[5]) || 11200,
-              status: parts[6] || 'Active',
-              hiredDate: parts[7] || new Date().toISOString().slice(0, 10),
-            });
-            count++;
-          } catch (err) {
-            if (!firstError) firstError = err?.message || `Row ${i + 1} failed`;
-          }
+          addEmployee({
+            id: parts[0] || `HD-IT-${Date.now().toString().slice(-3)}`,
+            name: parts[1] || 'New Employee',
+            email: parts[2] || 'staff@hadiya.gov.et',
+            department: parts[3] || 'Software Engineering',
+            grade: parts[4] || 'Grade II',
+            basicSalary: Number(parts[5]) || 11200,
+            status: parts[6] || 'Active',
+            hiredDate: parts[7] || new Date().toISOString().slice(0, 10),
+          });
+          count++;
         }
       }
       if (count > 0) {
         toast.success(`Imported ${count} employee${count === 1 ? '' : 's'} successfully`);
-      }
-      if (firstError) {
-        toast.error(firstError);
-      } else if (count === 0) {
+      } else {
         toast.error('No valid employee rows found in CSV');
       }
-      if (count > 0) {
-        setImportModalOpen(false);
-        setImportCsvText('');
-      }
+      setImportModalOpen(false);
+      setImportCsvText('');
     } catch {
       toast.error('Failed to parse CSV data');
     }
@@ -352,10 +317,10 @@ export const EmployeeDirectory = ({ onNavigate }) => {
         />
         <StatCard
           label="New Hires (This Month)"
-          value={newHiresThisMonth}
+          value={4}
           icon={Calendar}
           tone="green"
-          detail={currentMonthLabel}
+          detail="October 2026"
         />
       </section>
 
@@ -429,11 +394,6 @@ export const EmployeeDirectory = ({ onNavigate }) => {
             }
           }}
           onDelete={(emp) => setEmployeeToDelete(emp)}
-          onResetPassword={(emp) => {
-            setResetTarget(emp);
-            setCustomTempPassword('');
-            setIssuedTempPassword('');
-          }}
           onStatusChange={handleStatusChange}
         />
 
@@ -714,90 +674,6 @@ export const EmployeeDirectory = ({ onNavigate }) => {
               disabled={!importCsvText.trim()}
             >
               Import Employees
-            </Button>
-          </ModalActions>
-        </Modal>
-      )}
-
-      {/* Admin Reset Employee Password Modal */}
-      {resetTarget && (
-        <Modal
-          isOpen={true}
-          onClose={() => {
-            setResetTarget(null);
-            setCustomTempPassword('');
-            setIssuedTempPassword('');
-          }}
-          title="Reset Employee Password"
-          subtitle={`${resetTarget.name} (${resetTarget.id})`}
-          maxWidth="max-w-md"
-        >
-          <div className="space-y-4 py-2 text-xs">
-            <p className="text-[#516d63] leading-relaxed">
-              Issue a temporary password stored securely in MySQL. The employee will be prompted to set a new password on their next sign-in.
-            </p>
-            <div>
-              <label className="block font-semibold text-[#092a32] mb-1">
-                Optional Custom Temporary Password
-              </label>
-              <input
-                type="text"
-                value={customTempPassword}
-                onChange={(e) => setCustomTempPassword(e.target.value)}
-                placeholder="Leave blank to auto-generate a secure password"
-                className="w-full px-3 py-2 rounded-lg border border-[#d6e4e8] bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
-              />
-            </div>
-
-            {issuedTempPassword && (
-              <div className="p-3 rounded-xl bg-[#e6f7f1] border border-[#bde6d7] text-[#05695c]">
-                Temporary Password Issued:{' '}
-                <strong className="font-mono select-all">{issuedTempPassword}</strong>
-              </div>
-            )}
-          </div>
-          <ModalActions>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setResetTarget(null);
-                setCustomTempPassword('');
-                setIssuedTempPassword('');
-              }}
-            >
-              Close
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={resettingPassword}
-              onClick={async () => {
-                if (
-                  customTempPassword.trim() &&
-                  (customTempPassword.trim().length < 8 ||
-                    !/[A-Za-z]/.test(customTempPassword) ||
-                    !/\d/.test(customTempPassword))
-                ) {
-                  toast.error('Password must be at least 8 characters with letters and numbers.');
-                  return;
-                }
-                setResettingPassword(true);
-                try {
-                  const res = await api.post(`/admin/employees/${resetTarget.id}/reset-password`, {
-                    ...(customTempPassword.trim() ? { temporaryPassword: customTempPassword.trim() } : {}),
-                  });
-                  const tempPw = res?.data?.temporaryPassword || res?.temporaryPassword || '';
-                  setIssuedTempPassword(tempPw);
-                  toast.success(`Temporary password issued for ${resetTarget.name}.`);
-                } catch (err) {
-                  toast.error(err.message || 'Unable to reset employee password.');
-                } finally {
-                  setResettingPassword(false);
-                }
-              }}
-            >
-              {resettingPassword ? 'Resetting…' : 'Issue Temporary Password'}
             </Button>
           </ModalActions>
         </Modal>

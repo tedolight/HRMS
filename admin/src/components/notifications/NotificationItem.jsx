@@ -1,10 +1,5 @@
-import {
-  CalendarOff,
-  Receipt,
-  Users,
-  Info,
-  Trash2,
-} from 'lucide-react';
+﻿import React from 'react';
+import { CalendarOff, Receipt, Users, Info, Trash2, Check } from 'lucide-react';
 import { formatRelativeTime } from '../../utils/formatters/formatDate';
 
 const typeIcons = {

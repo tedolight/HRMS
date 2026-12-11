@@ -1,100 +1,54 @@
-import { AttendanceModel } from '../../models/attendance/attendance.model.js';
-import { SettingsModel } from '../../models/attendance/attendanceSetting.model.js';
-import { EmployeeModel } from '../../models/employee/employee.model.js';
-import { queryOne } from '../../config/db.js';
+import { dataStore } from '../../database/dataStore.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 
-export const getAttendanceOverview = async (req, res) => {
-  try {
-    const { date, role } = req.query;
-    const overview = await AttendanceModel.getOverview(date, role);
-    return sendSuccess(res, overview, 'Attendance overview retrieved.');
-  } catch (err) {
-    return sendError(res, err.message || 'Unable to fetch attendance overview.', 500);
-  }
+export const getAttendanceOverview = (req, res) => {
+  const { date } = req.query;
+  const overview = dataStore.getAttendanceOverview(date);
+  return sendSuccess(res, overview, 'Attendance overview retrieved.');
 };
 
-export const getAttendanceLogs = async (req, res) => {
-  try {
-    const { date, employeeId, department, role } = req.query;
-    const logs = await AttendanceModel.getLogs({ date, employeeId, department, role });
-    return sendSuccess(res, { count: logs.length, logs }, 'Attendance logs retrieved.');
-  } catch (err) {
-    return sendError(res, err.message || 'Unable to fetch attendance logs.', 500);
-  }
+export const getAttendanceLogs = (req, res) => {
+  const { date, employeeId, department } = req.query;
+  const logs = dataStore.getAttendanceLogs({ date, employeeId, department });
+  return sendSuccess(res, { count: logs.length, logs }, 'Attendance logs retrieved.');
 };
 
-export const getLateArrivals = async (req, res) => {
-  try {
-    const { date, role } = req.query;
-    const allLate = await AttendanceModel.getLateArrivals(date);
-    const late = role ? allLate.filter((r) => r.employeeRole === role) : allLate;
-    return sendSuccess(res, late, 'Late arrivals retrieved.');
-  } catch (err) {
-    return sendError(res, err.message || 'Unable to fetch late arrivals.', 500);
-  }
+export const getLateArrivals = (req, res) => {
+  const { date } = req.query;
+  const late = dataStore.getLateArrivals(date);
+  return sendSuccess(res, late, 'Late arrivals retrieved.');
 };
 
-export const checkIn = async (req, res) => {
-  try {
-    const { employeeId, status = 'Present', checkIn: checkInTime, checkOut, date, checkInIp, lateMinutes } = req.body || {};
-    if (!employeeId) {
-      return sendError(res, 'employeeId is required.', 400);
-    }
-    const targetEmp = await EmployeeModel.resolveRawByIdentifier(employeeId);
-    if (!targetEmp) {
-      return sendError(res, `Employee "${employeeId}" not found.`, 404);
-    }
-    const isTargetHead =
-      targetEmp.user_role === 'DEPARTMENT_HEAD' ||
-      (targetEmp.dept_head_employee_id && Number(targetEmp.dept_head_employee_id) === Number(targetEmp.employee_id));
-    let deptHasHead = Boolean(targetEmp.dept_head_employee_id);
-    if (!deptHasHead && targetEmp.department_id) {
-      const headRow = await queryOne(
-        `SELECT 1 FROM employees eh
-         INNER JOIN users uh ON uh.user_id = eh.user_id
-         WHERE eh.department_id = ? AND uh.role = 'DEPARTMENT_HEAD' LIMIT 1`,
-        [targetEmp.department_id]
-      );
-      deptHasHead = Boolean(headRow);
-    }
-    if (!isTargetHead && targetEmp.user_role === 'EMPLOYEE' && deptHasHead) {
-      return sendError(
-        res,
-        "Department employee daily attendance is controlled by their Department Head. HR Admin manages Department Heads' attendance.",
-        403
-      );
-    }
-    const log = await AttendanceModel.recordAdminAttendance({
-      employeeId,
-      date: date || new Date().toISOString().slice(0, 10),
-      status,
-      checkIn: checkInTime || null,
-      checkOut: checkOut || null,
-      checkInIp: checkInIp || req.ip || '127.0.0.1',
-      checkInVerification: 'VERIFIED',
-      lateMinutes,
-    });
-    return sendSuccess(res, log, 'Attendance recorded successfully.', 201);
-  } catch (err) {
-    return sendError(res, err.message || 'Unable to record attendance.', err.statusCode || 400);
+export const checkIn = (req, res) => {
+  const { employeeId, status = 'Present', checkIn, checkOut, checkInIp } = req.body;
+  if (!employeeId) {
+    return sendError(res, 'employeeId is required.', 400);
   }
+  const employee = dataStore.getEmployeeById(employeeId);
+  const date = new Date().toISOString().split('T')[0];
+
+  const log = dataStore.recordAttendance({
+    employeeId,
+    employeeName: employee ? employee.name : 'Staff Member',
+    department: employee ? employee.department : 'General IT',
+    date,
+    status,
+    checkIn: checkIn || new Date().toISOString(),
+    checkOut: checkOut || null,
+    checkInIp: checkInIp || req.ip || '127.0.0.1',
+    checkInVerification: 'Verified',
+  });
+
+  return sendSuccess(res, log, 'Attendance recorded successfully.', 201);
 };
 
-export const getAttendanceSettings = async (_req, res) => {
-  try {
-    const settings = await SettingsModel.getAttendanceSettings();
-    return sendSuccess(res, settings, 'Attendance settings retrieved.');
-  } catch (err) {
-    return sendError(res, err.message || 'Unable to fetch attendance settings.', 500);
-  }
+export const getAttendanceSettings = (req, res) => {
+  const settings = dataStore.getAttendanceSettings();
+  return sendSuccess(res, settings, 'Attendance settings retrieved.');
 };
 
-export const updateAttendanceSettings = async (req, res) => {
-  try {
-    const settings = await SettingsModel.updateAttendanceSettings(req.body);
-    return sendSuccess(res, settings, 'Attendance settings updated.');
-  } catch (err) {
-    return sendError(res, err.message || 'Unable to update attendance settings.', 400);
-  }
+export const updateAttendanceSettings = (req, res) => {
+  const settings = dataStore.updateAttendanceSettings(req.body);
+  return sendSuccess(res, settings, 'Attendance settings updated.');
 };
+

@@ -1,20 +1,12 @@
 import { useState } from 'react';
-import {
-  Send,
-  CheckCircle2,
-  Copy,
-  Check,
-  ShieldCheck,
-} from 'lucide-react';
+import { Send, CheckCircle2, Copy, Check, Ticket, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAdminSync } from '@/hooks/useAdminSync';
+import { DEPARTMENTS } from '@/constants/data';
 import { BACKEND_URL } from '@/services/adminSync';
 import { useLanguage } from '@/context/app/LanguageContext';
 
 export default function ContactForm() {
   const { t } = useLanguage();
-  const { departments: dbDepartments } = useAdminSync();
-  const departmentOptions = dbDepartments?.length ? dbDepartments : [{ id: 'general', name: 'General Public Enquiry' }];
   const [submitted, setSubmitted] = useState(false);
   const [ticketId, setTicketId] = useState('');
   const [targetHeadName, setTargetHeadName] = useState('');
@@ -24,7 +16,7 @@ export default function ContactForm() {
     name: '',
     email: '',
     phone: '',
-    department: departmentOptions[0]?.name || 'General Public Enquiry',
+    department: DEPARTMENTS[0]?.name || 'Software Engineering',
     subject: '',
     message: '',
   });
@@ -133,7 +125,7 @@ export default function ContactForm() {
               name: '',
               email: '',
               phone: '',
-              department: departmentOptions[0]?.name || 'General Public Enquiry',
+              department: DEPARTMENTS[0]?.name || 'Software Engineering',
               subject: '',
               message: '',
             });
@@ -207,7 +199,7 @@ export default function ContactForm() {
               onChange={(e) => setFormData({ ...formData, department: e.target.value })}
               className="w-full px-4 py-2.5 rounded-xl border border-[#dbebe3] text-xs text-[#0a4738] focus:outline-none focus:border-[#0d6b52] focus:ring-1 focus:ring-[#0d6b52] bg-white"
             >
-              {departmentOptions.map((d) => (
+              {DEPARTMENTS.map((d) => (
                 <option key={d.id} value={d.name}>
                   {d.name}
                 </option>

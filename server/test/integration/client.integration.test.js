@@ -1,42 +1,11 @@
-import { describe, it, before, after } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { startTestServer } from '../helpers/testServer.js';
-import { ApplicationModel } from '../../src/models/recruitment/application.model.js';
-import { EnquiryModel } from '../../src/models/public/enquiry.model.js';
-import { NotificationModel } from '../../src/models/notification/notification.model.js';
 
-describe('Public Client Portal API Integration Tests (MySQL)', () => {
-  let baseUrl;
-  let closeServer;
-  const createdAppIds = [];
-  const createdEnquiryTickets = [];
-  let notifIdsBefore = new Set();
+const BASE_URL = process.env.TEST_API_URL || 'http://localhost:3000/api';
 
-  before(async () => {
-    const srv = await startTestServer();
-    baseUrl = srv.baseUrl;
-    closeServer = srv.close;
-    notifIdsBefore = new Set((await NotificationModel.getAll()).map((n) => n.id));
-  });
-
-  after(async () => {
-    for (const ref of createdAppIds) {
-      await ApplicationModel.deleteByReference(ref);
-    }
-    for (const ticket of createdEnquiryTickets) {
-      await EnquiryModel.deleteByTicket(ticket);
-    }
-    const allNotifs = await NotificationModel.getAll();
-    for (const n of allNotifs) {
-      if (!notifIdsBefore.has(n.id)) {
-        await NotificationModel.delete(n.id);
-      }
-    }
-    await closeServer?.();
-  });
-
+describe('Public Client Portal API Integration Tests', () => {
   it('GET /client - should return public services index overview', async () => {
-    const res = await fetch(`${baseUrl}/client`);
+    const res = await fetch(`${BASE_URL}/client`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.strictEqual(data.success, true);
@@ -44,61 +13,54 @@ describe('Public Client Portal API Integration Tests (MySQL)', () => {
   });
 
   it('GET /client/vacancies - should return published job opportunities', async () => {
-    const res = await fetch(`${baseUrl}/client/vacancies`);
+    const res = await fetch(`${BASE_URL}/client/vacancies`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(data.data?.vacancies || data.data || data));
   });
 
-  it('POST /client/applications - should register candidate job application in MySQL', async () => {
-    const uniqueSuffix = Date.now();
-    const vacanciesRes = await fetch(`${baseUrl}/client/vacancies`);
-    const vacanciesData = await vacanciesRes.json();
-    const openVacancy = (vacanciesData.data || []).find((v) => v.status === 'OPEN') || vacanciesData.data?.[0];
-    assert.ok(openVacancy, 'At least one open vacancy must exist in MySQL');
-
-    const res = await fetch(`${baseUrl}/client/applications`, {
+  it('POST /client/applications - should register candidate job application', async () => {
+    const res = await fetch(`${BASE_URL}/client/applications`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         fullName: 'Ephrem Tadesse',
-        email: `ephrem.${uniqueSuffix}@example.com`,
+        email: 'ephrem.tadesse@example.com',
         phone: '0911234567',
-        nationalId: String(uniqueSuffix).slice(-10),
-        jobId: openVacancy.id,
-        coverNote: 'Applying with 5 years experience in civil service systems.',
+        nationalId: '9876543210',
+        jobId: 'JOB-001',
+        coverLetter: 'Applying with 5 years experience in civil service systems.',
       }),
     });
     const data = await res.json();
-    assert.ok([200, 201].includes(res.status), `Status was ${res.status}: ${data.message}`);
+    assert.ok([200, 201].includes(res.status), `Status was ${res.status}`);
     assert.strictEqual(data.success, true);
-    assert.ok(data.data.referenceNumber);
-    createdAppIds.push(data.data.referenceNumber);
+    assert.ok(data.data.referenceNumber, 'Application reference must be returned');
   });
 
   it('GET /client/documents - should list official public documents & forms', async () => {
-    const res = await fetch(`${baseUrl}/client/documents`);
+    const res = await fetch(`${BASE_URL}/client/documents`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(data.data?.documents || data.data || data));
   });
 
   it('GET /client/public-services - should return available citizen public services', async () => {
-    const res = await fetch(`${baseUrl}/client/public-services`);
+    const res = await fetch(`${BASE_URL}/client/public-services`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(data.data?.services || data.data || data));
   });
 
   it('GET /client/news - should return departmental news and press releases', async () => {
-    const res = await fetch(`${baseUrl}/client/news`);
+    const res = await fetch(`${BASE_URL}/client/news`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(data.data?.news || data.data || data));
   });
 
-  it('POST /client/enquiries - should register citizen enquiry ticket in MySQL', async () => {
-    const res = await fetch(`${baseUrl}/client/enquiries`, {
+  it('POST /client/enquiries - should register citizen enquiry ticket', async () => {
+    const res = await fetch(`${BASE_URL}/client/enquiries`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -113,12 +75,11 @@ describe('Public Client Portal API Integration Tests (MySQL)', () => {
     const data = await res.json();
     assert.ok([200, 201].includes(res.status));
     assert.strictEqual(data.success, true);
-    assert.ok(data.data.ticketId);
-    createdEnquiryTickets.push(data.data.ticketId);
+    assert.ok(data.data.ticketId, 'Enquiry ticketId must be returned');
   });
 
   it('GET /client/portal/summary - should return zonal indicators and statistics', async () => {
-    const res = await fetch(`${baseUrl}/client/portal/summary`);
+    const res = await fetch(`${BASE_URL}/client/portal/summary`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.strictEqual(data.success, true);
