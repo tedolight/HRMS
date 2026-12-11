@@ -1,10 +1,9 @@
-import { DepartmentModel } from '../../models/department/department.model.js';
-import { AdminDashboardService } from '../../services/admin/dashboard.service.js';
+import { dataStore } from '../../database/dataStore.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 
-export const getDepartments = async (_req, res) => {
+export const getDepartments = async (req, res) => {
   try {
-    const departments = await DepartmentModel.getAll();
+    const departments = dataStore.getDepartments();
     return sendSuccess(res, departments, `Retrieved ${departments.length} directorates.`);
   } catch (error) {
     return sendError(res, error.message, 500);
@@ -14,7 +13,7 @@ export const getDepartments = async (_req, res) => {
 export const getDepartmentById = async (req, res) => {
   try {
     const { id } = req.params;
-    const dept = await DepartmentModel.getById(id);
+    const dept = dataStore.getDepartmentById(id);
     if (!dept) {
       return sendError(res, `Department with ID "${id}" was not found.`, 404);
     }
@@ -24,11 +23,12 @@ export const getDepartmentById = async (req, res) => {
   }
 };
 
-export const getPortalOverview = async (_req, res) => {
+export const getPortalOverview = async (req, res) => {
   try {
-    const overview = await AdminDashboardService.getClientOverview();
+    const overview = dataStore.getOverview();
     return sendSuccess(res, overview, 'Portal summary indicators retrieved successfully.');
   } catch (error) {
     return sendError(res, error.message, 500);
   }
 };
+

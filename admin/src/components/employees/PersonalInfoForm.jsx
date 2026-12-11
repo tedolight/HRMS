@@ -1,3 +1,4 @@
+﻿import React from 'react';
 
 export const PersonalInfoForm = ({ data, onChange }) => {
   return (

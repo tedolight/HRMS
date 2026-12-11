@@ -1,10 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
-import {
-  CalendarCheck,
-  Shield,
-  Plus,
-  Search,
-} from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { CalendarCheck, Shield, Plus, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import LeaveStats from '../../components/leave/LeaveStats';
@@ -12,7 +7,7 @@ import LeaveRequestsTable from '../../components/leave/LeaveRequestsTable';
 import LeaveActionModal from '../../components/leave/LeaveActionModal';
 import LeaveRequestModal from '../../components/leave/LeaveRequestModal';
 import useAdminStore from '../../store';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import { toast } from 'sonner';
 
 const STATUS_FILTERS = [
@@ -26,22 +21,16 @@ export const LeaveOverview = ({ onNavigate, initialStatus = '' }) => {
   const leaveRequests = useAdminStore((state) => state.leaveRequests || []);
   const leaveBalances = useAdminStore((state) => state.leaveBalances || []);
   const leaveSettings = useAdminStore((state) => state.leaveSettings || { defaultEntitlement: 90, maxBalance: 90 });
-  const hydrateFromBackend = useAdminStore((state) => state.hydrateFromBackend);
   const updateLeaveStatus = useAdminStore((state) => state.updateLeaveStatus);
   const addLeaveRequest = useAdminStore((state) => state.addLeaveRequest);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState(initialStatus);
-  const [roleFilter, setRoleFilter] = useState('DEPARTMENT_HEAD');
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
   const [actionModal, setActionModal] = useState(null); // { id, status }
   const [newRequestOpen, setNewRequestOpen] = useState(false);
-
-  useEffect(() => {
-    hydrateFromBackend?.();
-  }, [hydrateFromBackend]);
 
   // Combine leave requests with corresponding balance objects
   const enrichedRows = useMemo(() => {
@@ -74,18 +63,9 @@ export const LeaveOverview = ({ onNavigate, initialStatus = '' }) => {
       const matchesStatus =
         !statusFilter || (row.status || '').toUpperCase() === statusFilter;
 
-      const isHead =
-        row.isDepartmentHead ||
-        row.employeeRole === 'DEPARTMENT_HEAD' ||
-        row.portalRole === 'Head of Department';
-      const matchesRole =
-        !roleFilter ||
-        (roleFilter === 'DEPARTMENT_HEAD' && isHead) ||
-        (roleFilter === 'EMPLOYEE' && !isHead);
-
-      return matchesSearch && matchesStatus && matchesRole;
+      return matchesSearch && matchesStatus;
     });
-  }, [enrichedRows, search, statusFilter, roleFilter]);
+  }, [enrichedRows, search, statusFilter]);
 
   // Stats summary
   const summary = useMemo(() => {
@@ -110,21 +90,11 @@ export const LeaveOverview = ({ onNavigate, initialStatus = '' }) => {
     }
   };
 
-  const handleActionConfirm = async (id, newStatus, remarks) => {
-    try {
-      await updateLeaveStatus(id, newStatus, remarks);
-      setActionModal(null);
-      toast.success(`Leave request ${id} marked as ${newStatus.toLowerCase()}.`);
-    } catch (err) {
-      toast.error(err?.message || 'Unable to update leave status.');
-    }
+  const handleActionConfirm = (id, newStatus, remarks) => {
+    updateLeaveStatus(id, newStatus, remarks);
+    setActionModal(null);
+    toast.success(`Leave request ${id} marked as ${newStatus.toLowerCase()}.`);
   };
-
-  const todayFormatted = new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 
   return (
     <PageContainer className="space-y-5 pb-8 min-w-0">
@@ -139,7 +109,7 @@ export const LeaveOverview = ({ onNavigate, initialStatus = '' }) => {
               Leave Approvals &amp; Entitlement Management
             </h1>
             <p className="text-xs text-[#628097] mt-0.5">
-              HR Admin approves Department Head leave requests (staff leave is approved by their Department Head). Annual cap: {leaveSettings.defaultEntitlement || 90} days.
+              Review leave requests and track the {leaveSettings.defaultEntitlement || 90}-day annual entitlement. Unused days expire at Ethiopian year-end.
             </p>
           </div>
         </div>
@@ -173,34 +143,10 @@ export const LeaveOverview = ({ onNavigate, initialStatus = '' }) => {
       </div>
 
       {/* 3 Stat Cards matching template */}
-      <LeaveStats summary={summary} today={todayFormatted} />
+      <LeaveStats summary={summary} today="Oct 31, 2026" />
 
       {/* Filter Card matching Image 1 */}
-      <Card className="p-4 sm:p-5 space-y-3">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {[
-            { value: 'DEPARTMENT_HEAD', label: 'Department Heads (HR Approval)' },
-            { value: '', label: 'All Staff Requests' },
-            { value: 'EMPLOYEE', label: 'Department Employees' },
-          ].map((r) => (
-            <button
-              key={r.value || 'all-roles'}
-              type="button"
-              onClick={() => {
-                setRoleFilter(r.value);
-                setCurrentPage(1);
-              }}
-              className={`min-h-[34px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                roleFilter === r.value
-                  ? 'bg-[#092a32] text-white'
-                  : 'bg-[#f4f8f9] text-[#466b82] hover:bg-[#e7f1f0]'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-
+      <Card className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
           {/* Search Box */}
           <div className="relative flex-1 min-w-[240px]">

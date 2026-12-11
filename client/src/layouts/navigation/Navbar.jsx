@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu,
   X,
@@ -7,6 +7,7 @@ import {
   LogOut,
   User,
   Bell,
+  Sparkles,
   ArrowRight,
   Briefcase,
   ChevronRight,
@@ -26,6 +27,7 @@ export default function Navbar() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const userMenuRef = useRef(null);
+  const location = useLocation();
 
   useEffect(() => {
     const onClickOutside = (e) => {
@@ -54,6 +56,11 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Close mobile drawer on route transition
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
   return (
     <header
       className={cn(
@@ -71,7 +78,7 @@ export default function Navbar() {
             className="flex items-center gap-3.5 group shrink-0 focus:outline-none"
           >
             {/* Geometric Modern Emblem */}
-            <BrandLogo className="w-11 h-11 shrink-0 transition-transform group-hover:scale-105" />
+            <BrandLogo className="w-10 h-11 shrink-0 transition-transform group-hover:scale-105" />
 
             {/* Brand Typography */}
             <div className="flex flex-col">
@@ -96,7 +103,6 @@ export default function Navbar() {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
-                onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(
                     'relative px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-1.5 select-none',
@@ -134,7 +140,6 @@ export default function Navbar() {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
-                onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(
                     'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors',
@@ -281,7 +286,6 @@ export default function Navbar() {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
-                onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(
                     'flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold transition-all',
@@ -322,7 +326,6 @@ export default function Navbar() {
             ) : (
               <Link
                 to="/login"
-                onClick={() => setMobileOpen(false)}
                 className="w-full py-3 rounded-xl border border-[#d6e8df] text-xs font-bold text-[#0a4738] flex items-center justify-center gap-1.5 hover:bg-[#f4faf7]"
               >
                 <LogIn className="w-4 h-4 text-[#0d6b52]" />
@@ -332,7 +335,6 @@ export default function Navbar() {
 
             <Link
               to="/careers"
-              onClick={() => setMobileOpen(false)}
               className="w-full py-3 rounded-xl bg-[#0d6b52] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-[#0d6b52]/20"
             >
               <span>{t('applyNow')}</span>

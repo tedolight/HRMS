@@ -1,3 +1,4 @@
+import React from 'react';
 
 export function Card({ as: Tag = 'div', className = '', children, ...props }) {
   return (

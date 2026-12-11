@@ -1,3 +1,4 @@
+﻿import React from 'react';
 import { Table, TableRow, TableCell } from '../common/Table';
 import { ShieldCheck } from 'lucide-react';
 

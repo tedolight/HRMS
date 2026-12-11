@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Phone, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { register as registerAccount } from '@/services/auth/authService';
 
 export default function RegisterForm() {
   const [formData, setFormData] = useState({
@@ -16,36 +15,35 @@ export default function RegisterForm() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (formData.password !== formData.confirmPassword) {
       toast.error('Passwords do not match.');
       return;
     }
-    if (formData.password.length < 6) {
-      toast.error('Password must be at least 6 characters.');
+
+    const email = formData.email.trim().toLowerCase();
+    const users = JSON.parse(localStorage.getItem('portal_registered_users') || '[]');
+    if (users.some((u) => String(u.email || '').toLowerCase() === email)) {
+      toast.error('An account with this email already exists. Please sign in.');
       return;
     }
 
     setIsLoading(true);
-    try {
-      const result = await registerAccount({
+    setTimeout(() => {
+      const newUser = {
+        id: 'USR-' + Date.now(),
         name: formData.name.trim(),
-        email: formData.email.trim().toLowerCase(),
+        email,
         phone: formData.phone.trim(),
         password: formData.password,
-      });
-
-      if (!result.success) {
-        toast.error(result.error || 'Could not create account.');
-        return;
-      }
-
+      };
+      users.push(newUser);
+      localStorage.setItem('portal_registered_users', JSON.stringify(users));
+      setIsLoading(false);
       toast.success('Account created successfully. Please sign in.');
       navigate('/login', { state: location.state });
-    } finally {
-      setIsLoading(false);
-    }
+    }, 300);
   };
 
   return (
@@ -138,7 +136,7 @@ export default function RegisterForm() {
       <button
         type="submit"
         disabled={isLoading}
-        className="w-full py-3 rounded-xl bg-[#0d6b52] hover:bg-[#074533] text-white text-xs font-bold transition-all shadow-md shadow-[#0d6b52]/15 flex items-center justify-center gap-2 disabled:opacity-70 mt-2 cursor-pointer"
+        className="w-full py-3 rounded-xl bg-[#0d6b52] hover:bg-[#074533] text-white text-xs font-bold transition-all shadow-md shadow-[#0d6b52]/15 flex items-center justify-center gap-2 disabled:opacity-70 mt-2"
       >
         <span>{isLoading ? 'Creating Account…' : 'Create Applicant Account'}</span>
         {!isLoading && <ArrowRight className="w-4 h-4" />}
@@ -146,3 +144,4 @@ export default function RegisterForm() {
     </form>
   );
 }
+

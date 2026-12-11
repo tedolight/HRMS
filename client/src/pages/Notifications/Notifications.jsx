@@ -37,20 +37,14 @@ export default function Notifications() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const poll = () => {
-      if (active) void loadNotifications();
-    };
-    const initial = window.setTimeout(poll, 0);
-    const timer = window.setInterval(poll, 10000);
+    loadNotifications();
+    const timer = window.setInterval(loadNotifications, 10000);
     const onFocus = () => {
-      if (document.visibilityState === 'visible') poll();
+      if (document.visibilityState === 'visible') loadNotifications();
     };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
     return () => {
-      active = false;
-      window.clearTimeout(initial);
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);

@@ -1,4 +1,4 @@
-import { PageContainer } from '../../components/common/PageTransition.jsx'
+import { PageContainer, PageItem } from '../../components/common/PageTransition.jsx'
 import { Award, RefreshCw } from 'lucide-react'
 import useRewards from '../../hooks/growth/useRewards.js'
 import RecognitionList from '../../components/rewards/RecognitionList.jsx'

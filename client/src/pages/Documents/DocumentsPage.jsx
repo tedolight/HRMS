@@ -2,8 +2,10 @@ import { useState, useMemo } from 'react';
 import {
   FileText,
   Download,
+  Search,
   Filter,
   CheckCircle2,
+  Calendar,
   ShieldCheck,
   HardDrive,
   FileDown,
@@ -11,6 +13,7 @@ import {
 import PageHeader from '@/components/common/PageHeader';
 import SearchBar from '@/components/common/SearchBar';
 import { useAdminSync } from '@/hooks/useAdminSync';
+import { DOCUMENTS } from '@/constants/data';
 import { formatDateShort } from '@/utils/formatters/formatDate';
 import { useLanguage } from '@/context/app/LanguageContext';
 import { toast } from 'sonner';
@@ -23,7 +26,8 @@ export default function DocumentsPage() {
   const [downloadNotice, setDownloadNotice] = useState(null);
 
   const mergedDocs = useMemo(() => {
-    return (adminDocs || []).map((d) => ({
+    const list = adminDocs.length ? adminDocs : DOCUMENTS;
+    return list.map((d) => ({
       id: d.id,
       name: d.name || d.title || 'Official Department Regulation',
       category: d.category || 'Policies',

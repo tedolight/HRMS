@@ -1,3 +1,4 @@
+import React from 'react';
 
 export default function Alert({ type = 'info', message, children }) {
   const styles = {

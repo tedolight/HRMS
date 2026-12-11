@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Megaphone,
   Plus,
@@ -6,16 +6,16 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
+  Globe,
+  Users,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import Modal, { ModalActions } from '../../components/common/Modal';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import useAdminStore from '../../store';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import { toast } from 'sonner';
-
-const EMPTY_LIST = [];
 
 const AUDIENCES = [
   { value: 'All Staff', label: 'All Staff & Public', badge: 'bg-[#e0f5ed] text-[#076755]' },
@@ -24,7 +24,7 @@ const AUDIENCES = [
 ];
 
 export const Announcements = () => {
-  const storeAnnouncements = useAdminStore((state) => state.announcements) || EMPTY_LIST;
+  const storeAnnouncements = useAdminStore((state) => state.announcements) || [];
   const addAnnouncement = useAdminStore((state) => state.addAnnouncement);
   const deleteAnnouncement = useAdminStore((state) => state.deleteAnnouncement);
 
@@ -43,7 +43,36 @@ export const Announcements = () => {
     message: '',
   });
 
-  const defaultAnnouncements = storeAnnouncements;
+  // Default mock notices if store is empty
+  const defaultAnnouncements = useMemo(() => {
+    if (storeAnnouncements.length > 0) return storeAnnouncements;
+    return [
+      {
+        id: 'ANN-01',
+        title: 'Upcoming National Holiday Schedule - Ethiopian Calendar',
+        audience: 'All Staff',
+        author: 'HR Executive Office',
+        date: '2026-11-18',
+        message: 'Official office closure announcement for public civil servants during the upcoming regional anniversary week.',
+      },
+      {
+        id: 'ANN-02',
+        title: 'Mandatory Cybersecurity Compliance Refresher Workshop',
+        audience: 'Internal Employees',
+        author: 'Quality Assurance Division',
+        date: '2026-11-14',
+        message: 'All technical staff are requested to attend the online compliance briefing on institutional data governance.',
+      },
+      {
+        id: 'ANN-03',
+        title: 'Quarterly Departmental Budget Planning & Asset Audits',
+        audience: 'Department Heads',
+        author: 'Finance & Administration',
+        date: '2026-11-05',
+        message: 'HODs must submit quarterly asset allocation requests and personnel recruitment targets by Friday.',
+      },
+    ];
+  }, [storeAnnouncements]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();

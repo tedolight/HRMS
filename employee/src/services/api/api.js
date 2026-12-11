@@ -1,13 +1,22 @@
 import axios from 'axios'
 import { useEmployeeStore } from '../../store/index.js'
 import { API_BASE_URL } from '../../config/api.js'
-
 const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
   timeout: 10000,
 })
 
+let demoAdapter = null
+// Check the env field here so Vite drops this import before resolving demo chunks.
+if ((import.meta.env.VITE_API_MODE || 'api') === 'demo') {
+  const { createDemoAdapter } = await import('../../demo/adapter.js')
+  demoAdapter = createDemoAdapter()
+  api.defaults.adapter = demoAdapter
+}
+export function getDemoLogin() {
+  return demoAdapter?.getLoginSuggestion() ?? null
+}
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
     const token = window.localStorage.getItem('hrms_employee_token')
@@ -21,7 +30,6 @@ api.interceptors.request.use((config) => {
   }
   return config
 })
-
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -34,9 +42,8 @@ api.interceptors.response.use(
       }
     }
     const failure = error.response?.data?.error
-    const serverMessage = failure?.message || error.response?.data?.message
     error.message =
-      serverMessage || 'Unable to reach the service. Check your connection and try again.'
+      failure?.message || 'Unable to reach the service. Check your connection and try again.'
     error.code = failure?.code || error.code
     error.fields = failure?.fields
     if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
@@ -48,5 +55,4 @@ api.interceptors.response.use(
     return Promise.reject(error)
   },
 )
-
 export default api

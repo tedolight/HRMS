@@ -1,10 +1,5 @@
-import {
-  Wallet,
-  Percent,
-  Shield,
-  Building,
-  Users,
-} from 'lucide-react';
+import React from 'react';
+import { Wallet, Percent, Shield, Building, Users } from 'lucide-react';
 import Card from '../common/Card';
 import { formatCompactCurrency, formatCompactNumber } from '../../utils/formatters/formatCurrency';
 

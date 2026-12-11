@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Settings,
   Building,
@@ -8,21 +8,24 @@ import {
   Wallet,
   Check,
   Info,
+  Calendar,
+  Shield,
+  Upload,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import useAdminStore from '../../store';
 import { toast } from 'sonner';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 
-const DATE_DISPLAY_FORMATS = [
+export const DATE_DISPLAY_FORMATS = [
   { value: 'MMM_D_YYYY', label: 'Nov 18, 2026' },
   { value: 'DD_MM_YYYY', label: '18/11/2026 (DD/MM/YYYY)' },
   { value: 'MM_DD_YYYY', label: '11/18/2026 (MM/DD/YYYY)' },
   { value: 'YYYY_MM_DD', label: '2026-11-18 (YYYY-MM-DD)' },
 ];
 
-const TIME_DISPLAY_FORMATS = [
+export const TIME_DISPLAY_FORMATS = [
   { value: '24h', label: '24-hour (13:30)' },
   { value: '12h', label: '12-hour (1:30 PM)' },
 ];
@@ -609,7 +612,7 @@ export const MainSettings = () => {
       <div className="flex items-start gap-2.5 mt-5 p-4 bg-[#def8ef] rounded-xl text-[#05695c] text-xs leading-[1.7]">
         <Info size={18} className="shrink-0 mt-0.5 text-[#087f6d]" />
         <p>
-          Changes saved here update the HRMS configuration stored for this workspace.
+          Saved changes stay available while you use this workspace. Reloading or signing out restores the demo company profile, display preferences and notification settings.
         </p>
       </div>
     </PageContainer>

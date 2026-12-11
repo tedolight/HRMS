@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { PageContainer } from '../../components/common/PageTransition';
+import React, { useState, useMemo } from 'react';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import {
   Bell,
   Mail,
@@ -9,6 +9,7 @@ import {
   CheckCircle,
   Settings,
   Calendar,
+  AlertTriangle,
   Megaphone,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
@@ -16,10 +17,8 @@ import { Button } from '../../components/common/Button';
 import useAdminStore from '../../store';
 import { resolveAdminNotificationRoute } from '../../routes/config/routes';
 
-const EMPTY_LIST = [];
-
 export const Notifications = ({ onNavigate }) => {
-  const storeNotifications = useAdminStore((state) => state.notifications) || EMPTY_LIST;
+  const storeNotifications = useAdminStore((state) => state.notifications) || [];
   const markNotificationAsRead = useAdminStore((state) => state.markNotificationAsRead);
   const markAllNotificationsAsRead = useAdminStore((state) => state.markAllNotificationsAsRead);
 
@@ -27,7 +26,44 @@ export const Notifications = ({ onNavigate }) => {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
-  const defaultNotifications = storeNotifications;
+  // Default notifications mock if store is empty
+  const defaultNotifications = useMemo(() => {
+    if (storeNotifications.length > 0) return storeNotifications;
+    return [
+      {
+        id: 'NOTIF-01',
+        title: 'New Annual Leave Request Awaiting Action',
+        message: 'Tesfaye Alemayew (5601) has submitted a request for 7 days annual leave.',
+        category: 'LEAVE',
+        date: '2026-11-23 08:30 AM',
+        read: false,
+      },
+      {
+        id: 'NOTIF-02',
+        title: 'Late Clock-in Detected',
+        message: 'Tsedeke Wondimu (2121) clocked in at 08:42 AM (27 minutes past grace limit).',
+        category: 'ATTENDANCE',
+        date: '2026-11-23 08:45 AM',
+        read: false,
+      },
+      {
+        id: 'NOTIF-03',
+        title: 'Department Circular Published',
+        message: 'Upcoming National Holiday Schedule - Ethiopian Calendar notice has been posted.',
+        category: 'ANNOUNCEMENT',
+        date: '2026-11-18 10:15 AM',
+        read: true,
+      },
+      {
+        id: 'NOTIF-04',
+        title: 'Candidate Application Received',
+        message: 'New candidate submission for Senior Cloud Systems Architect (Ref: JOB-901).',
+        category: 'RECRUITMENT',
+        date: '2026-11-16 02:20 PM',
+        read: true,
+      },
+    ];
+  }, [storeNotifications]);
 
   const unreadCount = defaultNotifications.filter((n) => !n.read).length;
   const reviewCount = defaultNotifications.filter((n) => n.category === 'LEAVE' || n.category === 'RECRUITMENT').length;

@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Briefcase, Search, Plus } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import JobOpeningsTable from '../../components/recruitment/JobOpeningsTable';
 import PostJobForm from '../../components/recruitment/PostJobForm';
 import useAdminStore from '../../store';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import { toast } from 'sonner';
 
 export const RecruitmentDashboard = ({ onNavigate }) => {

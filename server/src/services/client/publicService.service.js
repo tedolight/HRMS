@@ -1,12 +1,12 @@
-import { PublicServiceModel } from '../../models/public/publicService.model.js';
+import { dataStore } from '../../database/dataStore.js';
 
 export class PublicServiceService {
-  static async getServices(filters = {}) {
-    return PublicServiceModel.getAll(filters);
+  static getServices(filters = {}) {
+    return dataStore.getServices(filters);
   }
 
-  static async getServiceById(id) {
-    const service = await PublicServiceModel.getById(id);
+  static getServiceById(id) {
+    const service = dataStore.getServiceById(id);
     if (!service) {
       throw new Error(`Public service with ID "${id}" was not found.`);
     }
@@ -17,3 +17,4 @@ export class PublicServiceService {
     return ['All', 'Research', 'Training', 'Public Service', 'Innovation', 'Infrastructure'];
   }
 }
+

@@ -6,14 +6,14 @@ import {
   updateDepartment,
   deleteDepartment,
 } from '../../controllers/admin/department.controller.js';
-import { validateDepartment } from '../../validators/admin/department.validator.js';
 
 const router = Router();
 
 router.get('/', getDepartments);
-router.post('/', validateDepartment, createDepartment);
+router.post('/', createDepartment);
 router.get('/:id', getDepartmentById);
-router.put('/:id', validateDepartment, updateDepartment);
+router.put('/:id', updateDepartment);
 router.delete('/:id', deleteDepartment);
 
 export default router;
+

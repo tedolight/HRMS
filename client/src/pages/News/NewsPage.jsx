@@ -1,20 +1,22 @@
 import { useState, useMemo } from 'react';
 import {
   Newspaper,
+  Calendar,
   Clock,
   User,
+  Search,
   Filter,
   ArrowRight,
   Sparkles,
   X,
+  Share2,
 } from 'lucide-react';
 import PageHeader from '@/components/common/PageHeader';
 import SearchBar from '@/components/common/SearchBar';
 import { useAdminSync } from '@/hooks/useAdminSync';
+import { NEWS, NEWS_CATEGORIES } from '@/constants/data';
 import { formatDateShort } from '@/utils/formatters/formatDate';
 import { useLanguage } from '@/context/app/LanguageContext';
-
-const NEWS_CATEGORIES = ['All', 'Announcement', 'Policy', 'Recruitment', 'Press Release', 'Events'];
 
 export default function NewsPage() {
   const { announcements: adminNews } = useAdminSync();
@@ -24,11 +26,11 @@ export default function NewsPage() {
   const [activeArticle, setActiveArticle] = useState(null);
 
   const mergedNews = useMemo(() => {
-    return (adminNews || []).map((a) => ({
+    const formattedAdmin = adminNews.map((a) => ({
       id: String(a.id),
       title: a.title,
       category: a.category || 'Announcement',
-      date: a.date || '',
+      date: a.date || '2026-10-22',
       author: a.postedBy || 'Zonal HR Command',
       readTime: a.readTime || '2 min read',
       excerpt: Array.isArray(a.content) ? a.content[0] : (typeof a.content === 'string' ? a.content : (a.excerpt || a.summary || '')),
@@ -38,6 +40,11 @@ export default function NewsPage() {
         ? [a.content]
         : [a.excerpt || 'Official statement from Hadiya Zone Science and Technology Department.'],
     }));
+
+    return [
+      ...formattedAdmin,
+      ...NEWS.filter((n) => !formattedAdmin.some((a) => a.id === String(n.id))),
+    ];
   }, [adminNews]);
 
   const filteredNews = useMemo(() => {

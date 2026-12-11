@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 
 export function useFilter(defaultCategory = 'All') {
   const [query, setQuery] = useState('');

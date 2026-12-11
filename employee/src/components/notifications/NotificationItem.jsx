@@ -1,3 +1,4 @@
+import React from 'react';
 import { Bell, ArrowRight, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ROUTES, { resolvePortalPath } from '../../routes/config/routes';

@@ -15,7 +15,13 @@ function SearchBar({
   const [internalValue, setInternalValue] = useState(controlledValue ?? '');
   const debounceRef = useRef(null);
   const inputRef = useRef(null);
-  const displayValue = controlledValue !== undefined ? controlledValue : internalValue;
+
+  // Sync with controlled value
+  useEffect(() => {
+    if (controlledValue !== undefined) {
+      setInternalValue(controlledValue);
+    }
+  }, [controlledValue]);
 
   const debouncedOnChange = useCallback(
     (val) => {
@@ -60,7 +66,7 @@ function SearchBar({
       <input
         ref={inputRef}
         type="text"
-        value={displayValue}
+        value={internalValue}
         onChange={handleChange}
         placeholder={placeholder}
         autoFocus={autoFocus}
@@ -74,7 +80,7 @@ function SearchBar({
         )}
       />
 
-      {displayValue && (
+      {internalValue && (
         <button
           type="button"
           onClick={handleClear}

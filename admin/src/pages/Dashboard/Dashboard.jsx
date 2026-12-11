@@ -1,3 +1,4 @@
+import React from 'react';
 import { Calendar, Plus, ArrowRight } from 'lucide-react';
 import WorkforceStats from '../../components/dashboard/WorkforceStats';
 import AttendanceSummaryChart from '../../components/dashboard/AttendanceSummaryChart';

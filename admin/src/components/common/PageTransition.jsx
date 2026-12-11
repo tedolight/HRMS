@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 
-const containerVariants = {
+export const containerVariants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
@@ -11,13 +11,17 @@ const containerVariants = {
   },
 };
 
-const itemVariants = {
+export const itemVariants = {
   hidden: { opacity: 0, y: 14 },
   show: {
     opacity: 1,
     y: 0,
     transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] },
   },
+};
+
+export const cardHover = {
+  whileHover: { y: -3, transition: { duration: 0.2 } },
 };
 
 /** Wraps a page root with a staggered entrance animation. */

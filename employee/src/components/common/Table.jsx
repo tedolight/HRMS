@@ -1,3 +1,4 @@
+import React from 'react';
 
 export default function Table({ headers = [], children, className = '' }) {
   return (

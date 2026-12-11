@@ -1,5 +1,5 @@
-import { useState, useMemo, useRef } from 'react';
-import { PageContainer } from '../../components/common/PageTransition';
+import React, { useState, useMemo, useRef } from 'react';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import { toast } from 'sonner';
 import {
   Folder,
@@ -10,6 +10,7 @@ import {
   FileText,
   ChevronLeft,
   ChevronRight,
+  Globe,
   Upload,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
@@ -18,8 +19,6 @@ import Modal, { ModalActions } from '../../components/common/Modal';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import useAdminStore from '../../store';
 
-const EMPTY_LIST = [];
-
 const AUDIENCE_FILTERS = [
   { value: 'Public & Staff', label: 'Public & Staff', badge: 'bg-[#e0f5ed] text-[#076755]' },
   { value: 'Internal Employees', label: 'Internal Employees', badge: 'bg-[#e0ecfc] text-[#245389]' },
@@ -27,7 +26,7 @@ const AUDIENCE_FILTERS = [
 ];
 
 export const Documents = () => {
-  const storeDocuments = useAdminStore((state) => state.documents) || EMPTY_LIST;
+  const storeDocuments = useAdminStore((state) => state.documents) || [];
   const addDocument = useAdminStore((state) => state.addDocument);
   const deleteDocument = useAdminStore((state) => state.deleteDocument);
 
@@ -82,7 +81,42 @@ export const Documents = () => {
     reader.readAsDataURL(file);
   };
 
-  const defaultDocuments = storeDocuments;
+  // Default mock documents if store is empty
+  const defaultDocuments = useMemo(() => {
+    if (storeDocuments.length > 0) return storeDocuments;
+    return [
+      {
+        id: 'DOC-01',
+        title: 'Hadiya Regional Civil Service Commission Regulations & Code',
+        category: 'Statutory Directives',
+        audience: 'Public & Staff',
+        fileType: 'PDF',
+        fileSize: '2.4 MB',
+        date: '2026-11-12',
+        description: 'Comprehensive civil personnel governance and regional administrative directives.',
+      },
+      {
+        id: 'DOC-02',
+        title: 'Information Security & Data Protection Policy v3.2',
+        category: 'IT Standards',
+        audience: 'Internal Employees',
+        fileType: 'PDF',
+        fileSize: '1.2 MB',
+        date: '2026-10-25',
+        description: 'Mandatory network access and workstation data security compliance guidelines.',
+      },
+      {
+        id: 'DOC-03',
+        title: 'Departmental Procurement & Budgeting Manual',
+        category: 'Finance Guidelines',
+        audience: 'Department Heads',
+        fileType: 'PDF',
+        fileSize: '3.1 MB',
+        date: '2026-09-18',
+        description: 'Operating framework for hardware procurement, vendor bidding, and asset lifecycle tracking.',
+      },
+    ];
+  }, [storeDocuments]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();

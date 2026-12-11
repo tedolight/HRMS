@@ -1,7 +1,7 @@
 export const APP_CONFIG = {
   name: 'HRMS Admin Portal',
   version: '2.4.0',
-  apiBaseUrl: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
+  apiBaseUrl: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
   currency: 'ETB',
   dateFormat: 'MMM dd, yyyy',
 };

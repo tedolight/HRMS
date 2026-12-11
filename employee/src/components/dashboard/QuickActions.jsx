@@ -1,10 +1,5 @@
-import {
-  UserRound,
-  Briefcase,
-  DollarSign,
-  AlertCircle,
-  ArrowRight,
-} from 'lucide-react';
+import React from 'react';
+import { UserRound, Briefcase, DollarSign, AlertCircle, ArrowRight } from 'lucide-react';
 
 export default function QuickActions({ onNavigate }) {
   return (

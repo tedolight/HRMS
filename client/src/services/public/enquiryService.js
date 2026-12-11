@@ -2,7 +2,7 @@ import { api } from '../auth/authService';
 
 export async function submitEnquiry(data) {
   try {
-    const response = await api.post('/client/enquiries', {
+    const response = await api.post('/enquiries', {
       name: data.name,
       email: data.email,
       subject: data.subject,

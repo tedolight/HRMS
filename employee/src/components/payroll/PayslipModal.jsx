@@ -1,3 +1,4 @@
+import React from 'react';
 import { Download, X } from 'lucide-react';
 import DeductionBreakdown from './DeductionBreakdown';
 import useEmployeeStore from '../../store';

@@ -1,4 +1,5 @@
-import { Phone, Mail } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Phone, Mail, Sparkles } from 'lucide-react';
 import { useLanguage } from '@/context/app/LanguageContext';
 
 export default function TopBar() {

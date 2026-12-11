@@ -1,3 +1,4 @@
+import React from 'react';
 import { Wallet, Calendar, ChevronRight } from 'lucide-react';
 import Card from '../common/Card';
 

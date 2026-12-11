@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Card from '../common/Card';
 import useAdminStore from '../../store';
-
-const EMPTY_LIST = [];
 
 const SERIES = [
   { key: 'present', label: 'Present', color: '#00b56b' },
@@ -18,8 +16,8 @@ function formatShortDate(isoDate) {
 }
 
 export const AttendanceSummaryChart = ({ onViewLog }) => {
-  const attendanceRecords = useAdminStore((state) => state.attendanceRecords) || EMPTY_LIST;
-  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
+  const attendanceRecords = useAdminStore((state) => state.attendanceRecords) || [];
+  const employees = useAdminStore((state) => state.employees) || [];
   const [activeDay, setActiveDay] = useState(null);
   const [hiddenSeries, setHiddenSeries] = useState({});
 

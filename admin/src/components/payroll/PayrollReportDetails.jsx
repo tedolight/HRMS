@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, ChevronRight, Download, FileText, Info, Printer, Search, Shield, Users } from 'lucide-react';
 import Card from '../common/Card';
 import Button, { TextButton } from '../common/Button';

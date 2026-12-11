@@ -1,6 +1,8 @@
+import React, { useState } from 'react';
 import Modal from '../common/Modal';
+import ApplicationStatusBadge from './ApplicationStatusBadge';
 import { formatDate } from '../../utils/formatters/formatDate';
-import { Mail, Phone, FileText } from 'lucide-react';
+import { Mail, Phone, FileText, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const ApplicantProfileModal = ({
@@ -67,13 +69,9 @@ export const ApplicantProfileModal = ({
             type="button"
             onClick={() => {
               const attachedUrl = applicant.cvUrl || applicant.credentialsUrl;
-              if (attachedUrl && (attachedUrl.startsWith('data:') || attachedUrl.startsWith('/uploads/') || attachedUrl.startsWith('http'))) {
-                const apiRoot = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/api\/?$/, '');
-                const resolvedUrl = attachedUrl.startsWith('/uploads/') ? `${apiRoot}${attachedUrl}` : attachedUrl;
+              if (attachedUrl && attachedUrl.startsWith('data:')) {
                 const link = document.createElement('a');
-                link.href = resolvedUrl;
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
+                link.href = attachedUrl;
                 link.download = applicant.resume || `${applicant.name || applicant.fullName || 'applicant'}_cv.pdf`;
                 document.body.appendChild(link);
                 link.click();

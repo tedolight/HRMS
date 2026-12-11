@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Card from '../common/Card';
 import useAdminStore from '../../store';
-
-const EMPTY_LIST = [];
 
 const DEPT_COLORS = [
   '#0d6b52',
@@ -14,8 +12,8 @@ const DEPT_COLORS = [
 ];
 
 export const DepartmentDistributionChart = ({ onNavigate }) => {
-  const departments = useAdminStore((state) => state.departments) || EMPTY_LIST;
-  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
+  const departments = useAdminStore((state) => state.departments) || [];
+  const employees = useAdminStore((state) => state.employees) || [];
   const [activeIdx, setActiveIdx] = useState(null);
 
   const chartDepartments = useMemo(() => {

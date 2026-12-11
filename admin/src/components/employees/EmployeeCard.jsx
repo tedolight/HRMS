@@ -1,9 +1,5 @@
-import {
-  Mail,
-  Phone,
-  Building2,
-  Eye,
-} from 'lucide-react';
+﻿import React from 'react';
+import { Mail, Phone, Building2, Eye, MoreVertical } from 'lucide-react';
 import { Card } from '../common/Card';
 import Badge from '../common/Badge';
 import { formatCurrency } from '../../utils/formatters/formatCurrency';

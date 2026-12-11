@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Bell } from 'lucide-react';
 import ROUTES from '../../routes/config/routes';
 import useEmployeeStore from '../../store';

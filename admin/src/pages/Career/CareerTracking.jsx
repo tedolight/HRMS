@@ -1,20 +1,20 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { toast } from 'sonner';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import {
   TrendingUp,
   Plus,
   Search,
   ChevronLeft,
   ChevronRight,
+  Award,
+  Calendar,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import Modal, { ModalActions } from '../../components/common/Modal';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import useAdminStore from '../../store';
-
-const EMPTY_LIST = [];
 
 const MILESTONE_TYPES = [
   { value: 'PROMOTION', label: 'Promotion', badge: 'bg-[#e0f5ed] text-[#076755]' },
@@ -24,8 +24,9 @@ const MILESTONE_TYPES = [
 ];
 
 export const CareerTracking = () => {
-  const storeMilestones = useAdminStore((state) => state.careerMilestones) || EMPTY_LIST;
-  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
+  const storeMilestones = useAdminStore((state) => state.careerMilestones) || [];
+  const employees = useAdminStore((state) => state.employees) || [];
+  const grades = useAdminStore((state) => state.grades) || [];
   const addCareerMilestone = useAdminStore((state) => state.addCareerMilestone);
 
   const [search, setSearch] = useState('');
@@ -43,7 +44,45 @@ export const CareerTracking = () => {
     description: '',
   });
 
-  const defaultMilestones = storeMilestones;
+  // Default mock milestones if store is empty
+  const defaultMilestones = useMemo(() => {
+    if (storeMilestones.length > 0) return storeMilestones;
+    return [
+      {
+        id: 'CM-01',
+        employeeId: '5601',
+        employeeName: 'Tesfaye Alemayew',
+        milestoneType: 'PROMOTION',
+        previousGrade: 'Software Engineer',
+        newGrade: 'Senior Systems Administrator',
+        effectiveDate: '2026-12-01',
+        status: 'SCHEDULED',
+        description: 'Scheduled promotion approved by Civil Service Commission board.',
+      },
+      {
+        id: 'CM-02',
+        employeeId: 'HD-IT-001',
+        employeeName: 'Sisay Kebede',
+        milestoneType: 'GRADE_CHANGE',
+        previousGrade: 'Lead Cloud Architect',
+        newGrade: 'Director of IT Services',
+        effectiveDate: '2026-09-12',
+        status: 'HISTORICAL',
+        description: 'Department reorganization alignment to Director grade.',
+      },
+      {
+        id: 'CM-03',
+        employeeId: '2121',
+        employeeName: 'Tsedeke Wondimu',
+        milestoneType: 'STEP_INCREMENT',
+        previousGrade: 'Senior Systems Administrator',
+        newGrade: 'Senior Systems Administrator (Step 2)',
+        effectiveDate: '2026-11-01',
+        status: 'NEEDS_REVIEW',
+        description: 'Biennial step increment pending supervisor performance audit.',
+      },
+    ];
+  }, [storeMilestones]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();

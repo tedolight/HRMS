@@ -1,3 +1,4 @@
+import React from 'react';
 import { Filter } from 'lucide-react';
 
 export default function FilterBar({ children, title = 'Filter' }) {

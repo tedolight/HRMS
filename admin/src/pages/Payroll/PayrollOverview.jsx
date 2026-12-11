@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'sonner';
 import {
   FileText,
@@ -10,7 +10,7 @@ import {
   Info,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
-import { TextButton, IconButton } from '../../components/common/Button';
+import Button, { TextButton, IconButton } from '../../components/common/Button';
 import PayrollHeading from '../../components/payroll/PayrollHeading';
 import PayrollSummaryCards from '../../components/payroll/PayrollSummaryCards';
 import PayrollLockNotice from '../../components/payroll/PayrollLockNotice';
@@ -25,7 +25,7 @@ import {
 } from '../../utils/payrollCalculations';
 import { formatCurrency } from '../../utils/formatters/formatCurrency';
 import useAdminStore from '../../store';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 
 export const PayrollOverview = ({ onNavigate }) => {
   const [selectedMonth, setSelectedMonth] = useState('2026-11');

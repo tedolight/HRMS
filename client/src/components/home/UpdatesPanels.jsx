@@ -1,16 +1,17 @@
 import { Link } from 'react-router-dom';
-import { Calendar, Briefcase, Clock } from 'lucide-react';
+import { Calendar, Briefcase, ArrowRight, Clock, ExternalLink } from 'lucide-react';
 import { formatDateShort } from '@/utils/formatters/formatDate';
 import { motion } from 'framer-motion';
 import { useAdminSync } from '@/hooks/useAdminSync';
+import { NEWS } from '@/constants/data';
 import { useLanguage } from '@/context/app/LanguageContext';
 
 export default function UpdatesPanels() {
-  const { announcements, jobs } = useAdminSync();
+  const { announcements, jobs, adminUrl } = useAdminSync();
   const { t } = useLanguage();
 
   const formattedAnnouncements = announcements.map((a) => {
-    let excerptText;
+    let excerptText = '';
     if (Array.isArray(a.content)) {
       excerptText = a.content[0] || '';
     } else if (typeof a.content === 'string') {
@@ -27,7 +28,7 @@ export default function UpdatesPanels() {
     };
   });
 
-  const latestNews = formattedAnnouncements.slice(0, 3);
+  const latestNews = [...formattedAnnouncements, ...NEWS].slice(0, 3);
   const activeJobs = jobs.filter((j) => j.status === 'OPEN').slice(0, 3);
 
   return (

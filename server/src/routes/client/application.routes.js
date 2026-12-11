@@ -5,20 +5,18 @@ import {
   getAllApplications,
 } from '../../controllers/client/application.controller.js';
 import { validateApplication } from '../../validators/client/application.validator.js';
-import { createRateLimiter } from '../../middlewares/common/rateLimiter.middleware.js';
 
 const router = Router();
 
-const appLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  keyPrefix: 'client-app',
-  message: 'Too many applications submitted from this IP. Please wait before submitting again.',
-});
+// Submit job application (strictly numbers-only for national ID)
+router.post('/', validateApplication, submitApplication);
 
-router.post('/', appLimiter, validateApplication, submitApplication);
+// Real-time track application by Reference Number or National ID
 router.get('/track/:refOrNationalId', trackApplication);
 router.get('/track', trackApplication);
+
+// All applications registry (for verification)
 router.get('/', getAllApplications);
 
 export default router;
+

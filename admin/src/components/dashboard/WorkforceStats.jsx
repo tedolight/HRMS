@@ -1,9 +1,5 @@
-import {
-  Users,
-  Calendar,
-  Briefcase,
-  Wallet,
-} from 'lucide-react';
+import React from 'react';
+import { Users, Calendar, Briefcase, Wallet } from 'lucide-react';
 import StatCard from '../common/StatCard';
 import useAdminStore from '../../store';
 import { formatCompactCurrency, formatCompactNumber } from '../../utils/formatters/formatCurrency';

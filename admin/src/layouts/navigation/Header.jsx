@@ -1,15 +1,8 @@
-import {
-  useState,
-  useRef,
-  useEffect,
-  useMemo,
-} from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Menu, Search, Users, Building2, CalendarCheck, ArrowRight, Compass } from 'lucide-react';
 import NotificationsDropdown from '../dropdowns/NotificationsDropdown';
 import AdminProfileDropdown from '../dropdowns/AdminProfileDropdown';
 import useAdminStore from '../../store';
-
-const EMPTY_LIST = [];
 
 const ADMIN_PAGES = [
   { title: 'Dashboard', path: '/', keywords: 'home command center overview' },
@@ -52,9 +45,9 @@ export const Header = ({
   const inputRef = useRef(null);
   const boxRef = useRef(null);
 
-  const employees = useAdminStore((state) => state.employees) || EMPTY_LIST;
-  const departments = useAdminStore((state) => state.departments) || EMPTY_LIST;
-  const leaveRequests = useAdminStore((state) => state.leaveRequests) || EMPTY_LIST;
+  const employees = useAdminStore((state) => state.employees) || [];
+  const departments = useAdminStore((state) => state.departments) || [];
+  const leaveRequests = useAdminStore((state) => state.leaveRequests) || [];
 
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
   const searchPlaceholder = pathname.includes('department')

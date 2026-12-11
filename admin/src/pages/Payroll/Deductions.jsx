@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { PageContainer } from '../../components/common/PageTransition';
+import { PageContainer, PageItem } from '../../components/common/PageTransition';
 import {
   Calculator,
   Search,
@@ -169,7 +169,7 @@ export const Deductions = () => {
             locked={locked}
             onEdit={(item) => setEditorDeduction(item)}
             onDelete={(item) => setDeleteTarget(item)}
-            onToggle={() => {}}
+            onToggle={(item) => {}}
           />
 
           <p className="p-4 sm:p-[18px_22px] text-[#7795a1] text-xs leading-[1.7] border-t border-[#edf4f6]">
