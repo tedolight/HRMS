@@ -42,7 +42,7 @@ export const OrgChartTree = () => {
                 {dept.name}
               </h4>
               <p className="text-[11px] text-slate-500 mt-1 truncate">
-                {dept.head || 'Head Unassigned'}
+                {dept.head || 'Team Leader Unassigned'}
               </p>
               <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-600">
                 <Users className="w-3.5 h-3.5 text-primary" />

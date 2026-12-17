@@ -49,51 +49,12 @@ export const Services = () => {
     description: '',
   });
 
-  // Default mock services if store is empty
-  const defaultServices = useMemo(() => {
-    if (storeServices.length > 0) return storeServices;
-    return [
-      {
-        id: 'SRV-01',
-        name: 'Government Cloud Infrastructure Hosting & VM Provisioning',
-        type: 'INFRASTRUCTURE',
-        audience: 'Regional Public Agencies',
-        status: 'Published',
-        description: 'Secure shared virtualization infrastructure and high-availability database hosting.',
-      },
-      {
-        id: 'SRV-02',
-        name: 'Public Sector Cybersecurity Awareness & Audit Training',
-        type: 'TRAINING',
-        audience: 'Zonal Civil Personnel',
-        status: 'Published',
-        description: 'Comprehensive 4-week certificate program on threat mitigation and data security.',
-      },
-      {
-        id: 'SRV-03',
-        name: 'E-Government Digital Services Integration Consultancy',
-        type: 'ADVISORY',
-        audience: 'Municipal IT Divisions',
-        status: 'Published',
-        description: 'Technical guidance for migrating municipal citizen workflows into digital portals.',
-      },
-      {
-        id: 'SRV-04',
-        name: 'Open Data & Statistical Repository Public API Service',
-        type: 'SUPPORT',
-        audience: 'Research & General Public',
-        status: 'Draft',
-        description: 'Public API documentation and datasets covering regional development indicators.',
-      },
-    ];
-  }, [storeServices]);
-
-  const trainingCount = defaultServices.filter((s) => s.type === 'TRAINING').length;
-  const publishedCount = defaultServices.filter((s) => s.status === 'Published').length;
+  const trainingCount = storeServices.filter((s) => s.type === 'TRAINING').length;
+  const publishedCount = storeServices.filter((s) => s.status === 'Published').length;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return defaultServices.filter((s) => {
+    return storeServices.filter((s) => {
       const matchesSearch =
         !q ||
         s.name?.toLowerCase().includes(q) ||
@@ -103,7 +64,7 @@ export const Services = () => {
       const matchesStatus = !statusFilter || s.status === statusFilter;
       return matchesSearch && matchesType && matchesStatus;
     });
-  }, [defaultServices, search, typeFilter, statusFilter]);
+  }, [storeServices, search, typeFilter, statusFilter]);
 
   // Pagination
   const totalItems = filtered.length;
@@ -147,7 +108,7 @@ export const Services = () => {
   };
 
   const handleExportCatalog = () => {
-    const published = defaultServices.filter((s) => s.status === 'Published');
+    const published = storeServices.filter((s) => s.status === 'Published');
     const catalog = {
       version: '1.0',
       agency: 'Hadiya Science & IT Department',
@@ -206,7 +167,7 @@ export const Services = () => {
             </span>
           </div>
           <div>
-            <p className="text-2xl font-bold text-[#092a32] tracking-tight">{defaultServices.length}</p>
+            <p className="text-2xl font-bold text-[#092a32] tracking-tight">{storeServices.length}</p>
             <p className="text-[10px] text-[#628097] mt-1">Services and training</p>
           </div>
         </Card>
@@ -260,7 +221,7 @@ export const Services = () => {
               <span>Export Catalog</span>
             </Button>
             <span className="text-xs text-[#628097] font-medium">
-              {filtered.length} of {defaultServices.length} offerings
+              {filtered.length} of {storeServices.length} offerings
             </span>
           </div>
         </div>

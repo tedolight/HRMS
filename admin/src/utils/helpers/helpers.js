@@ -44,3 +44,9 @@ export function calculateAttendanceRate(present = 0, total = 0) {
   if (!total) return 0;
   return Math.round((present / total) * 100);
 }
+
+export function belongsToDepartment(employee, department) {
+  const name = typeof employee.department === 'string' ? employee.department.trim().toLowerCase() : '';
+  return name ? name === department.name?.trim().toLowerCase()
+    : employee.departmentId != null && String(employee.departmentId) === String(department.id);
+}

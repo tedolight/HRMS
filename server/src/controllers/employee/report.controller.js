@@ -1,4 +1,4 @@
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from '../../models/dataStore.js';
 import { resolveEmployeeIdFromRequest } from '../auth/auth.controller.js';
 
 export const getReports = (req, res) => {
@@ -7,12 +7,11 @@ export const getReports = (req, res) => {
   return res.json(data);
 };
 
-export const submitReport = (req, res) => {
+export const submitReport = async (req, res) => {
   const employeeId = resolveEmployeeIdFromRequest(req);
-  const clientRequestId = req.headers['idempotency-key'] || req.body?.clientRequestId || null;
-  const data = dataStore.submitEmployeeReport(employeeId, {
+  const data = await dataStore.change(() => dataStore.submitEmployeeReport(employeeId, {
     ...req.body,
-    clientRequestId,
-  });
+    clientRequestId: req.get('Idempotency-Key') ?? req.body?.clientRequestId,
+  }));
   return res.json(data);
 };

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Building2, Users, DollarSign, MapPin, Eye, Edit2, Trash2 } from 'lucide-react';
 import { Card } from '../common/Card';
 import Badge from '../common/Badge';
@@ -22,7 +22,7 @@ export const DepartmentCard = ({ dept, onEdit, onDelete }) => {
             {dept.name}
           </h4>
           <p className="text-xs text-slate-500 mt-1">
-            Head: <span className="font-semibold text-slate-700">{dept.head || 'Unassigned'}</span>
+            Team Leader: <span className="font-semibold text-slate-700">{dept.head || 'Unassigned'}</span>
           </p>
         </div>
 

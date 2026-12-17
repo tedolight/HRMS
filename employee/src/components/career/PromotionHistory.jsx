@@ -92,7 +92,7 @@ export default function PromotionHistory({ records }) {
                 className={String.raw`career-description employee-page:min-w-[210px] employee-page:max-w-[410px]
     employee-page:[overflow-wrap:anywhere] employee-page:[&_>_p]:whitespace-pre-wrap`}
               >
-                <p>{record.description}</p>
+                <p>{record.description || 'No description recorded'}</p>
                 {record.reviewReason && (
                   <p
                     className={String.raw`career-review-reason employee-page:text-[color:#a64b0a] employee-page:text-[length:11px]

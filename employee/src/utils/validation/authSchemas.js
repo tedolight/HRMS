@@ -4,7 +4,8 @@ export const userSchema = z.object({
   id: z.string(),
   fullName: z.string(),
   login: z.string(),
-  role: z.enum(['EMPLOYEE', 'DEPARTMENT_HEAD']),
+  role: z.enum(['EMPLOYEE', 'DEPARTMENT_HEAD', 'HEAD_DEPARTMENT']),
+  portalRole: z.string().optional(),
   department: z.string(),
   employeeId: z.string(),
   serialNumber: z.string(),
@@ -14,6 +15,7 @@ export const userSchema = z.object({
   baseSalary: z.number().nullable(),
   employmentStatus: z.string(),
   employmentType: z.string(),
+  photoUrl: z.string().nullable().optional(),
 })
 export const loginSchema = z.object({
   identifier: z

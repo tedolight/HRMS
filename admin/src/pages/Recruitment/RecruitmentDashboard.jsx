@@ -147,7 +147,7 @@ export const RecruitmentDashboard = ({ onNavigate }) => {
           jobs={filteredJobs}
           onEdit={(job) => setEditingJob(job)}
           onToggleStatus={handleToggleStatus}
-          onViewApplicants={() => onNavigate?.('/recruitment/applicants')}
+          onViewApplicants={(jobId) => onNavigate?.(`/recruitment/applicants?jobId=${encodeURIComponent(jobId)}`)}
         />
 
         {!filteredJobs.length && (

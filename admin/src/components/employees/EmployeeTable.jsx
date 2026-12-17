@@ -65,6 +65,7 @@ export default function EmployeeTable({
             <th className="py-3 px-3">EMAIL / LOGIN ID</th>
             <th className="py-3 px-3">DEPARTMENT</th>
             <th className="py-3 px-3">JOB GRADE</th>
+            <th className="py-3 px-3">EMPLOYEE TYPE</th>
             <th className="py-3 px-3">STATUS</th>
             <th className="py-3 px-3">HIRED DATE</th>
             <th className="py-3 px-3 rounded-r-xl text-right sm:text-left">ACTIONS</th>
@@ -167,6 +168,21 @@ export default function EmployeeTable({
                     {emp.basicSalary != null
                       ? `ETB ${Number(emp.basicSalary).toLocaleString('en-US')}`
                       : '—'}
+                  </small>
+                </td>
+
+                {/* Employee Type */}
+                <td className="py-3 px-3 whitespace-nowrap">
+                  <span className="inline-block px-2 py-0.5 rounded-[6px] text-[9.5px] font-semibold bg-[#eef5f2] text-[#0a4738]">
+                    {emp.employmentType || 'Permanent'}
+                  </span>
+                  <small className="block text-[9.5px] text-[#628097] mt-0.5 font-medium">
+                    {emp.portalRole ||
+                      (emp.role === 'HEAD_DEPARTMENT'
+                        ? 'Head Department'
+                        : emp.role === 'DEPARTMENT_HEAD'
+                          ? 'Team Leader'
+                          : 'Employee')}
                   </small>
                 </td>
 

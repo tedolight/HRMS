@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { useState, useRef, useEffect } from 'react';
 import { User, LogOut, ChevronDown } from 'lucide-react';
 import useAdminStore from '../../store';
@@ -9,7 +10,7 @@ export const AdminProfileDropdown = ({ onNavigate }) => {
   const adminUser = useAdminStore((state) => state.adminUser) || {};
   const name = adminUser.name || 'Besufekad Ermias';
   const email = adminUser.email || 'admin@hadiya.gov.et';
-  const role = adminUser.role === 'Super Admin' ? 'HR Admin' : (adminUser.role || 'HR Admin');
+  const role = adminUser.role || 'HR Admin';
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -25,8 +26,9 @@ export const AdminProfileDropdown = ({ onNavigate }) => {
     setIsOpen(false);
     try {
       await authService.logout();
-    } catch {
-      // ignore
+    } catch (error) {
+      toast.error(error.message);
+      return;
     }
     onNavigate?.('/login');
   };

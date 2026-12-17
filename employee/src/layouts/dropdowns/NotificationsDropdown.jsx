@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Bell } from 'lucide-react';
-import ROUTES from '../../routes/config/routes';
+import ROUTES, { getEnquiryPath } from '../../routes/config/routes';
 import useEmployeeStore from '../../store';
 
 export const NotificationsDropdown = ({ onNavigate }) => {
@@ -53,9 +53,10 @@ export const NotificationsDropdown = ({ onNavigate }) => {
               </div>
             ) : (
               list.map((n) => {
-                const isVacancy = n.type === 'vacancy' || /vacanc/i.test(n.title || '');
-                const isDiscipline = n.type === 'discipline' || /disciplin|punish|sanction/i.test(n.title || '');
-                const targetRoute = isVacancy
+                const enquiryPath = getEnquiryPath(n);
+                const isVacancy = !enquiryPath && (n.type === 'vacancy' || /vacanc/i.test(n.title || ''));
+                const isDiscipline = !enquiryPath && (n.type === 'discipline' || /disciplin|punish|sanction/i.test(n.title || ''));
+                const targetRoute = enquiryPath || (isVacancy
                   ? ROUTES.VACANCIES
                   : n.type === 'leave'
                     ? ROUTES.LEAVE
@@ -67,24 +68,25 @@ export const NotificationsDropdown = ({ onNavigate }) => {
                           ? ROUTES.REWARDS
                           : n.type === 'career'
                             ? ROUTES.CAREER
-                            : ROUTES.NOTIFICATIONS;
+                            : ROUTES.NOTIFICATIONS);
                 return (
-                  <div
+                  <button
                     key={n.id}
+                    type="button"
                     onClick={() => {
                       setOpen(false);
                       onNavigate?.(targetRoute);
                     }}
-                    className={`p-3.5 transition-colors cursor-pointer ${
+                    className={`block w-full p-3.5 text-left transition-colors cursor-pointer ${
                       isDiscipline ? 'bg-[#fff5f7] hover:bg-[#ffe9ee]' : 'hover:bg-[#f0f8f5]'
                     }`}
                   >
-                    <p className={`text-xs font-bold ${isDiscipline ? 'text-[#b42344]' : 'text-[#0a4738]'}`}>
+                    <span className={`block text-xs font-bold [overflow-wrap:anywhere] ${isDiscipline ? 'text-[#b42344]' : 'text-[#0a4738]'}`}>
                       {n.title}
-                    </p>
-                    <p className="text-xs text-[#516d63] mt-0.5">{n.message}</p>
+                    </span>
+                    <span className="text-xs text-[#516d63] mt-0.5 line-clamp-2 [overflow-wrap:anywhere]">{n.message}</span>
                     <span className="text-[10px] text-[#7c988e] mt-1 block font-medium">{n.time}</span>
-                  </div>
+                  </button>
                 );
               })
             )}

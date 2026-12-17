@@ -88,7 +88,7 @@ export default function DepartmentAccordion({ department, isOpenDefault = false 
                   {t('deptNeedAssistance')}
                 </span>
                 <Link
-                  to="/contact"
+                  to={`/contact?department=${encodeURIComponent(department.id)}`}
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d6b52] hover:text-[#00b887]"
                 >
                   <span>{t('deptContactBtn')}</span>

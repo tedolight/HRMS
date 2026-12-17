@@ -15,7 +15,7 @@ export default function DepartmentTable({
             <th className="py-3 px-3 rounded-l-md">ID</th>
             <th className="py-3 px-3">Department</th>
             <th className="py-3 px-3">Code</th>
-            <th className="py-3 px-3">Department Head</th>
+            <th className="py-3 px-3">Team Leader</th>
             <th className="py-3 px-3">Employees</th>
             <th className="py-3 px-3">Status</th>
             <th className="py-3 px-3 rounded-r-md text-right sm:text-left">Actions</th>
@@ -61,7 +61,7 @@ export default function DepartmentTable({
                   </span>
                 </td>
 
-                {/* Department Head */}
+                {/* Team Leader */}
                 <td className="py-3 px-3 min-w-[140px]">
                   {dept.head ? (
                     <div className="flex items-center gap-2">

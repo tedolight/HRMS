@@ -11,10 +11,11 @@ export default function GradeModal({
   const [name, setName] = useState(grade?.name || '');
   const [salary, setSalary] = useState(grade?.salary || '');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim()) {
       setError('Grade title is required.');
@@ -25,18 +26,20 @@ export default function GradeModal({
       setError('Please enter a valid base salary.');
       return;
     }
-    onSave({
-      ...(grade || {}),
-      name: name.trim(),
-      salary: numSalary,
-    });
-    onClose();
+    setSaving(true);
+    try {
+      await onSave({ name: name.trim(), salary: numSalary });
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => { if (!saving) onClose(); }}
       title={grade ? 'Edit Job Grade' : 'Add New Job Grade'}
       subtitle="Set the grade title and its base salary in Ethiopian Birr"
       maxWidth="max-w-md"
@@ -71,8 +74,8 @@ export default function GradeModal({
           </label>
           <input
             type="number"
-            min="1000"
-            step="100"
+            min="0.01"
+            step="0.01"
             required
             value={salary}
             onChange={(e) => {
@@ -90,10 +93,10 @@ export default function GradeModal({
         {error && <p className="text-xs text-[#b4213e] font-medium">{error}</p>}
 
         <ModalActions>
-          <Button variant="secondary" size="sm" type="button" onClick={onClose}>
+          <Button variant="secondary" size="sm" type="button" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" type="submit">
+          <Button variant="primary" size="sm" type="submit" disabled={saving}>
             Save Grade
           </Button>
         </ModalActions>

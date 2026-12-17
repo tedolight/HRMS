@@ -17,18 +17,21 @@ import DailyAttendanceTable from '../../components/attendance/DailyAttendanceTab
 import useAdminStore from '../../store';
 import { PageContainer, PageItem } from '../../components/common/PageTransition';
 
-const RECENT_DATES = [
-  '2026-11-23',
-  '2026-11-20',
-  '2026-11-19',
-  '2026-11-18',
-  '2026-11-17',
-];
-
 export const AttendanceOverview = () => {
   const employees = useAdminStore((state) => state.employees) || [];
   const departments = useAdminStore((state) => state.departments) || [];
-  const [selectedDate, setSelectedDate] = useState('2026-11-23');
+  const attendanceRecords = useAdminStore((state) => state.attendanceRecords) || [];
+
+  const recentDates = useMemo(() => {
+    const dates = [...new Set(
+      attendanceRecords
+        .map((r) => String(r.date || '').slice(0, 10))
+        .filter(Boolean)
+    )].sort((a, b) => b.localeCompare(a)).slice(0, 5);
+    return dates.length ? dates : [new Date().toISOString().slice(0, 10)];
+  }, [attendanceRecords]);
+
+  const [selectedDate, setSelectedDate] = useState(() => recentDates[0]);
 
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
@@ -37,65 +40,49 @@ export const AttendanceOverview = () => {
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Synthesize attendance rows based on employees
+  // Build daily rows from real attendance records for selectedDate
   const dailyRows = useMemo(() => {
-    return employees.map((emp, index) => {
-      const isHead =
-        emp.portalRole === 'Head of Department' ||
-        emp.id === 'HD-IT-001' ||
-        emp.id === '2121';
-
-      let attendanceStatus = 'Present';
-      let checkIn = '08:14 AM';
-      let checkOut = '05:05 PM';
-      let lateMinutes = 0;
-      let checkInIp = '196.188.12.4';
-      let checkOutIp = '196.188.12.4';
-      let checkInVerification = 'Verified';
-      let checkOutVerification = 'Verified';
-
-      if (index === 1) {
-        attendanceStatus = 'Late';
-        checkIn = '08:42 AM';
-        checkOut = '05:15 PM';
-        lateMinutes = 27;
-        checkInIp = '196.188.12.8';
-        checkOutIp = '196.188.12.8';
-      } else if (index === 2) {
-        attendanceStatus = 'On Leave';
-        checkIn = null;
-        checkOut = null;
-        checkInIp = null;
-        checkOutIp = null;
-        checkInVerification = 'Unavailable';
-        checkOutVerification = 'Unavailable';
-      } else if (index === 4) {
-        attendanceStatus = 'Present';
-        checkIn = '08:00 AM';
-        checkOut = null;
-        checkInIp = '196.188.12.15';
-        checkOutIp = null;
-        checkOutVerification = 'Unavailable';
+    const recordsByEmp = new Map();
+    for (const rec of attendanceRecords) {
+      if (String(rec.date || '').slice(0, 10) === selectedDate) {
+        recordsByEmp.set(String(rec.employeeId ?? ''), rec);
       }
+    }
 
-      const displayName = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`;
+    return employees.map((emp) => {
+      const isHead =
+        emp.role === 'DEPARTMENT_HEAD' ||
+        emp.portalRole === 'Team Leader' ||
+        emp.portalRole === 'Head of Department';
+
+      const rec = recordsByEmp.get(String(emp.id));
+      const rawStatus = String(rec?.status || '').toLowerCase();
+      const attendanceStatus = !rec
+        ? 'No data'
+        : rawStatus === 'on leave'
+          ? 'On Leave'
+          : rawStatus
+            ? rawStatus[0].toUpperCase() + rawStatus.slice(1)
+            : 'No data';
+
+      const displayName = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`.trim();
 
       return {
         id: emp.id,
         name: displayName,
-        department: emp.department || 'Software Engineering',
+        department: emp.department || 'Unassigned',
         isHead,
-        checkIn,
-        checkOut,
+        checkIn: rec?.checkIn || null,
+        checkOut: rec?.checkOut || null,
         attendanceStatus,
-        lateMinutes,
-        checkInIp,
-        checkOutIp,
-        checkInVerification,
-        checkOutVerification,
+        lateMinutes: Number(rec?.lateMinutes) || 0,
+        checkInIp: rec?.checkInIp || null,
+        checkOutIp: rec?.checkOutIp || null,
+        checkInVerification: rec?.checkInVerification || (rec?.checkIn ? 'Verified' : 'Unavailable'),
+        checkOutVerification: rec?.checkOutVerification || (rec?.checkOut ? 'Verified' : 'Unavailable'),
       };
     });
-  }, [employees]);
+  }, [employees, attendanceRecords, selectedDate]);
 
   // Overall summary for stat cards
   const summary = useMemo(() => {
@@ -219,7 +206,7 @@ export const AttendanceOverview = () => {
               Attendance Overview
             </h1>
             <p className="text-xs text-[#628097] mt-0.5">
-              Monitor employees and Heads of Departments across Hadiya Science.
+              Monitor employees and Team Leaders across Hadiya Science.
             </p>
           </div>
         </div>
@@ -252,7 +239,7 @@ export const AttendanceOverview = () => {
 
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[#628097] text-[11px] font-medium">Recent dates:</span>
-          {RECENT_DATES.map((dateStr) => {
+          {recentDates.map((dateStr) => {
             const isSelected = selectedDate === dateStr;
             const label = new Date(dateStr).toLocaleDateString('en-US', {
               month: 'short',
@@ -276,14 +263,11 @@ export const AttendanceOverview = () => {
         </div>
       </Card>
 
-      {/* Organization Summary Heading */}
+      {/* Summary header */}
       <div>
-        <h2 className="text-base font-bold text-[#092a32] flex items-center gap-2">
-          <span>Organization Summary</span>
-        </h2>
-        <p className="text-xs text-[#628097] mt-0.5">
+        <p className="text-xs font-medium text-[#547082]">
           {new Date(selectedDate).toLocaleDateString('en-US', {
-            month: 'long',
+            month: 'short',
             day: 'numeric',
             year: 'numeric',
           })}{' '}
@@ -294,12 +278,12 @@ export const AttendanceOverview = () => {
       {/* 6 Stat Cards */}
       <AttendanceStats summary={summary} />
 
-      {/* Department Heads summary bar */}
+      {/* Team Leaders summary bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-[#edf7f4] border border-[#d8eae7] rounded-lg text-xs text-[#315d55]">
         <div className="flex items-center gap-4 flex-wrap">
           <span className="flex items-center gap-2 font-bold">
             <Building className="w-4 h-4 text-[#087f6d]" />
-            <span>Department Heads</span>
+            <span>Team Leaders</span>
           </span>
           <span>
             <b>{summary.heads}</b> total
@@ -403,7 +387,7 @@ export const AttendanceOverview = () => {
           >
             <option value="">All Staff Roles</option>
             <option value="employee">Employees only</option>
-            <option value="hod">Department Heads only</option>
+            <option value="hod">Team Leaders only</option>
           </select>
 
           {hasActiveFilters && (

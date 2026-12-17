@@ -10,23 +10,9 @@ export const departmentService = {
     }
   },
 
-  create: async (deptData) => {
-    try {
-      return await api.post('/admin/departments', deptData);
-    } catch {
-      useAdminStore.getState().addDepartment(deptData);
-      return deptData;
-    }
-  },
+  create: (deptData) => api.post('/admin/departments', deptData),
 
-  update: async (id, updatedData) => {
-    try {
-      return await api.put(`/admin/departments/${id}`, updatedData);
-    } catch {
-      useAdminStore.getState().updateDepartment(id, updatedData);
-      return { id, ...updatedData };
-    }
-  },
+  update: (id, updatedData) => api.put(`/admin/departments/${encodeURIComponent(id)}`, updatedData),
 
   delete: async (id) => {
     try {

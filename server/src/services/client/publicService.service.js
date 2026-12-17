@@ -1,4 +1,4 @@
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from "../../models/dataStore.js";
 
 export class PublicServiceService {
   static getServices(filters = {}) {
@@ -14,7 +14,13 @@ export class PublicServiceService {
   }
 
   static getCategories() {
-    return ['All', 'Research', 'Training', 'Public Service', 'Innovation', 'Infrastructure'];
+    return [
+      "All",
+      "Research",
+      "Training",
+      "Public Service",
+      "Innovation",
+      "Infrastructure",
+    ];
   }
 }
-

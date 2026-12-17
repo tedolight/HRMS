@@ -4,6 +4,8 @@ import { User, Key, ArrowLeft, Check, LogOut } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import useAdminStore from '../../store';
+import api from '../../services/api/api';
+import authService from '../../services/auth/authService';
 import { toast } from 'sonner';
 
 export const AdminAccount = ({ onNavigate }) => {
@@ -40,16 +42,16 @@ export const AdminAccount = ({ onNavigate }) => {
 
   // Profile Form state
   const initialProfile = {
-    fullName: adminUser.name || 'Besufekad Ermias',
-    contactEmail: adminUser.email || 'admin@hadiya.gov.et',
-    phoneNumber: adminUser.phone || '+251 911 123 456',
+    fullName: adminUser.name || '',
+    contactEmail: adminUser.contactEmail || adminUser.email || '',
+    phoneNumber: adminUser.phone || '',
   };
   const [profileForm, setProfileForm] = useState(initialProfile);
   const [savedProfile, setSavedProfile] = useState(initialProfile);
 
   // Security Form state
   const initialSecurity = {
-    email: adminUser.email || 'admin@hadiya.gov.et',
+    email: adminUser.email || '',
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
@@ -61,18 +63,18 @@ export const AdminAccount = ({ onNavigate }) => {
   const isProfileDirty = JSON.stringify(profileForm) !== JSON.stringify(savedProfile);
   const isSecurityDirty = JSON.stringify(securityForm) !== JSON.stringify(savedSecurity);
 
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    setSavedProfile(profileForm);
-    if (setAdminUser) {
-      setAdminUser({
-        ...adminUser,
-        name: profileForm.fullName,
-        email: profileForm.contactEmail,
-        phone: profileForm.phoneNumber,
+    try {
+      const { data } = await api.put('/admin/auth/me', {
+        name: profileForm.fullName, contactEmail: profileForm.contactEmail, phone: profileForm.phoneNumber,
       });
+      setAdminUser(data);
+      setSavedProfile(profileForm);
+      toast.success('Profile details saved successfully.');
+    } catch (error) {
+      toast.error(error.message);
     }
-    toast.success('Profile details saved successfully.');
   };
 
   const handleResetProfile = () => {
@@ -80,7 +82,7 @@ export const AdminAccount = ({ onNavigate }) => {
     toast.info('Changes reset.');
   };
 
-  const handleSaveSecurity = (e) => {
+  const handleSaveSecurity = async (e) => {
     e.preventDefault();
     if (!securityForm.currentPassword) {
       toast.error('Current password is required to confirm changes.');
@@ -96,14 +98,19 @@ export const AdminAccount = ({ onNavigate }) => {
         return;
       }
     }
-    setSavedSecurity(securityForm);
-    if (setAdminUser) {
-      setAdminUser({
-        ...adminUser,
-        email: securityForm.email,
+    try {
+      const { data } = await api.put('/admin/auth/credentials', {
+        email: securityForm.email, currentPassword: securityForm.currentPassword, newPassword: securityForm.newPassword,
       });
+      setAdminUser(data.user);
+      const clean = { email: data.user.email, currentPassword: '', newPassword: '', confirmPassword: '' };
+      setSavedSecurity(clean);
+      setSecurityForm(clean);
+      setShowPasswords(false);
+      toast.success('Login credentials updated successfully.');
+    } catch (error) {
+      toast.error(error.message);
     }
-    toast.success('Login credentials updated successfully.');
   };
 
   const handleResetSecurity = () => {
@@ -112,7 +119,7 @@ export const AdminAccount = ({ onNavigate }) => {
     toast.info('Changes reset.');
   };
 
-  const fullName = profileForm.fullName || 'Besufekad Ermias';
+  const fullName = profileForm.fullName || adminUser.name;
   const role = adminUser.role || 'HR Manager';
   const department = adminUser.department || 'IT Department';
   const companyName = 'Hadiya Science';
@@ -162,14 +169,9 @@ export const AdminAccount = ({ onNavigate }) => {
           <p className="mt-0.5 text-xs text-[#74909b]">{companyName}</p>
         </div>
         <span className="rounded-full bg-[#def8ef] px-3.5 py-1.5 text-xs font-semibold text-[#05695c]">
-          Demo account · Active
+          Active
         </span>
       </Card>
-
-      {/* Informational Box */}
-      <p className="mb-5 rounded-lg border border-[#d6e4e8] bg-white p-4 text-xs leading-[1.8] text-[#628097]">
-        Profile and login changes are saved for this browser tab, including after signing out. Reloading restores the original demo account. Live account storage and recovery require backend integration.
-      </p>
 
       {/* Tabs */}
       <div
@@ -307,7 +309,7 @@ export const AdminAccount = ({ onNavigate }) => {
             <dl className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
               <div>
                 <dt className="text-[#628097]">Account ID</dt>
-                <dd className="m-0 mt-1.5 font-bold text-[#092a32]">ADM-001</dd>
+                <dd className="m-0 mt-1.5 font-bold text-[#092a32]">{adminUser.id}</dd>
               </div>
               <div>
                 <dt className="text-[#628097]">Role</dt>
@@ -458,7 +460,7 @@ export const AdminAccount = ({ onNavigate }) => {
               <div>
                 <dt className="text-[#628097]">Sign-in email</dt>
                 <dd className="m-0 mt-1.5 font-bold text-[#092a32]">
-                  {securityForm.email}
+                  {adminUser.email}
                 </dd>
               </div>
               <div>
@@ -472,7 +474,7 @@ export const AdminAccount = ({ onNavigate }) => {
               <div>
                 <dt className="text-[#628097]">Password updated</dt>
                 <dd className="m-0 mt-1.5 font-bold text-[#092a32]">
-                  Original demo password
+                  {adminUser.passwordChangedAt ? new Date(adminUser.passwordChangedAt).toLocaleDateString() : 'No recorded change'}
                 </dd>
               </div>
             </dl>
@@ -484,7 +486,14 @@ export const AdminAccount = ({ onNavigate }) => {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => onNavigate?.('/login')}
+                onClick={async () => {
+                  try {
+                    await authService.logout();
+                    onNavigate?.('/login');
+                  } catch (error) {
+                    toast.error(error.message);
+                  }
+                }}
                 className="flex items-center gap-1.5 text-xs"
               >
                 <LogOut size={16} />

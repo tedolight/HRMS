@@ -51,7 +51,7 @@ export default function MyTeam() {
           </div>
 
           <Link
-            to="/head/team/add"
+            to="/team-leader/team/add"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0d6b52] px-4 text-[12px] font-semibold text-white hover:bg-[#0a5742] self-start sm:self-auto"
           >
             <UserPlus size={16} />

@@ -28,8 +28,7 @@ export const CAREER_STATUS_LABELS = {
 export const CAREER_STATUS_DESCRIPTIONS = {
   APPLIED: 'This grade or salary change was applied to your employee record.',
   RECORDED: 'Recorded as an achievement without a grade or salary change.',
-  SCHEDULED:
-    'Planned for the effective date. Admin automatically checks due plans before applying any grade or salary change.',
+  SCHEDULED: 'Planned for the effective date.',
   HISTORICAL: 'A historical entry that does not replace your current grade or salary.',
   NEEDS_REVIEW:
     'This plan has not been applied. HR must review a changed or unavailable employee, grade, or salary record.',
@@ -79,7 +78,7 @@ export const careerRecordSchema = z
     newGradeName: grade,
     previousSalary: money.nullable().default(null),
     newSalary: money.positive().nullable().default(null),
-    description: z.string().trim().min(1).max(5000),
+    description: z.string().trim().max(5000),
     reviewReason: z
       .string()
       .trim()
@@ -91,14 +90,15 @@ export const careerRecordSchema = z
   .superRefine((record, context) => {
     const hasGrade = Boolean(record.newGradeName)
     if (
-      hasGrade !== (record.newSalary != null) ||
+      (record.newSalary != null && !hasGrade) ||
+      (record.status === 'APPLIED' && record.newSalary == null) ||
       (!hasGrade &&
         (record.milestoneType !== 'AWARD_MILESTONE' ||
           ['APPLIED', 'HISTORICAL'].includes(record.status)))
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Return the saved target grade and salary for this change.',
+        message: 'Return a target grade and the saved salary when the change was applied.',
       })
     }
     if (record.status === 'RECORDED' && hasGrade) {

@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+import authService from '../../services/auth/authService';
 import React, { useState, useEffect } from 'react';
 import BrandLogo from '../../components/common/BrandLogo';
 import {
@@ -126,7 +128,7 @@ export const Sidebar = ({
             }}
             className="flex items-center gap-[13px] px-[25px] pt-[25px] pb-[28px] shrink-0 cursor-pointer"
           >
-            <BrandLogo className="w-8 h-9 shrink-0 drop-shadow" />
+            <BrandLogo className="w-20 h-21 shrink-0 drop-shadow" />
             <div>
               <strong className="block text-[24px] font-[650] tracking-[0.4px] text-[#f4ffff] leading-[1.2]">
                 HRMS
@@ -305,7 +307,7 @@ export const Sidebar = ({
                   <button
                     type="button"
                     className={subItemClass(cleanPath === '/leave' || cleanPath === '/leave/requests')}
-                    onClick={() => handleNav('/leave')}
+                    onClick={() => handleNav('/leave/requests')}
                   >
                     <FileText className="w-3.5 h-3.5 shrink-0 opacity-80" />
                     <span>Requests</span>
@@ -558,7 +560,7 @@ export const Sidebar = ({
             </button>
             <button
               type="button"
-              onClick={() => handleNav('/login')}
+              onClick={() => authService.logout().catch(error => toast.error(error.message))}
               className="p-1.5 text-[#86b9a7] hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer border-0 bg-transparent"
               title="Log out"
             >

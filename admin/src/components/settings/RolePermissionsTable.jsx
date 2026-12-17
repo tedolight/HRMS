@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Table, TableRow, TableCell } from '../common/Table';
 import { ShieldCheck } from 'lucide-react';
 
@@ -7,7 +7,8 @@ export const RolePermissionsTable = () => {
     { role: 'Super Admin', employees: 'Full Control', payroll: 'Full Control', recruitment: 'Full Control', settings: 'Full Control' },
     { role: 'HR Admin', employees: 'Full Control', payroll: 'View Only', recruitment: 'Full Control', settings: 'View Only' },
     { role: 'Payroll Officer', employees: 'View Only', payroll: 'Full Control', recruitment: 'No Access', settings: 'No Access' },
-    { role: 'Department Head', employees: 'Dept Only', payroll: 'No Access', recruitment: 'Interview Only', settings: 'No Access' },
+    { role: 'Team Leader', employees: 'Dept Only', payroll: 'No Access', recruitment: 'Interview Only', settings: 'No Access' },
+    { role: 'Head Department', employees: 'Team Leader Leave', payroll: 'No Access', recruitment: 'No Access', settings: 'No Access' },
     { role: 'Auditor', employees: 'Audit View', payroll: 'Audit View', recruitment: 'Audit View', settings: 'Audit View' },
   ];
 

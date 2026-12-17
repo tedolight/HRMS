@@ -30,52 +30,9 @@ export const Reports = () => {
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Default reports if empty
-  const defaultReports = useMemo(() => {
-    if (storeReports.length > 0) return storeReports;
-    return [
-      {
-        id: 'REP-2026-11',
-        title: 'Monthly Payroll & ERCA Tax Withholding Audit',
-        category: 'Payroll',
-        submittedBy: 'HR Finance Desk',
-        date: '2026-11-20',
-        fileSize: '450 KB',
-        status: 'Generated',
-      },
-      {
-        id: 'REP-2026-10',
-        title: 'Departmental Attendance Compliance & Delay Summary',
-        category: 'Attendance',
-        submittedBy: 'System Automation',
-        date: '2026-11-15',
-        fileSize: '320 KB',
-        status: 'Generated',
-      },
-      {
-        id: 'REP-2026-09',
-        title: 'Fiscal Year 2019 E.C. Leave Liability Analysis',
-        category: 'Leave',
-        submittedBy: 'HR Operations',
-        date: '2026-11-01',
-        fileSize: '580 KB',
-        status: 'Generated',
-      },
-      {
-        id: 'REP-2026-08',
-        title: 'Civil Service Headcount & Grade Allocation Breakdown',
-        category: 'Workforce',
-        submittedBy: 'Directorate Office',
-        date: '2026-10-25',
-        fileSize: '720 KB',
-        status: 'Generated',
-      },
-    ];
-  }, [storeReports]);
-
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return defaultReports.filter((r) => {
+    return storeReports.filter((r) => {
       const matchesSearch =
         !q ||
         r.title?.toLowerCase().includes(q) ||
@@ -84,7 +41,7 @@ export const Reports = () => {
       const matchesCat = !category || r.category === category;
       return matchesSearch && matchesCat;
     });
-  }, [defaultReports, search, category]);
+  }, [storeReports, search, category]);
 
   // Pagination
   const totalItems = filtered.length;
@@ -138,7 +95,7 @@ export const Reports = () => {
             </p>
           </div>
           <span className="text-xs text-[#628097] font-medium">
-            {filtered.length} of {defaultReports.length} reports
+            {filtered.length} of {storeReports.length} reports
           </span>
         </div>
 

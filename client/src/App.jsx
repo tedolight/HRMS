@@ -1,5 +1,6 @@
 import MainLayout from '@/layouts/main/MainLayout';
 import AppRoutes from '@/routes/config/AppRoutes';
+import { PublicNotificationsProvider } from '@/context/app/PublicNotificationsContext';
 
 /**
  * Root App component.
@@ -7,8 +8,10 @@ import AppRoutes from '@/routes/config/AppRoutes';
  */
 export default function App() {
   return (
-    <MainLayout>
-      <AppRoutes />
-    </MainLayout>
+    <PublicNotificationsProvider>
+      <MainLayout>
+        <AppRoutes />
+      </MainLayout>
+    </PublicNotificationsProvider>
   );
 }

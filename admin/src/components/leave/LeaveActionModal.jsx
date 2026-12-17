@@ -9,21 +9,26 @@ export default function LeaveActionModal({
   status = 'APPROVED',
   onConfirm,
 }) {
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(request?.decisionReason || '');
+  const [saving, setSaving] = useState(false);
   if (!request) return null;
 
   const isReject = status === 'REJECTED';
   const isPending = status === 'PENDING';
 
-  const handleDecision = (nextStatus) => {
-    onConfirm(request.id, nextStatus, reason);
-    onClose();
+  const handleDecision = async (nextStatus) => {
+    setSaving(true);
+    try {
+      await onConfirm(request.id, nextStatus, reason);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={saving ? undefined : onClose}
       title={
         isPending
           ? 'Manage Leave Application'
@@ -78,7 +83,7 @@ export default function LeaveActionModal({
         </div>
 
         <ModalActions>
-          <Button variant="secondary" size="sm" type="button" onClick={onClose}>
+          <Button variant="secondary" size="sm" type="button" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
 
@@ -88,6 +93,7 @@ export default function LeaveActionModal({
                 variant="danger-outline"
                 size="sm"
                 type="button"
+                disabled={saving}
                 onClick={() => handleDecision('REJECTED')}
               >
                 Reject
@@ -96,6 +102,7 @@ export default function LeaveActionModal({
                 variant="primary"
                 size="sm"
                 type="button"
+                disabled={saving}
                 onClick={() => handleDecision('APPROVED')}
               >
                 Approve
@@ -106,6 +113,7 @@ export default function LeaveActionModal({
               variant={isReject ? 'danger' : 'primary'}
               size="sm"
               type="button"
+              disabled={saving}
               onClick={() => handleDecision(status)}
             >
               Confirm {status}

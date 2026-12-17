@@ -18,7 +18,8 @@ export function formatEmploymentLabel(value) {
     CONTRACT: 'Contract',
     TEMPORARY: 'Temporary',
     EMPLOYEE: 'Employee',
-    DEPARTMENT_HEAD: 'Head of Department',
+    DEPARTMENT_HEAD: 'Team Leader',
+    HEAD_DEPARTMENT: 'Head Department',
   }
   return labels[value] || value || 'Not assigned'
 }

@@ -20,30 +20,15 @@ export const employeeService = {
   },
 
   create: async (employeeData) => {
-    try {
-      return await api.post('/admin/employees', employeeData);
-    } catch {
-      useAdminStore.getState().addEmployee(employeeData);
-      return employeeData;
-    }
+    return api.post('/admin/employees', employeeData);
   },
 
   update: async (id, updatedData) => {
-    try {
-      return await api.put(`/admin/employees/${id}`, updatedData);
-    } catch {
-      useAdminStore.getState().updateEmployee(id, updatedData);
-      return { id, ...updatedData };
-    }
+    return api.put(`/admin/employees/${encodeURIComponent(id)}`, updatedData);
   },
 
   delete: async (id) => {
-    try {
-      return await api.delete(`/admin/employees/${id}`);
-    } catch {
-      useAdminStore.getState().deleteEmployee(id);
-      return { success: true, id };
-    }
+    return api.delete(`/admin/employees/${encodeURIComponent(id)}`);
   },
 };
 

@@ -1,29 +1,29 @@
 import React, { useState } from 'react';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
 import { FileText, Briefcase, Search, Users } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import ApplicantsTable from '../../components/recruitment/ApplicantsTable';
 import ApplicantProfileModal from '../../components/recruitment/ApplicantProfileModal';
-import ConfirmationModal from '../../components/common/ConfirmationModal';
 import useAdminStore from '../../store';
 
-export const ViewApplicants = ({ onNavigate }) => {
+export const ViewApplicants = ({ onNavigate, initialJobId = '' }) => {
   const [search, setSearch] = useState('');
-  const [jobId, setJobId] = useState('');
+  const [jobId, setJobId] = useState(initialJobId);
   const [status, setStatus] = useState('');
-  const [viewingApplicant, setViewingApplicant] = useState(null);
-  const [decision, setDecision] = useState(null);
+  const [viewingId, setViewingId] = useState(null);
 
   const applications = useAdminStore((state) => state.applicants) || [];
   const jobs = useAdminStore((state) => state.jobs) || [];
+  const stages = useAdminStore((state) => state.applicantStages);
   const updateApplicantStage = useAdminStore((state) => state.updateApplicantStage);
+  const viewingApplicant = applications.find((app) => String(app.id) === viewingId);
 
   const filtered = Boolean(search.trim() || jobId || status);
 
   const filteredApplications = applications.filter((app) => {
     const candidateName = app.fullName || app.name || '';
-    const nationalId = app.nationalId || '';
+    const nationalId = String(app.nationalId ?? '');
     const position = app.jobTitle || '';
 
     const matchesSearch =
@@ -32,18 +32,11 @@ export const ViewApplicants = ({ onNavigate }) => {
       nationalId.toLowerCase().includes(search.toLowerCase()) ||
       position.toLowerCase().includes(search.toLowerCase());
 
-    const matchesJob = !jobId || app.jobId === jobId;
-    const matchesStatus = !status || app.status === status;
+    const matchesJob = !jobId || String(app.jobId) === jobId;
+    const matchesStatus = !status || app.progress?.key === status;
 
     return matchesSearch && matchesJob && matchesStatus;
   });
-
-  const handleConfirmDecision = () => {
-    if (decision) {
-      updateApplicantStage(decision.applicant.id, decision.status.toLowerCase(), decision.status);
-      setDecision(null);
-    }
-  };
 
   return (
     <PageContainer className="space-y-6">
@@ -57,7 +50,7 @@ export const ViewApplicants = ({ onNavigate }) => {
             Candidate Applications
           </h1>
           <p className="text-[#628097] text-[12px] leading-[1.7] mt-1">
-            Review candidate details and credentials, then shortlist suitable applicants for interview.
+            Review candidate credentials and update hiring progress.
           </p>
         </div>
         <Button
@@ -109,10 +102,8 @@ export const ViewApplicants = ({ onNavigate }) => {
             className="min-h-[42px] max-w-[235px] px-3 py-2 border border-[#e3eef2] rounded-[8px] bg-white text-[#092a32] text-[12px] outline-none focus:border-[#087f6d]"
           >
             <option value="">All Application Statuses</option>
-            <option value="PENDING">PENDING</option>
-            <option value="SHORTLISTED">SHORTLISTED</option>
-            <option value="HIRED">HIRED</option>
-            <option value="REJECTED">REJECTED</option>
+            {stages.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+            <option value="rejected">Rejected</option>
           </select>
         </label>
 
@@ -135,8 +126,7 @@ export const ViewApplicants = ({ onNavigate }) => {
       <Card className="p-0 overflow-hidden" aria-label="Candidate applications">
         <ApplicantsTable
           applications={filteredApplications}
-          onView={(app) => setViewingApplicant(app)}
-          onDecide={(app, nextStatus) => setDecision({ applicant: app, status: nextStatus })}
+          onView={(app) => setViewingId(String(app.id))}
         />
 
         {!filteredApplications.length && (
@@ -161,45 +151,13 @@ export const ViewApplicants = ({ onNavigate }) => {
       {/* Applicant Dossier / CV Modal */}
       {viewingApplicant && (
         <ApplicantProfileModal
-          isOpen={Boolean(viewingApplicant)}
-          onClose={() => setViewingApplicant(null)}
+          key={viewingId}
+          isOpen
+          onClose={() => setViewingId(null)}
           applicant={viewingApplicant}
-          onUpdateStage={(id, stage, nextStatus) => {
-            updateApplicantStage(id, stage, nextStatus);
-            setViewingApplicant(null);
-          }}
+          stages={stages}
+          onUpdateStage={updateApplicantStage}
         />
-      )}
-
-      {/* Decision confirmation modal */}
-      {decision && (
-        <ConfirmationModal
-          isOpen={Boolean(decision)}
-          title={
-            decision.status === 'SHORTLISTED'
-              ? 'Shortlist Candidate for Interview?'
-              : 'Reject Application?'
-          }
-          confirmLabel={
-            decision.status === 'SHORTLISTED' ? 'Shortlist for Interview' : 'Reject Application'
-          }
-          variant={decision.status === 'SHORTLISTED' ? 'primary' : 'danger'}
-          onCancel={() => setDecision(null)}
-          onConfirm={handleConfirmDecision}
-        >
-          <p>
-            {decision.status === 'SHORTLISTED' ? 'Shortlist' : 'Reject'}{' '}
-            <strong>{decision.applicant.fullName || decision.applicant.name}</strong> for{' '}
-            <strong>{decision.applicant.jobTitle}</strong>
-            {decision.status === 'SHORTLISTED' ? ' for an interview' : ''}?
-          </p>
-          {decision.status === 'SHORTLISTED' && (
-            <p className="mt-2 text-xs text-[#628097]">
-              Arrange the interview separately. Shortlisting does not confirm employment or send an
-              invitation.
-            </p>
-          )}
-        </ConfirmationModal>
       )}
     </PageContainer>
   );

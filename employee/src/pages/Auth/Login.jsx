@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BrandMark from '../../components/common/BrandMark.jsx'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Navigate } from 'react-router-dom'
@@ -26,12 +27,20 @@ export default function Login() {
       <Navigate
         to={
           user.mustChangePassword
-            ? user.role === 'DEPARTMENT_HEAD' || user.portalRole === 'Head of Department'
-              ? '/head/change-password'
-              : '/employee/change-password'
-            : user.role === 'DEPARTMENT_HEAD' || user.portalRole === 'Head of Department'
-              ? '/head/dashboard'
-              : '/employee/dashboard'
+            ? user.role === 'HEAD_DEPARTMENT' || user.portalRole === 'Head Department'
+              ? '/head-department/change-password'
+              : user.role === 'DEPARTMENT_HEAD' ||
+                user.portalRole === 'Team Leader' ||
+                user.portalRole === 'Head of Department'
+                ? '/team-leader/change-password'
+                : '/employee/change-password'
+            : user.role === 'HEAD_DEPARTMENT' || user.portalRole === 'Head Department'
+              ? '/head-department/dashboard'
+              : user.role === 'DEPARTMENT_HEAD' ||
+                user.portalRole === 'Team Leader' ||
+                user.portalRole === 'Head of Department'
+                ? '/team-leader/dashboard'
+                : '/employee/dashboard'
         }
         replace
       />
@@ -66,16 +75,12 @@ export default function Login() {
     employee-page:screen-max-480:p-[24px]`}
         aria-labelledby="login-title"
       >
-        <img
-          className="mb-4 block"
-          src="/favicon.svg"
-          alt=""
-          width="42"
-          height="42"
-        />
-        <p className="mb-3 text-[13px] font-semibold text-primary">Hadiya Science HRMS</p>
-        <h1 id="login-title">Employee login</h1>
-        <p className="mt-2.5 text-[13px] leading-[1.6] text-text-secondary">
+        <div className="mb-4 flex justify-center">
+          <BrandMark className="w-20 h-21" />
+        </div>
+        <p className="mb-3 text-center text-[13px] font-semibold text-primary">Hadiya Science HRMS</p>
+        <h1 id="login-title" className="text-center">Employee login</h1>
+        <p className="mt-2.5 text-center text-[13px] leading-[1.6] text-text-secondary">
           Welcome back. Sign in to your employee workspace.
         </p>
         <form

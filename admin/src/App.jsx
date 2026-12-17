@@ -4,6 +4,7 @@ import AdminLayout from './layouts/main/AdminLayout';
 import AppRoutes from './routes/config/AppRoutes';
 import { Toaster } from 'sonner';
 import useAdminStore from './store';
+import authService from './services/auth/authService';
 
 export const App = () => {
   const getInitialPath = () => {
@@ -20,6 +21,34 @@ export const App = () => {
   };
 
   const [currentPath, setCurrentPath] = useState(getInitialPath);
+
+  const user = useAdminStore(state => state.adminUser);
+  const [checking, setChecking] = useState(true);
+  const [sessionError, setSessionError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    localStorage.removeItem('hrms_admin_token');
+    sessionStorage.removeItem('hrms_admin_token');
+    const setUser = useAdminStore.getState().setAdminUser;
+    const endSession = () => setUser(null);
+    window.addEventListener('admin-session-ended', endSession);
+    setChecking(true);
+    setSessionError('');
+    authService.currentUser()
+      .then(profile => { if (active) setUser(profile); })
+      .catch(error => {
+        if (!active) return;
+        setUser(null);
+        if (error.status !== 401) setSessionError(error.message);
+      })
+      .finally(() => { if (active) setChecking(false); });
+    return () => {
+      active = false;
+      window.removeEventListener('admin-session-ended', endSession);
+    };
+  }, [attempt]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -43,6 +72,7 @@ export const App = () => {
   }, []);
 
   useEffect(() => {
+    if (!user || checking) return;
     const hydrate = () => useAdminStore.getState().hydrateFromBackend?.();
     hydrate();
     const timer = window.setInterval(hydrate, 8000);
@@ -56,7 +86,17 @@ export const App = () => {
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
     };
-  }, []);
+  }, [user, checking]);
+
+  useEffect(() => {
+    if (checking || sessionError) return;
+    const loginPage = currentPath.split('?')[0] === '/login';
+    const redirect = !user && !loginPage ? '/login' : user && loginPage ? '/' : null;
+    if (redirect) {
+      window.history.replaceState(null, '', redirect);
+      setCurrentPath(redirect);
+    }
+  }, [user, checking, sessionError, currentPath]);
 
   const navigate = (path) => {
     // Normalize path by stripping '#' if passed
@@ -72,7 +112,9 @@ export const App = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const isLoginPage = currentPath.startsWith('/login');
+  if (checking) return <p role="status">Checking your admin session…</p>;
+  if (sessionError) return <div role="alert">{sessionError} <button onClick={() => setAttempt(n => n + 1)}>Retry</button></div>;
+  const isLoginPage = !user || currentPath.split('?')[0] === '/login';
 
   return (
     <>
@@ -80,13 +122,13 @@ export const App = () => {
       {isLoginPage ? (
         <AnimatePresence mode="wait">
           <motion.div
-            key={currentPath}
+            key="login"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
           >
-            <AppRoutes currentPath={currentPath} onNavigate={navigate} />
+            <AppRoutes currentPath="/login" onNavigate={navigate} />
           </motion.div>
         </AnimatePresence>
       ) : (

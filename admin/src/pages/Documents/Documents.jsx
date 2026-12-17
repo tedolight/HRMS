@@ -19,10 +19,12 @@ import Modal, { ModalActions } from '../../components/common/Modal';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import useAdminStore from '../../store';
 
+const hasAttachment = (doc) => typeof doc.fileDataUrl === 'string' && /^data:[^,]*;base64,.+/s.test(doc.fileDataUrl);
+
 const AUDIENCE_FILTERS = [
   { value: 'Public & Staff', label: 'Public & Staff', badge: 'bg-[#e0f5ed] text-[#076755]' },
   { value: 'Internal Employees', label: 'Internal Employees', badge: 'bg-[#e0ecfc] text-[#245389]' },
-  { value: 'Department Heads', label: 'Department Heads Only', badge: 'bg-[#f0e8fb] text-[#6d45a3]' },
+  { value: 'Department Heads', label: 'Team Leaders Only', badge: 'bg-[#f0e8fb] text-[#6d45a3]' },
 ];
 
 export const Documents = () => {
@@ -33,6 +35,7 @@ export const Documents = () => {
   const [search, setSearch] = useState('');
   const [audienceFilter, setAudienceFilter] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [removing, setRemoving] = useState(null);
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
@@ -53,8 +56,8 @@ export const Documents = () => {
 
   const handleFileSelect = (file) => {
     if (!file) return;
-    if (file.size > 25 * 1024 * 1024) {
-      toast.error('File must be 25 MB or smaller.');
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error('File must be 20 MB or smaller.');
       return;
     }
     const ext = (file.name.split('.').pop() || 'FILE').toUpperCase();
@@ -81,46 +84,9 @@ export const Documents = () => {
     reader.readAsDataURL(file);
   };
 
-  // Default mock documents if store is empty
-  const defaultDocuments = useMemo(() => {
-    if (storeDocuments.length > 0) return storeDocuments;
-    return [
-      {
-        id: 'DOC-01',
-        title: 'Hadiya Regional Civil Service Commission Regulations & Code',
-        category: 'Statutory Directives',
-        audience: 'Public & Staff',
-        fileType: 'PDF',
-        fileSize: '2.4 MB',
-        date: '2026-11-12',
-        description: 'Comprehensive civil personnel governance and regional administrative directives.',
-      },
-      {
-        id: 'DOC-02',
-        title: 'Information Security & Data Protection Policy v3.2',
-        category: 'IT Standards',
-        audience: 'Internal Employees',
-        fileType: 'PDF',
-        fileSize: '1.2 MB',
-        date: '2026-10-25',
-        description: 'Mandatory network access and workstation data security compliance guidelines.',
-      },
-      {
-        id: 'DOC-03',
-        title: 'Departmental Procurement & Budgeting Manual',
-        category: 'Finance Guidelines',
-        audience: 'Department Heads',
-        fileType: 'PDF',
-        fileSize: '3.1 MB',
-        date: '2026-09-18',
-        description: 'Operating framework for hardware procurement, vendor bidding, and asset lifecycle tracking.',
-      },
-    ];
-  }, [storeDocuments]);
-
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return defaultDocuments.filter((d) => {
+    return storeDocuments.filter((d) => {
       const matchesSearch =
         !q ||
         d.title?.toLowerCase().includes(q) ||
@@ -129,7 +95,7 @@ export const Documents = () => {
       const matchesAudience = !audienceFilter || d.audience === audienceFilter;
       return matchesSearch && matchesAudience;
     });
-  }, [defaultDocuments, search, audienceFilter]);
+  }, [storeDocuments, search, audienceFilter]);
 
   // Pagination
   const totalItems = filtered.length;
@@ -139,19 +105,28 @@ export const Documents = () => {
   const startItem = totalItems ? (activePage - 1) * pageSize + 1 : 0;
   const endItem = Math.min(activePage * pageSize, totalItems);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
+    if (!hasAttachment(formData)) {
+      toast.error('Attach the original file before publishing.');
+      return;
+    }
     const newDoc = {
       ...formData,
       name: formData.title,
       type: formData.fileType,
       size: formData.fileSize,
-      id: `DOC-${Date.now().toString().slice(-4)}`,
     };
-    if (addDocument) {
-      addDocument(newDoc);
+    setPublishing(true);
+    try {
+      const saved = await addDocument(newDoc);
+      toast.success(`Document "${saved.title}" published.`);
+    } catch (error) {
+      toast.error(error.message);
+      return;
+    } finally {
+      setPublishing(false);
     }
-    toast.success(`Document "${newDoc.title}" published.`);
     setModalOpen(false);
     setFormData({
       title: '',
@@ -174,15 +149,26 @@ export const Documents = () => {
     setRemoving(null);
   };
 
-  const handleDownload = (doc) => {
-    const data = JSON.stringify(doc, null, 2);
-    const blob = new Blob([data], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${doc.title || 'document'}.pdf`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleDownload = async (doc) => {
+    if (!hasAttachment(doc)) {
+      toast.error('This document has no file attached. Ask the publisher to upload the original file.');
+      return;
+    }
+    try {
+      const response = await fetch(doc.fileDataUrl);
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      const extension = String(doc.fileType || doc.type || '').toLowerCase();
+      const title = doc.title || doc.name || 'document';
+      link.href = url;
+      link.download = doc.fileName || (extension && !title.toLowerCase().endsWith(`.${extension}`) ? `${title}.${extension}` : title);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch {
+      toast.error('Unable to read the attached file.');
+    }
   };
 
   return (
@@ -228,7 +214,7 @@ export const Documents = () => {
             </p>
           </div>
           <span className="text-xs text-[#628097] font-medium">
-            {filtered.length} of {defaultDocuments.length} documents
+            {filtered.length} of {storeDocuments.length} documents
           </span>
         </div>
 
@@ -326,7 +312,7 @@ export const Documents = () => {
                         type="button"
                         onClick={() => handleDownload(doc)}
                         className="p-1.5 text-[#087f6d] hover:bg-[#e0f5ef] rounded transition-colors inline-block"
-                        title="Download document"
+                        title={hasAttachment(doc) ? 'Download document' : 'Explain why the attachment is unavailable'}
                       >
                         <Download className="w-3.5 h-3.5" />
                       </button>
@@ -533,7 +519,7 @@ export const Documents = () => {
                   <span className="text-[#087f6d] underline">Choose file</span> or drag &amp; drop
                 </p>
                 <p className="text-[10px] text-[#628097] mt-0.5">
-                  PDF, DOCX, XLSX, TXT, Images up to 25 MB
+                  PDF, DOCX, XLSX, TXT, Images up to 20 MB
                 </p>
               </div>
             )}
@@ -542,7 +528,7 @@ export const Documents = () => {
               <Button variant="secondary" size="sm" type="button" onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" type="submit">
+              <Button variant="primary" size="sm" type="submit" disabled={publishing}>
                 Publish Document
               </Button>
             </ModalActions>

@@ -34,7 +34,7 @@ export const QuickActions = ({ onNavigate }) => {
         {/* Pending Leave Requests */}
         <button
           type="button"
-          onClick={() => onNavigate?.('/leave')}
+          onClick={() => onNavigate?.('/leave/requests')}
           className="flex items-center gap-3.5 p-3.5 rounded-xl border border-[#dbebe3] bg-white hover:bg-[#fef8ec] hover:border-[#d4a843]/40 transition-all text-left w-full group cursor-pointer shadow-2xs hover:shadow-xs active:scale-[0.99]"
         >
           <div className="w-10 h-10 rounded-xl bg-[#fef3c7] text-[#b45309] flex items-center justify-center shrink-0">

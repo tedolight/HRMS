@@ -42,6 +42,7 @@ export const EmployeeFilters = ({
         className="h-[38px] px-3 bg-white border border-[#d6e4e8] rounded-[6px] text-[#466b82] text-xs outline-none cursor-pointer focus:border-[#087f6d] max-w-[170px]"
       >
         <option value="">All Departments</option>
+        {department && !departments.some((entry) => entry.name === department) && <option value={department}>{department}</option>}
         {departments.map((d) => (
           <option key={d.id} value={d.name}>
             {d.name}

@@ -91,6 +91,26 @@ export function monthLabel(month, short = false) {
   });
 }
 
+export function currentPayrollMonth(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en', {
+    year: 'numeric',
+    month: '2-digit',
+    timeZone: 'Africa/Addis_Ababa',
+  }).formatToParts(date);
+  const year = parts.find((part) => part.type === 'year').value;
+  const month = parts.find((part) => part.type === 'month').value;
+  return `${year}-${month}`;
+}
+
+export function payrollMonthOptions(currentMonth, savedMonths = []) {
+  const [year, month] = currentMonth.split('-').map(Number);
+  const recentMonths = Array.from({ length: 12 }, (_, offset) =>
+    new Date(Date.UTC(year, month - 1 - offset, 1)).toISOString().slice(0, 7)
+  );
+  return [...new Set([...recentMonths, ...savedMonths.filter((value) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value))])]
+    .sort().reverse();
+}
+
 export function filterPayrollRows(rows = [], search = '') {
   const query = search.trim().toLowerCase();
   if (!query) return rows;

@@ -23,79 +23,51 @@ const MILESTONE_TYPES = [
   { value: 'AWARD_MILESTONE', label: 'Achievement Milestone', badge: 'bg-[#fff5bf] text-[#8d5700]' },
 ];
 
-export const CareerTracking = () => {
+const emptyGradeLabels = {
+  loading: 'Loading job grades…',
+  ready: 'No grades available',
+  unavailable: 'Could not load job grades',
+  stale: 'Could not refresh job grades',
+};
+
+export const CareerTracking = ({ onNavigate }) => {
   const storeMilestones = useAdminStore((state) => state.careerMilestones) || [];
   const employees = useAdminStore((state) => state.employees) || [];
-  const grades = useAdminStore((state) => state.grades) || [];
+  const grades = useAdminStore((state) => state.grades);
+  const gradeStatus = useAdminStore((state) => state.gradeStatus);
   const addCareerMilestone = useAdminStore((state) => state.addCareerMilestone);
+  const cancelCareerMilestone = useAdminStore((state) => state.cancelCareerMilestone);
 
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [cancellingItem, setCancellingItem] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
   const [formData, setFormData] = useState({
     employeeId: '',
     milestoneType: 'PROMOTION',
-    previousGrade: 'Junior IT Officer',
-    newGrade: 'Software Engineer',
-    effectiveDate: '2026-12-01',
+    newGrade: '',
+    effectiveDate: new Date().toISOString().slice(0, 10),
     description: '',
   });
 
-  // Default mock milestones if store is empty
-  const defaultMilestones = useMemo(() => {
-    if (storeMilestones.length > 0) return storeMilestones;
-    return [
-      {
-        id: 'CM-01',
-        employeeId: '5601',
-        employeeName: 'Tesfaye Alemayew',
-        milestoneType: 'PROMOTION',
-        previousGrade: 'Software Engineer',
-        newGrade: 'Senior Systems Administrator',
-        effectiveDate: '2026-12-01',
-        status: 'SCHEDULED',
-        description: 'Scheduled promotion approved by Civil Service Commission board.',
-      },
-      {
-        id: 'CM-02',
-        employeeId: 'HD-IT-001',
-        employeeName: 'Sisay Kebede',
-        milestoneType: 'GRADE_CHANGE',
-        previousGrade: 'Lead Cloud Architect',
-        newGrade: 'Director of IT Services',
-        effectiveDate: '2026-09-12',
-        status: 'HISTORICAL',
-        description: 'Department reorganization alignment to Director grade.',
-      },
-      {
-        id: 'CM-03',
-        employeeId: '2121',
-        employeeName: 'Tsedeke Wondimu',
-        milestoneType: 'STEP_INCREMENT',
-        previousGrade: 'Senior Systems Administrator',
-        newGrade: 'Senior Systems Administrator (Step 2)',
-        effectiveDate: '2026-11-01',
-        status: 'NEEDS_REVIEW',
-        description: 'Biennial step increment pending supervisor performance audit.',
-      },
-    ];
-  }, [storeMilestones]);
+  const selectedEmployee = employees.find((employee) => String(employee.id) === formData.employeeId);
+  const selectedGrade = grades.find((grade) => grade.name === formData.newGrade);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return defaultMilestones.filter((m) => {
+    return storeMilestones.filter((m) => {
       return (
         !q ||
         m.employeeName?.toLowerCase().includes(q) ||
-        m.employeeId?.toLowerCase().includes(q) ||
-        m.milestoneType?.toLowerCase().includes(q) ||
+        String(m.employeeId ?? '').toLowerCase().includes(q) ||
+        (m.milestoneType || m.eventType)?.toLowerCase().includes(q) ||
         m.newGrade?.toLowerCase().includes(q)
       );
     });
-  }, [defaultMilestones, search]);
+  }, [storeMilestones, search]);
 
   // Pagination
   const totalItems = filtered.length;
@@ -105,35 +77,38 @@ export const CareerTracking = () => {
   const startItem = totalItems ? (activePage - 1) * pageSize + 1 : 0;
   const endItem = Math.min(activePage * pageSize, totalItems);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    const emp = employees.find((e) => e.id === formData.employeeId);
-    const newRecord = {
-      ...formData,
-      id: `CM-${Date.now().toString().slice(-4)}`,
-      employeeName: emp ? (emp.name || `${emp.firstName} ${emp.lastName}`) : 'Staff Member',
-      status: 'SCHEDULED',
-    };
-    if (addCareerMilestone) {
-      addCareerMilestone(newRecord);
-      toast.success(`Scheduled ${formData.milestoneType.toLowerCase().replace('_', ' ')} for ${newRecord.employeeName}`);
+    setSaving(true);
+    try {
+      await addCareerMilestone(formData);
+      toast.success('Career milestone saved.');
+      setModalOpen(false);
+      setFormData({
+        employeeId: '',
+        milestoneType: 'PROMOTION',
+        newGrade: '',
+        effectiveDate: new Date().toISOString().slice(0, 10),
+        description: '',
+      });
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSaving(false);
     }
-    setModalOpen(false);
-    setFormData({
-      employeeId: '',
-      milestoneType: 'PROMOTION',
-      previousGrade: 'Junior IT Officer',
-      newGrade: 'Software Engineer',
-      effectiveDate: '2026-12-01',
-      description: '',
-    });
   };
 
-  const handleCancelScheduled = () => {
-    if (cancellingItem) {
-      toast.info(`Cancelled scheduled milestone for ${cancellingItem.employeeName}`);
+  const handleCancelScheduled = async () => {
+    setSaving(true);
+    try {
+      await cancelCareerMilestone(cancellingItem.id);
+      toast.success('Career milestone cancelled.');
+      setCancellingItem(null);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSaving(false);
     }
-    setCancellingItem(null);
   };
 
   return (
@@ -149,7 +124,7 @@ export const CareerTracking = () => {
               Career Milestones &amp; Promotions
             </h1>
             <p className="text-xs text-[#628097] mt-0.5">
-              Track promotions, grade changes, and step increments with automatic salary adjustment.
+              Record and review promotions, grade changes, and step increments.
             </p>
           </div>
         </div>
@@ -242,7 +217,7 @@ export const CareerTracking = () => {
                     </td>
                     <td className="py-3.5 px-3.5">
                       <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold ${badgeColor}`}>
-                        {typeObj ? typeObj.label : m.milestoneType}
+                        {typeObj ? typeObj.label : (m.milestoneType || m.eventType)}
                       </span>
                     </td>
                     <td className="py-3.5 px-3.5 text-[#628097] text-xs">
@@ -351,7 +326,7 @@ export const CareerTracking = () => {
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
           title="Record Promotion / Step Increment"
-          subtitle="Record advancement in civil rank and adjust compensation band"
+          subtitle="Save a career milestone with its effective date"
           maxWidth="max-w-md"
         >
           <form onSubmit={handleSave} className="space-y-4 py-2 text-xs">
@@ -407,29 +382,41 @@ export const CareerTracking = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#092a32] mb-1">
+              <dl>
+                <dt className="text-xs font-semibold text-[#092a32] mb-1">
                   Previous Grade
-                </label>
-                <input
-                  type="text"
-                  value={formData.previousGrade}
-                  onChange={(e) => setFormData({ ...formData, previousGrade: e.target.value })}
-                  className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
-                />
-              </div>
+                </dt>
+                <dd className="flex min-h-10 items-center rounded-lg border border-[#d6e4e8] bg-[#f6f9fb] px-3 py-2 text-xs text-[#466b82]">
+                  {selectedEmployee?.grade || '—'}
+                </dd>
+              </dl>
 
               <div>
-                <label className="block text-xs font-semibold text-[#092a32] mb-1">
+                <label htmlFor="career-new-grade" className="block text-xs font-semibold text-[#092a32] mb-1">
                   New Grade <span className="text-[#b65265]">*</span>
                 </label>
-                <input
-                  type="text"
+                <select
+                  id="career-new-grade"
                   required
-                  value={formData.newGrade}
+                  disabled={!grades.length}
+                  value={selectedGrade?.name ?? ''}
                   onChange={(e) => setFormData({ ...formData, newGrade: e.target.value })}
                   className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
-                />
+                >
+                  <option value="" disabled>{grades.length ? 'Choose a grade…' : emptyGradeLabels[gradeStatus]}</option>
+                  {grades.map((grade) => (
+                    <option key={grade.id} value={grade.name}>{grade.name}</option>
+                  ))}
+                </select>
+                {!grades.length && gradeStatus === 'ready' && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/grades')}
+                    className="mt-1.5 text-xs font-semibold text-[#087f6d] hover:underline"
+                  >
+                    Open Job Grades
+                  </button>
+                )}
               </div>
             </div>
 
@@ -451,7 +438,7 @@ export const CareerTracking = () => {
               <Button variant="secondary" size="sm" type="button" onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" type="submit">
+              <Button variant="primary" size="sm" type="submit" disabled={saving || !grades.length}>
                 Save Milestone
               </Button>
             </ModalActions>
@@ -468,7 +455,8 @@ export const CareerTracking = () => {
           confirmText="Cancel Promotion"
           cancelText="Keep"
           onConfirm={handleCancelScheduled}
-          onCancel={() => setCancellingItem(null)}
+          onClose={() => { if (!saving) setCancellingItem(null); }}
+          loading={saving}
         />
       )}
     </PageContainer>

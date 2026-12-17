@@ -25,7 +25,7 @@ export default function TeamTable({ employees = [] }) {
               <td className="p-4 text-[#516d63]">{employee.email || 'Not provided'}</td>
               <td className="p-4 text-[#516d63]">
                 {employee.role === 'DEPARTMENT_HEAD'
-                  ? 'Head of Department'
+                  ? 'Team Leader'
                   : employee.role === 'HR_MANAGER'
                     ? 'HR Manager'
                     : 'Employee'}
@@ -35,7 +35,7 @@ export default function TeamTable({ employees = [] }) {
               </td>
               <td className="p-4">
                 <Link
-                  to="/head/team-attendance"
+                  to="/team-leader/team-attendance"
                   className="font-semibold text-[#0d6b52] hover:underline"
                 >
                   View attendance

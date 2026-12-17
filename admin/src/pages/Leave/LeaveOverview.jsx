@@ -90,10 +90,14 @@ export const LeaveOverview = ({ onNavigate, initialStatus = '' }) => {
     }
   };
 
-  const handleActionConfirm = (id, newStatus, remarks) => {
-    updateLeaveStatus(id, newStatus, remarks);
-    setActionModal(null);
-    toast.success(`Leave request ${id} marked as ${newStatus.toLowerCase()}.`);
+  const handleActionConfirm = async (id, newStatus, remarks) => {
+    try {
+      await updateLeaveStatus(id, newStatus, remarks);
+      setActionModal(null);
+      toast.success(`Leave request ${id} marked as ${newStatus.toLowerCase()}.`);
+    } catch (error) {
+      toast.error(error.message);
+    }
   };
 
   return (

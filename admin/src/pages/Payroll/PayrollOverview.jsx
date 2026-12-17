@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button, { TextButton, IconButton } from '../../components/common/Button';
+import ConfirmationModal from '../../components/common/ConfirmationModal';
 import PayrollHeading from '../../components/payroll/PayrollHeading';
 import PayrollSummaryCards from '../../components/payroll/PayrollSummaryCards';
 import PayrollLockNotice from '../../components/payroll/PayrollLockNotice';
@@ -22,88 +23,90 @@ import {
   summarizePayroll,
   departmentPayroll,
   monthLabel,
+  currentPayrollMonth,
+  payrollMonthOptions,
 } from '../../utils/payrollCalculations';
 import { formatCurrency } from '../../utils/formatters/formatCurrency';
 import useAdminStore from '../../store';
+import api from '../../services/api/api';
 import { PageContainer, PageItem } from '../../components/common/PageTransition';
 
 export const PayrollOverview = ({ onNavigate }) => {
-  const [selectedMonth, setSelectedMonth] = useState('2026-11');
+  const currentMonth = currentPayrollMonth();
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [search, setSearch] = useState('');
   const [selectedSlip, setSelectedSlip] = useState(null);
   const [notice, setNotice] = useState('');
   const [generating, setGenerating] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [forwardTarget, setForwardTarget] = useState(null);
+  const [forwarding, setForwarding] = useState(false);
 
   const payrollRuns = useAdminStore((state) => state.payrollRuns) || [];
+  const payrollStatus = useAdminStore((state) => state.payrollStatus);
   const generatePayrollRun = useAdminStore((state) => state.generatePayrollRun);
+  const markPayrollForwarded = useAdminStore((state) => state.markPayrollForwarded);
 
-  // Available months: November 2026 down to December 2025
-  const months = [
-    '2026-11',
-    '2026-10',
-    '2026-09',
-    '2026-08',
-    '2026-07',
-    '2026-06',
-    '2026-05',
-    '2026-04',
-    '2026-03',
-    '2026-02',
-    '2026-01',
-  ];
+  const months = payrollMonthOptions(currentMonth, payrollRuns.map((run) => run.month));
 
   const currentRun = payrollRuns.find((r) => r.month === selectedMonth);
   const totals = summarizePayroll(currentRun);
-  const locked = currentRun && currentRun.status !== 'GENERATED';
+  const locked = currentRun && !['DRAFT', 'GENERATED'].includes(currentRun.status);
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (locked) {
       toast.error('This payroll month is already locked');
       return;
     }
     setGenerating(true);
-    setTimeout(() => {
-      generatePayrollRun(selectedMonth);
-      setGenerating(false);
-      const msg = `Payroll for ${monthLabel(selectedMonth)} generated successfully.`;
+    try {
+      const run = await generatePayrollRun(selectedMonth);
+      const msg = `Payroll for ${monthLabel(run.month)} generated successfully.`;
       setNotice(msg);
       toast.success(msg);
-    }, 400);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setGenerating(false);
+    }
   };
 
-  const handleExport = () => {
-    if (!currentRun) {
-      toast.error('Generate payroll for this month before exporting');
-      return;
-    }
+  const handleExport = async () => {
+    if (!currentRun || currentRun.deductionsChanged) return;
     setExporting(true);
-    setTimeout(() => {
-      // Export as CSV trigger
-      const headers = ['Employee ID', 'Name', 'Department', 'Gross', 'Income Tax', 'Pension', 'Net'];
-      const rows = (currentRun.rows || []).map((r) => [
-        r.employeeId,
-        `"${r.employeeName}"`,
-        `"${r.department}"`,
-        r.gross,
-        r.incomeTax,
-        r.pension,
-        r.net,
-      ]);
-      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
+    try {
+      const data = await api.get(`/admin/payroll/runs/${encodeURIComponent(currentRun.id)}/export`, { responseType: 'arraybuffer' });
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `Payroll_${selectedMonth}.csv`);
+      link.href = url;
+      link.download = `Payroll_${currentRun.month}.xlsx`;
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
-
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      setNotice('Excel workbook downloaded. Send it to Finance manually.');
+      toast.success(`Exported ${link.download}`);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
       setExporting(false);
-      const msg = 'Excel/CSV workbook downloaded. Send it to Finance manually.';
-      setNotice(msg);
-      toast.success(`Exported Payroll_${selectedMonth}.csv`);
-    }, 500);
+    }
+  };
+
+  const handleForward = async () => {
+    if (!forwardTarget || forwarding) return;
+    setForwarding(true);
+    try {
+      const run = await markPayrollForwarded(forwardTarget);
+      const message = `Payroll for ${monthLabel(run.month)} marked as forwarded to Finance.`;
+      setForwardTarget(null);
+      setNotice(message);
+      toast.success(message);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setForwarding(false);
+    }
   };
 
   return (
@@ -124,12 +127,27 @@ export const PayrollOverview = ({ onNavigate }) => {
         generating={generating}
         exporting={exporting}
         hasRun={Boolean(currentRun)}
-      />
+        exportDisabled={Boolean(currentRun?.deductionsChanged)}
+      >
+        {currentRun && !locked && (
+          <Button type="button" variant="secondary"
+            disabled={payrollStatus !== 'ready' || generating || exporting || forwarding || currentRun.deductionsChanged}
+            onClick={() => setForwardTarget(currentRun)}
+          >
+            Mark as Forwarded to Finance
+          </Button>
+        )}
+      </PayrollHeading>
+      {currentRun?.deductionsChanged && <p role="alert">Regenerate payroll to apply the latest deductions before exporting or marking it as forwarded.</p>}
+      {payrollStatus !== 'ready' && <p role={payrollStatus === 'loading' ? 'status' : 'alert'}>
+        {payrollStatus === 'loading' ? 'Loading payroll runs…' :
+          payrollStatus === 'stale' ? 'Payroll runs may be out of date.' : 'Unable to load payroll runs.'}
+      </p>}
 
       {/* Lock Notice if locked */}
       <PayrollLockNotice
         run={currentRun}
-        currentMonth="2026-11"
+        currentMonth={currentMonth}
         onMonthChange={(m) => setSelectedMonth(m)}
       />
 
@@ -298,7 +316,7 @@ export const PayrollOverview = ({ onNavigate }) => {
 
           <div className="mt-5">
             <TextButton
-              onClick={() => onNavigate?.('/payroll/deductions')}
+              onClick={() => onNavigate?.(`/payroll/deductions?month=${encodeURIComponent(selectedMonth)}`)}
               className="flex items-center gap-1.5"
             >
               Manage Deductions <ArrowRight size={14} />
@@ -311,7 +329,7 @@ export const PayrollOverview = ({ onNavigate }) => {
       <div className="flex items-start gap-3 p-4 sm:p-[18px_22px] bg-[#e8f8f4] border border-[#d2eee8] rounded-[10px] text-[#517f8c] text-xs leading-[1.7]">
         <Info size={20} className="text-[#079b87] shrink-0 mt-0.5" />
         <p className="m-0">
-          Download the Excel workbook and send it to Finance manually. Exporting a file does not change payment or forwarding status.
+          Export the Excel workbook, send it to Finance, then mark the payroll as forwarded.
         </p>
       </div>
 
@@ -321,6 +339,18 @@ export const PayrollOverview = ({ onNavigate }) => {
           isOpen={Boolean(selectedSlip)}
           onClose={() => setSelectedSlip(null)}
           payrollItem={selectedSlip}
+        />
+      )}
+      {forwardTarget && (
+        <ConfirmationModal
+          isOpen
+          title="Mark as Forwarded to Finance?"
+          message={`Confirm that you sent the ${monthLabel(forwardTarget.month)} workbook to Finance. This will lock the payroll run.`}
+          confirmText={forwarding ? 'Saving…' : 'Mark as Forwarded'}
+          variant="warning"
+          loading={forwarding}
+          onClose={() => { if (!forwarding) setForwardTarget(null); }}
+          onConfirm={handleForward}
         />
       )}
     </PageContainer>

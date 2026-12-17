@@ -22,6 +22,7 @@ import DepartmentDistributionBars from '../../components/departments/DepartmentD
 import DepartmentRecentChanges from '../../components/departments/DepartmentRecentChanges';
 import useAdminStore from '../../store';
 import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { belongsToDepartment } from '../../utils/helpers/helpers';
 
 const DEPARTMENT_COLORS = [
   '#087f6d', // teal
@@ -54,11 +55,7 @@ export const DepartmentList = ({ onNavigate }) => {
   // Compute enriched department rows with employee counts, head object, and colors
   const rows = useMemo(() => {
     return departments.map((dept, index) => {
-      const assignedEmployees = employees.filter(
-        (emp) =>
-          emp.department === dept.name ||
-          String(emp.departmentId) === String(dept.id),
-      );
+      const assignedEmployees = employees.filter((employee) => belongsToDepartment(employee, dept));
       const head =
         employees.find((emp) => String(emp.id) === String(dept.headId)) || null;
 
@@ -125,16 +122,14 @@ export const DepartmentList = ({ onNavigate }) => {
     setCurrentPage(1);
   };
 
-  const handleCreateOrUpdate = (formData) => {
+  const handleCreateOrUpdate = async (formData) => {
     if (editingDept) {
-      updateDepartment(editingDept.id, formData);
-      toast.success(`Updated department "${formData.name || editingDept.name}"`);
+      const updated = await updateDepartment(editingDept.id, formData);
+      toast.success(`Updated department "${updated.name}"`);
     } else {
-      addDepartment(formData);
-      toast.success(`Created department "${formData.name}"`);
+      const created = await addDepartment(formData);
+      toast.success(`Created department "${created.name}"`);
     }
-    setEditingDept(null);
-    setModalOpen(false);
   };
 
   const handleDeleteRequest = (dept) => {

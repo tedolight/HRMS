@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { PageContainer, PageItem } from '../../components/common/PageTransition';
+import { PageContainer } from '../../components/common/PageTransition';
 import {
   Calculator,
   Search,
@@ -21,81 +21,88 @@ import ConfirmationModal from '../../components/common/ConfirmationModal';
 import {
   summarizePayroll,
   monthLabel,
+  currentPayrollMonth,
+  payrollMonthOptions,
 } from '../../utils/payrollCalculations';
 import useAdminStore from '../../store';
+import api from '../../services/api/api';
 
-export const Deductions = () => {
-  const [selectedMonth, setSelectedMonth] = useState('2026-11');
+export const Deductions = ({ initialMonth }) => {
+  const currentMonth = currentPayrollMonth();
+  const [selectedMonth, setSelectedMonth] = useState(
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(initialMonth ?? '') ? initialMonth : currentMonth
+  );
   const [search, setSearch] = useState('');
   const [editorDeduction, setEditorDeduction] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-
-  const months = [
-    '2026-11',
-    '2026-10',
-    '2026-09',
-    '2026-08',
-    '2026-07',
-    '2026-06',
-  ];
+  const [listing, setListing] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   const payrollRuns = useAdminStore((state) => state.payrollRuns) || [];
   const employees = useAdminStore((state) => state.employees) || [];
-  const storeDeductions = useAdminStore((state) => state.deductions) || [];
-  const addDeduction = useAdminStore((state) => state.addDeduction);
-  const deleteDeduction = useAdminStore((state) => state.deleteDeduction);
+  const hydrateFromBackend = useAdminStore((state) => state.hydrateFromBackend);
+  const endpoint = `/admin/payroll/deductions/${selectedMonth}`;
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get(endpoint, { signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setListing({ ...data, month: selectedMonth });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setListing({ error: error.message, month: selectedMonth });
+      });
+    return () => controller.abort();
+  }, [endpoint, selectedMonth, retry]);
 
+  const months = payrollMonthOptions(currentMonth, [selectedMonth, ...payrollRuns.map((run) => run.month)]);
   const currentRun = payrollRuns.find((r) => r.month === selectedMonth);
-  const locked = currentRun && currentRun.status !== 'GENERATED';
+  const currentListing = listing?.month === selectedMonth ? listing : null;
+  const locked = !currentListing || currentListing.error || currentListing.locked;
   const totals = summarizePayroll(currentRun);
 
-  // Default policy deductions that apply each month
-  const statutoryDeductions = [
-    {
-      id: 'statutory-tax',
-      name: 'Income Tax',
-      type: 'incomeTax',
-      description: 'Progressive ERCA civil servant income tax bands',
-      kind: 'automatic',
-      appliesTo: 'all',
-      active: true,
-    },
-    {
-      id: 'statutory-pension',
-      name: 'Pension Contribution',
-      type: 'pension',
-      description: 'Statutory civil service pension fund contribution',
-      kind: 'percent',
-      value: 7,
-      appliesTo: 'all',
-      active: true,
-    },
-  ];
-
-  const allDeductions = [...statutoryDeductions, ...storeDeductions];
-
-  const filteredDeductions = allDeductions.filter((item) =>
+  const filteredDeductions = (currentListing?.deductions || []).filter((item) =>
     `${item.name} ${item.description || ''}`
       .toLowerCase()
       .includes(search.trim().toLowerCase())
   );
 
-  const handleSaveDeduction = (values) => {
-    const isEdit = Boolean(values.id && !values.id.startsWith('statutory-'));
-    if (isEdit) {
-      deleteDeduction(values.id);
+  const saveChange = async (method, id, data) => {
+    setBusy(true);
+    try {
+      const url = id ? `${endpoint}/${encodeURIComponent(id)}` : endpoint;
+      const response = await api.request({ method, url, data });
+      setListing({ ...response.data, month: selectedMonth });
+      hydrateFromBackend();
+    } finally {
+      setBusy(false);
     }
-    addDeduction(values);
-    toast.success(`${isEdit ? 'Updated' : 'Added'} deduction "${values.name}"`);
+  };
+
+  const handleSaveDeduction = async (values) => {
+    await saveChange(values.id ? 'PUT' : 'POST', values.id, values);
+    toast.success(`${values.id ? 'Updated' : 'Added'} deduction "${values.name}"`);
     setEditorDeduction(null);
   };
 
-  const handleConfirmDelete = () => {
-    if (deleteTarget) {
-      const name = deleteTarget.name;
-      deleteDeduction(deleteTarget.id);
-      toast.success(`Removed deduction "${name}"`);
+  const handleConfirmDelete = async () => {
+    try {
+      await saveChange('DELETE', deleteTarget.id);
+      toast.success(`Removed deduction "${deleteTarget.name}"`);
       setDeleteTarget(null);
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+
+  const handleToggleDeduction = async (deduction) => {
+    if (locked || busy) return;
+    const active = deduction.active === false;
+    try {
+      await saveChange('PATCH', deduction.id, { active });
+      toast.success(`${active ? 'Reactivated' : 'Deactivated'} "${deduction.name}"`);
+    } catch (error) {
+      toast.error(error.message);
     }
   };
 
@@ -114,15 +121,18 @@ export const Deductions = () => {
         months={months}
         onMonthChange={(m) => setSelectedMonth(m)}
         icon="calculator"
-        disabled={false}
+        disabled={busy}
       />
 
       {/* Lock Notice */}
       <PayrollLockNotice
         run={currentRun}
-        currentMonth="2026-11"
+        currentMonth={currentMonth}
         onMonthChange={(m) => setSelectedMonth(m)}
       />
+      {currentRun?.deductionsChanged && <p role="status" className="text-sm">
+        The summary shows the saved draft. Regenerate payroll to apply the latest deductions.
+      </p>}
 
       {/* 4 Stat Cards in Deductions Mode */}
       <PayrollSummaryCards totals={totals} mode="deductions" />
@@ -143,7 +153,7 @@ export const Deductions = () => {
             </div>
             <Button
               type="button"
-              disabled={locked}
+              disabled={locked || busy}
               onClick={() => setEditorDeduction({})}
             >
               <Plus size={16} />
@@ -164,13 +174,19 @@ export const Deductions = () => {
             </label>
           </div>
 
-          <DeductionsTable
+          {!currentListing && <p role="status" className="p-4 text-sm">Loading deductions…</p>}
+          {currentListing?.error && <p role="alert" className="p-4 text-sm">
+            {currentListing.error}{' '}
+            <Button size="sm" variant="secondary" onClick={() => setRetry((attempt) => attempt + 1)}>Retry</Button>
+          </p>}
+          {currentListing?.deductions && <DeductionsTable
             deductions={filteredDeductions}
             locked={locked}
+            busy={busy}
             onEdit={(item) => setEditorDeduction(item)}
             onDelete={(item) => setDeleteTarget(item)}
-            onToggle={(item) => {}}
-          />
+            onToggle={handleToggleDeduction}
+          />}
 
           <p className="p-4 sm:p-[18px_22px] text-[#7795a1] text-xs leading-[1.7] border-t border-[#edf4f6]">
             {filteredDeductions.length} deductions shown for {monthLabel(selectedMonth)}.
@@ -229,10 +245,8 @@ export const Deductions = () => {
       <div className="flex items-start gap-3 p-4 sm:p-[18px_22px] bg-[#e8f8f4] border border-[#d2eee8] rounded-[10px] text-[#517f8c] text-xs leading-[1.7]">
         <Info size={20} className="text-[#079b87] shrink-0 mt-0.5" />
         <p className="m-0">
-          {currentRun
-            ? 'Amounts above come from the saved payroll. Deduction changes update this month’s generated payroll.'
-            : 'Deduction amounts will be calculated when you generate payroll.'}{' '}
-          Employer pension (11%) is an employer cost and does not reduce net pay.
+          Changes apply to this month the next time payroll is generated.
+          Employer pension is an employer cost and does not reduce net pay.
         </p>
       </div>
 
@@ -252,18 +266,13 @@ export const Deductions = () => {
         <ConfirmationModal
           isOpen={Boolean(deleteTarget)}
           title="Delete deduction?"
-          confirmLabel="Delete Deduction"
+          confirmText="Delete Deduction"
           variant="danger"
-          onCancel={() => setDeleteTarget(null)}
+          onClose={() => { if (!busy) setDeleteTarget(null); }}
           onConfirm={handleConfirmDelete}
-        >
-          <p>
-            Delete <strong>{deleteTarget.name}</strong> from {monthLabel(selectedMonth)}?
-          </p>
-          <p className="mt-2 text-xs text-[#628097]">
-            Any generated payroll will be updated. Use Deactivate instead if you want to apply this deduction again later.
-          </p>
-        </ConfirmationModal>
+          loading={busy}
+          message={`Remove "${deleteTarget.name}" from ${monthLabel(selectedMonth)}?`}
+        />
       )}
     </PageContainer>
   );

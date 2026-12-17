@@ -24,6 +24,8 @@ const SANCTION_TYPES = [
   { value: 'Termination', label: 'Employment Termination', badge: 'bg-[#fce4ec] text-[#880e4f]' },
 ];
 
+const today = () => new Date().toISOString().slice(0, 10);
+
 export const DisciplineAndPenalties = () => {
   const storeActions = useAdminStore((state) => state.disciplinaryActions) || [];
   const employees = useAdminStore((state) => state.employees) || [];
@@ -33,6 +35,8 @@ export const DisciplineAndPenalties = () => {
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [removing, setRemoving] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -40,41 +44,14 @@ export const DisciplineAndPenalties = () => {
     employeeId: '',
     violation: '',
     sanction: 'Warning',
-    date: '2026-11-20',
+    date: today(),
     description: '',
     status: 'Active',
   });
 
-  // Default records mock if store is empty
-  const defaultActions = useMemo(() => {
-    if (storeActions.length > 0) return storeActions;
-    return [
-      {
-        id: 'DIS-101',
-        employeeId: '2121',
-        employeeName: 'Tsedeke Wondimu',
-        department: 'Cybersecurity & Quality Assurance',
-        date: '2026-11-10',
-        sanction: 'Warning',
-        violation: 'Repeated late check-ins exceeding 25 minutes grace threshold',
-        status: 'Active',
-      },
-      {
-        id: 'DIS-102',
-        employeeId: 'T2323',
-        employeeName: 'Tedwodros Kifle',
-        department: 'Cybersecurity & Quality Assurance',
-        date: '2026-10-14',
-        sanction: 'Fine',
-        violation: 'Unscheduled absence without prior administrative notification',
-        status: 'Resolved',
-      },
-    ];
-  }, [storeActions]);
-
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return defaultActions.filter((r) => {
+    return storeActions.filter((r) => {
       return (
         !q ||
         r.employeeName?.toLowerCase().includes(q) ||
@@ -84,7 +61,7 @@ export const DisciplineAndPenalties = () => {
         r.sanction?.toLowerCase().includes(q)
       );
     });
-  }, [defaultActions, search]);
+  }, [storeActions, search]);
 
   // Pagination
   const totalItems = filtered.length;
@@ -94,36 +71,34 @@ export const DisciplineAndPenalties = () => {
   const startItem = totalItems ? (activePage - 1) * pageSize + 1 : 0;
   const endItem = Math.min(activePage * pageSize, totalItems);
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    const emp = employees.find((e) => e.id === formData.employeeId);
-    const newRecord = {
-      ...formData,
-      id: `DIS-${Date.now().toString().slice(-4)}`,
-      employeeName: emp ? (emp.name || `${emp.firstName} ${emp.lastName}`) : 'Civil Servant',
-      department: emp ? (emp.department || 'IT Services') : 'IT Services',
-    };
-    if (addDisciplinaryAction) {
-      addDisciplinaryAction(newRecord);
-      toast.success(`Recorded ${formData.sanction} for ${newRecord.employeeName}`);
+  const handleSave = async (event) => {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    try {
+      const saved = await addDisciplinaryAction(formData);
+      toast.success(`Recorded ${saved.sanction} for ${saved.employeeName}`);
+      setModalOpen(false);
+      setFormData({ employeeId: '', violation: '', sanction: 'Warning', date: today(), description: '', status: 'Active' });
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSaving(false);
     }
-    setModalOpen(false);
-    setFormData({
-      employeeId: '',
-      violation: '',
-      sanction: 'Warning',
-      date: '2026-11-20',
-      description: '',
-      status: 'Active',
-    });
   };
 
-  const handleConfirmDelete = () => {
-    if (removing && deleteDisciplinaryAction) {
-      deleteDisciplinaryAction(removing.id);
+  const handleConfirmDelete = async () => {
+    if (!removing || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteDisciplinaryAction(removing.id);
       toast.success(`Removed disciplinary record for ${removing.employeeName}`);
+      setRemoving(null);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setDeleting(false);
     }
-    setRemoving(null);
   };
 
   return (
@@ -336,7 +311,7 @@ export const DisciplineAndPenalties = () => {
       {modalOpen && (
         <Modal
           isOpen={modalOpen}
-          onClose={() => setModalOpen(false)}
+          onClose={() => { if (!saving) setModalOpen(false); }}
           title="Record Disciplinary Action"
           subtitle="Log formal corrective sanction and civil service code of conduct violation"
           maxWidth="max-w-md"
@@ -408,13 +383,13 @@ export const DisciplineAndPenalties = () => {
             </div>
 
             <ModalActions>
-              <Button variant="secondary" size="sm" type="button" onClick={() => setModalOpen(false)}>
+              <Button variant="secondary" size="sm" type="button" disabled={saving} onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>
               <Button
                 variant="primary"
                 size="sm"
-                type="submit"
+                type="submit" disabled={saving}
                 className="bg-[#d5152c] hover:bg-[#b01023] text-white"
               >
                 Log Disciplinary Record
@@ -433,7 +408,8 @@ export const DisciplineAndPenalties = () => {
           confirmText="Delete Record"
           cancelText="Cancel"
           onConfirm={handleConfirmDelete}
-          onCancel={() => setRemoving(null)}
+          onCancel={() => { if (!deleting) setRemoving(null); }}
+          loading={deleting}
         />
       )}
     </PageContainer>

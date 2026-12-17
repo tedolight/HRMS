@@ -14,7 +14,7 @@ import {
 import PageHeader from '@/components/common/PageHeader';
 import SearchBar from '@/components/common/SearchBar';
 import { useAdminSync } from '@/hooks/useAdminSync';
-import { NEWS, NEWS_CATEGORIES } from '@/constants/data';
+import { NEWS_CATEGORIES } from '@/constants/data';
 import { formatDateShort } from '@/utils/formatters/formatDate';
 import { useLanguage } from '@/context/app/LanguageContext';
 
@@ -26,7 +26,7 @@ export default function NewsPage() {
   const [activeArticle, setActiveArticle] = useState(null);
 
   const mergedNews = useMemo(() => {
-    const formattedAdmin = adminNews.map((a) => ({
+    return adminNews.map((a) => ({
       id: String(a.id),
       title: a.title,
       category: a.category || 'Announcement',
@@ -41,10 +41,6 @@ export default function NewsPage() {
         : [a.excerpt || 'Official statement from Hadiya Zone Science and Technology Department.'],
     }));
 
-    return [
-      ...formattedAdmin,
-      ...NEWS.filter((n) => !formattedAdmin.some((a) => a.id === String(n.id))),
-    ];
   }, [adminNews]);
 
   const filteredNews = useMemo(() => {

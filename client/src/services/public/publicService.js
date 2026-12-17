@@ -1,9 +1,10 @@
 import { api } from '../auth/authService';
 
-export async function getDepartments() {
+export async function getDepartments({ signal } = {}) {
   try {
-    const { data } = await api.get('/departments');
-    return { success: true, data: data.departments || data };
+    const { data } = await api.get('/client/departments', { signal });
+    if (Array.isArray(data?.data)) return { success: true, data: data.data };
+    return { success: false, error: 'Failed to fetch departments.' };
   } catch (error) {
     const message =
       error.response?.data?.message || 'Failed to fetch departments.';

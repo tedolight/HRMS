@@ -1,11 +1,15 @@
-import React, { useState } from 'react';
-import { ShieldCheck, Mail, Lock, ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import BrandLogo from '../../components/common/BrandLogo';
+import Button from '../../components/common/Button';
 import useAuth from '../../hooks/auth/useAuth';
+
+const inputStyle = 'block w-full rounded-lg border border-[#6e897f] bg-page px-3.5 py-2.5 text-sm text-text placeholder:text-text-secondary focus:bg-white focus:outline-2 focus:outline-offset-2 focus:outline-primary transition-colors';
 
 export const Login = ({ onNavigate }) => {
   const { login, loading, error } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -18,68 +22,67 @@ export const Login = ({ onNavigate }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#061e1b] via-[#092924] to-[#0c3630] text-white">
-      <div className="w-full max-w-md bg-[#0e3b34]/90 backdrop-blur-md p-8 rounded-3xl border border-[#175249] shadow-2xl space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 shadow-lg mb-2">
-            <ShieldCheck className="w-8 h-8 text-slate-950" />
-          </div>
-          <h2 className="text-2xl font-black text-white tracking-tight">HRMS Command Portal</h2>
-          <p className="text-xs text-emerald-200/80">Authorized Civil Service Administrators Only</p>
+    <main className="flex min-h-dvh items-center justify-center bg-page p-4 sm:p-6">
+      <section aria-labelledby="admin-login-title" className="w-full max-w-[440px] rounded-[20px] border border-border bg-surface p-6 shadow-[0_10px_35px_rgba(10,47,36,0.06)] sm:p-9">
+        <div className="mb-4 flex justify-center">
+          <BrandLogo className="w-20 h-21" />
         </div>
+        <p className="mb-3 text-center text-[13px] font-semibold text-primary">Hadiya Science HRMS</p>
+        <h1 id="admin-login-title" className="text-center text-[27px] font-bold leading-tight tracking-tight text-heading">Admin login</h1>
+        <p className="mt-2.5 text-center text-[13px] leading-relaxed text-text-secondary">Authorized civil service administrators only.</p>
 
-        {error && (
-          <div className="p-3 text-xs bg-rose-500/20 border border-rose-500/40 text-rose-200 rounded-xl text-center">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-emerald-100 mb-1">Administrative Email</label>
-            <div className="relative">
-              <Mail className="absolute left-3.5 top-3 w-4 h-4 text-emerald-400 pointer-events-none" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your administrative email"
-                className="w-full pl-10 pr-4 py-2.5 text-xs bg-[#092b26] border border-[#175249] rounded-xl text-white placeholder-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-              />
-            </div>
+        <form onSubmit={handleSubmit} className="mt-7 space-y-4" aria-busy={loading}>
+          <div className="space-y-1.5">
+            <label htmlFor="admin-email" className="block text-xs font-semibold text-text">Administrative email</label>
+            <input
+              id="admin-email"
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your administrative email"
+              className={inputStyle}
+            />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-emerald-100 mb-1">Password</label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-3 w-4 h-4 text-emerald-400 pointer-events-none" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="w-full pl-10 pr-4 py-2.5 text-xs bg-[#092b26] border border-[#175249] rounded-xl text-white placeholder-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-              />
-            </div>
+          <div className="space-y-1.5">
+            <label htmlFor="admin-password" className="block text-xs font-semibold text-text">Password</label>
+            <input
+              id="admin-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className={`${inputStyle} [&::-ms-reveal]:hidden`}
+            />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all duration-200 hover:scale-[1.01]"
-          >
-            <span>{loading ? 'Authenticating...' : 'Sign In to Admin Workspace'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-text-secondary">
+            <input
+              type="checkbox"
+              aria-controls="admin-password"
+              checked={showPassword}
+              onChange={(e) => setShowPassword(e.target.checked)}
+              className="size-4 cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            Show password
+          </label>
+
+          {error && (
+            <p role="alert" className="rounded-lg border border-[#f0d3dc] bg-[#fff0f3] p-3 text-xs leading-relaxed text-[#b42344]">
+              {error}
+            </p>
+          )}
+
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? 'Signing in…' : 'Sign in'}
+          </Button>
         </form>
-
-        <div className="pt-2 text-center text-[11px] text-emerald-300/60">
-          Federated Single Sign-On (SSO) &bull; 256-bit AES Compliance
-        </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 };
 

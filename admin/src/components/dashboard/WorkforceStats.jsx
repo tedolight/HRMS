@@ -8,7 +8,6 @@ export const WorkforceStats = () => {
   const employees = useAdminStore((state) => state.employees) || [];
   const leaveRequests = useAdminStore((state) => state.leaveRequests) || [];
   const jobs = useAdminStore((state) => state.jobs) || [];
-  const payroll = useAdminStore((state) => state.payroll) || [];
   const payrollRuns = useAdminStore((state) => state.payrollRuns) || [];
 
   const employeeCount = employees.length;
@@ -19,10 +18,12 @@ export const WorkforceStats = () => {
     const status = String(j.status || '').toUpperCase();
     return status === 'OPEN' || status === 'ACTIVE';
   }).length;
-  const latestRunRows = payrollRuns[0]?.rows;
-  const totalPayroll = Array.isArray(latestRunRows) && latestRunRows.length > 0
-    ? latestRunRows.reduce((sum, r) => sum + Number(r.net ?? r.netSalary ?? 0), 0)
-    : payroll.reduce((sum, p) => sum + Number(p.netSalary ?? p.net ?? 0), 0);
+  const processedRun = payrollRuns.reduce((latest, run) => {
+    if (!['FORWARDED_TO_FINANCE', 'PROCESSED', 'PAID'].includes(run.status)) return latest;
+    return !latest || run.month > latest.month ? run : latest;
+  }, null);
+  const totalPayroll = processedRun?.totalNet ?? processedRun?.rows?.reduce(
+    (sum, row) => sum + Number(row.net ?? row.netSalary ?? 0), 0);
 
   return (
     <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5" aria-label="Workforce statistics">
@@ -49,10 +50,10 @@ export const WorkforceStats = () => {
       />
       <StatCard
         label="Processed Net Payroll"
-        value={formatCompactCurrency(totalPayroll)}
+        value={totalPayroll == null ? '—' : formatCompactCurrency(totalPayroll)}
         icon={Wallet}
         tone="green"
-        detail="Payroll summary"
+        detail={processedRun ? processedRun.month : 'No processed payroll runs'}
       />
     </section>
   );

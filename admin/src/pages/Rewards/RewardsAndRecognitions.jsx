@@ -15,6 +15,8 @@ const REWARD_CATEGORIES = [
   { value: 'Punctuality', label: 'Punctuality & Reliability', color: 'bg-[#fff5bf] text-[#8d5700]' },
 ];
 
+const today = () => new Date().toISOString().slice(0, 10);
+
 export const RewardsAndRecognitions = () => {
   const storeRewards = useAdminStore((state) => state.rewards) || [];
   const employees = useAdminStore((state) => state.employees) || [];
@@ -24,6 +26,8 @@ export const RewardsAndRecognitions = () => {
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [removing, setRemoving] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -31,50 +35,13 @@ export const RewardsAndRecognitions = () => {
     employeeId: '',
     title: '',
     category: 'Excellence',
-    date: '2026-11-20',
+    date: today(),
     description: '',
   });
 
-  // Default rewards mock if store is empty
-  const defaultRewards = useMemo(() => {
-    if (storeRewards.length > 0) return storeRewards;
-    return [
-      {
-        id: 'REW-101',
-        employeeId: 'HD-IT-001',
-        employeeName: 'Sisay Kebede',
-        department: 'Hadiya Science Information Technology',
-        title: 'Outstanding Cloud Migration Leadership',
-        category: 'Excellence',
-        date: '2026-11-15',
-        description: 'Successfully transitioned internal servers to unified regional cloud infrastructure with zero downtime.',
-      },
-      {
-        id: 'REW-102',
-        employeeId: '5601',
-        employeeName: 'Tesfaye Alemayew',
-        department: 'Software Engineering',
-        title: 'Portal Security Architecture Award',
-        category: 'Innovation',
-        date: '2026-10-28',
-        description: 'Designed hardened multi-factor authentication modules and role-based access governance.',
-      },
-      {
-        id: 'REW-103',
-        employeeId: 'Epy123',
-        employeeName: 'Besufekad Ermias',
-        department: 'Database & Cloud Administration',
-        title: 'Annual Punctuality & System Uptime',
-        category: 'Punctuality',
-        date: '2026-09-12',
-        description: 'Maintained 99.98% database cluster uptime throughout the fiscal Ethiopian operating year.',
-      },
-    ];
-  }, [storeRewards]);
-
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return defaultRewards.filter((r) => {
+    return storeRewards.filter((r) => {
       return (
         !q ||
         r.employeeName?.toLowerCase().includes(q) ||
@@ -84,7 +51,7 @@ export const RewardsAndRecognitions = () => {
         r.category?.toLowerCase().includes(q)
       );
     });
-  }, [defaultRewards, search]);
+  }, [storeRewards, search]);
 
   // Pagination
   const totalItems = filtered.length;
@@ -94,36 +61,34 @@ export const RewardsAndRecognitions = () => {
   const startItem = totalItems ? (activePage - 1) * pageSize + 1 : 0;
   const endItem = Math.min(activePage * pageSize, totalItems);
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    const emp = employees.find((e) => e.id === formData.employeeId);
-    const newRecord = {
-      ...formData,
-      id: `REW-${Date.now().toString().slice(-4)}`,
-      employeeName: emp ? (emp.name || `${emp.firstName} ${emp.lastName}`) : 'Staff Member',
-      department: emp ? (emp.department || 'IT Services') : 'IT Services',
-    };
-    if (addReward) {
-      addReward(newRecord);
-      toast.success(`Awarded "${formData.title}" to ${newRecord.employeeName}`);
+  const handleSave = async (event) => {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    try {
+      const saved = await addReward(formData);
+      toast.success(`Awarded "${saved.title}" to ${saved.employeeName}`);
+      setModalOpen(false);
+      setFormData({ employeeId: '', title: '', category: 'Excellence', date: today(), description: '' });
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSaving(false);
     }
-    setModalOpen(false);
-    setFormData({
-      employeeId: '',
-      title: '',
-      category: 'Excellence',
-      date: '2026-11-20',
-      description: '',
-    });
   };
 
-  const handleConfirmDelete = () => {
-    if (removing && deleteReward) {
-      const title = removing.title;
-      deleteReward(removing.id);
-      toast.success(`Removed reward "${title}"`);
+  const handleConfirmDelete = async () => {
+    if (!removing || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteReward(removing.id);
+      toast.success(`Removed reward "${removing.title}"`);
+      setRemoving(null);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setDeleting(false);
     }
-    setRemoving(null);
   };
 
   return (
@@ -328,7 +293,7 @@ export const RewardsAndRecognitions = () => {
       {modalOpen && (
         <Modal
           isOpen={modalOpen}
-          onClose={() => setModalOpen(false)}
+          onClose={() => { if (!saving) setModalOpen(false); }}
           title="Grant Staff Recognition"
           subtitle="Award institutional commendation for distinguished civil service"
           maxWidth="max-w-md"
@@ -414,10 +379,10 @@ export const RewardsAndRecognitions = () => {
             </div>
 
             <ModalActions>
-              <Button variant="secondary" size="sm" type="button" onClick={() => setModalOpen(false)}>
+              <Button variant="secondary" size="sm" type="button" disabled={saving} onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" type="submit">
+              <Button variant="primary" size="sm" type="submit" disabled={saving}>
                 Grant Honor
               </Button>
             </ModalActions>
@@ -434,7 +399,8 @@ export const RewardsAndRecognitions = () => {
           confirmText="Delete Record"
           cancelText="Cancel"
           onConfirm={handleConfirmDelete}
-          onCancel={() => setRemoving(null)}
+          onCancel={() => { if (!deleting) setRemoving(null); }}
+          loading={deleting}
         />
       )}
     </PageContainer>

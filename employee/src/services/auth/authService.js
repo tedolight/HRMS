@@ -33,7 +33,6 @@ export async function restoreSession(signal) {
   }
 }
 export async function signOut() {
-  localStorage.removeItem('hrms_employee_token')
   try {
     await api.post('/auth/logout')
   } catch (error) {
@@ -41,6 +40,7 @@ export async function signOut() {
       throw error
     }
   }
+  localStorage.removeItem('hrms_employee_token')
 }
 export async function changePassword(values) {
   const { currentPassword, newPassword } = passwordChangeSchema.parse(values)
@@ -48,6 +48,7 @@ export async function changePassword(values) {
     currentPassword,
     newPassword,
   })
+  if (data.token) localStorage.setItem('hrms_employee_token', data.token)
   const user = readUser(data.user)
   if (user.mustChangePassword || !user.passwordChangedAt) {
     throw new Error('The password change was not confirmed. Please try again.')

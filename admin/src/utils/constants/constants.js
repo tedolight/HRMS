@@ -10,7 +10,7 @@ export const ROLES = {
   SUPER_ADMIN: 'Super Admin',
   HR_ADMIN: 'HR Admin',
   PAYROLL_OFFICER: 'Payroll Officer',
-  DEPT_HEAD: 'Department Head',
+  DEPT_HEAD: 'Team Leader',
   AUDITOR: 'Auditor',
 };
 

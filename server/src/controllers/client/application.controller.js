@@ -3,7 +3,7 @@ import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 
 export const submitApplication = async (req, res) => {
   try {
-    const result = await ApplicationService.submitApplication(req.body);
+    const result = await ApplicationService.submitApplication(req.body, req.account);
     return sendSuccess(
       res,
       result,
@@ -11,7 +11,7 @@ export const submitApplication = async (req, res) => {
       201
     );
   } catch (error) {
-    return sendError(res, error.message, error.statusCode || 500);
+    return sendError(res, error.message, error.statusCode || error.status || 500);
   }
 };
 
@@ -33,7 +33,7 @@ export const trackApplication = async (req, res) => {
 
     return sendSuccess(res, trackingResult, 'Application tracking record retrieved successfully.');
   } catch (error) {
-    return sendError(res, error.message, error.statusCode || 500);
+    return sendError(res, error.message, error.statusCode || error.status || 500);
   }
 };
 
@@ -42,7 +42,7 @@ export const getAllApplications = async (req, res) => {
     const apps = ApplicationService.getAllApplications();
     return sendSuccess(res, apps, `Retrieved ${apps.length} applications.`);
   } catch (error) {
-    return sendError(res, error.message, error.statusCode || 500);
+    return sendError(res, error.message, error.statusCode || error.status || 500);
   }
 };
 

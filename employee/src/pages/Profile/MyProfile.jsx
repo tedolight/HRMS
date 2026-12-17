@@ -126,7 +126,7 @@ function ProfileContent({ initialData }) {
         (!draft.remove && !updated.profile.photoUrl)
       )
         throw new Error('The photo change was not confirmed. Please try again.')
-      setUser(updated.user)
+      setUser({ ...updated.user, photoUrl: updated.profile.photoUrl })
       if (mounted.current) {
         setData(updated)
         setDraft(null)

@@ -17,17 +17,19 @@ import Card from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import useAdminStore from '../../store';
 
-const GRADE_SALARIES = {
-  'Grade II (Associate)': 11200,
-  'Grade II': 11200,
-  'Grade III (Senior)': 16500,
-  'Grade III': 16500,
-  'Grade IV': 24000,
-};
+const QUALIFICATION_OPTIONS = [
+  'High School / TVET Certificate',
+  'Diploma',
+  "BSc / BA (Bachelor's Degree)",
+  "MSc / MA (Master's Degree)",
+  'PhD (Doctorate)',
+];
 
 export const AddEmployee = ({ onNavigate, employeeId = null }) => {
   const employees = useAdminStore((state) => state.employees || []);
   const departments = useAdminStore((state) => state.departments || []);
+  const grades = useAdminStore((state) => state.grades || []);
+  const gradeStatus = useAdminStore((state) => state.gradeStatus);
   const addEmployee = useAdminStore((state) => state.addEmployee);
   const updateEmployee = useAdminStore((state) => state.updateEmployee);
 
@@ -41,8 +43,8 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
     gender: 'Male',
     birthDate: '',
     qualification: '',
-    department: 'Software Engineering',
-    grade: 'Grade II (Associate)',
+    department: departments[0]?.name || '',
+    grade: grades[0]?.name || '',
     employmentType: 'Permanent',
     hiredDate: new Date().toISOString().slice(0, 10),
     email: '',
@@ -54,23 +56,29 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
   const [educationDoc, setEducationDoc] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
   const docInputRef = useRef(null);
-  const initializedIdRef = useRef(null);
+  const initializedEmployeeRef = useRef(null);
 
   useEffect(() => {
-    if (existingEmployee && initializedIdRef.current !== existingEmployee.id) {
-      initializedIdRef.current = existingEmployee.id;
+    if (existingEmployee && initializedEmployeeRef.current?.id !== existingEmployee.id) {
       const resolvedPortalRole =
-        existingEmployee.portalRole ||
-        (existingEmployee.role === 'DEPARTMENT_HEAD' ? 'Head of Department' : 'Employee');
+        existingEmployee.role === 'HEAD_DEPARTMENT' ||
+        existingEmployee.portalRole === 'Head Department'
+          ? 'Head Department'
+          : existingEmployee.portalRole === 'Head of Department' ||
+              existingEmployee.role === 'DEPARTMENT_HEAD'
+            ? 'Team Leader'
+            : existingEmployee.portalRole || 'Employee';
+      initializedEmployeeRef.current = { id: existingEmployee.id, portalRole: resolvedPortalRole };
       setFormData({
         id: existingEmployee.id || '',
         name: existingEmployee.name || `${existingEmployee.firstName || ''} ${existingEmployee.lastName || ''}`.trim(),
         gender: existingEmployee.gender || 'Male',
         birthDate: existingEmployee.birthDate || '',
         qualification: existingEmployee.qualification || existingEmployee.designation || '',
-        department: existingEmployee.department || 'Software Engineering',
-        grade: existingEmployee.grade || 'Grade II (Associate)',
+        department: existingEmployee.department || departments[0]?.name || '',
+        grade: existingEmployee.grade || grades[0]?.name || '',
         employmentType: existingEmployee.employmentType || 'Permanent',
         hiredDate: existingEmployee.hiredDate || existingEmployee.joinDate || new Date().toISOString().slice(0, 10),
         email: existingEmployee.email || '',
@@ -79,7 +87,17 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
         status: existingEmployee.status || 'Active',
       });
     }
-  }, [existingEmployee]);
+  }, [existingEmployee, departments, grades]);
+
+  useEffect(() => {
+    if (existingEmployee) return;
+    setFormData((prev) => {
+      const nextDept = prev.department || departments[0]?.name || '';
+      const nextGrade = prev.grade || grades[0]?.name || '';
+      if (nextDept === prev.department && nextGrade === prev.grade) return prev;
+      return { ...prev, department: nextDept, grade: nextGrade };
+    });
+  }, [existingEmployee, departments, grades]);
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({
@@ -95,10 +113,18 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
     }
   };
 
-  const currentSalary = GRADE_SALARIES[formData.grade] || 11200;
+  const selectedGrade = grades.find((g) => g.name === formData.grade);
+  const currentSalary = Number(selectedGrade?.salary ?? existingEmployee?.basicSalary ?? 0);
+  const missingGradeSetup = !existingEmployee && (grades.length === 0 || !formData.grade || currentSalary <= 0);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving || savedSuccess) return;
+    if (missingGradeSetup) {
+      toast.error('Create at least one job grade with a salary above ETB 0 before registering an employee.');
+      return;
+    }
+    setSaving(true);
     const finalRecord = {
       ...formData,
       basicSalary: currentSalary,
@@ -107,12 +133,22 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
       joinDate: formData.hiredDate,
     };
 
-    if (existingEmployee) {
-      updateEmployee(existingEmployee.id, finalRecord);
-      toast.success(`Updated employee "${formData.name || existingEmployee.name}"`);
-    } else {
-      addEmployee(finalRecord);
-      toast.success(`Registered new employee "${formData.name || 'Employee'}"`);
+    try {
+      if (existingEmployee) {
+        if (formData.portalRole === initializedEmployeeRef.current?.portalRole) {
+          delete finalRecord.portalRole;
+        }
+        await updateEmployee(existingEmployee.id, finalRecord);
+        toast.success(`Updated employee "${formData.name || existingEmployee.name}"`);
+      } else {
+        await addEmployee(finalRecord);
+        toast.success(`Registered new employee "${formData.name || 'Employee'}"`);
+      }
+    } catch (error) {
+      toast.error(error.message || 'Unable to save employee.');
+      return;
+    } finally {
+      setSaving(false);
     }
 
     setSavedSuccess(true);
@@ -187,6 +223,7 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
                   type="text"
                   required
                   value={formData.id}
+                  readOnly={Boolean(existingEmployee)}
                   onChange={(e) => handleChange('id', e.target.value)}
                   placeholder="e.g. HD-IT-002"
                   className="w-full h-[38px] px-3 text-xs rounded-lg border border-[#d6e4e8] bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
@@ -237,14 +274,23 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
                 <label className="block text-xs font-semibold text-[#48655f] mb-1.5">
                   Highest qualification / specialization <span className="text-[#b65265]">*</span>
                 </label>
-                <input
-                  type="text"
+                <select
                   required
                   value={formData.qualification}
                   onChange={(e) => handleChange('qualification', e.target.value)}
-                  placeholder="e.g. MSc in Computer Science"
                   className="w-full h-[38px] px-3 text-xs rounded-lg border border-[#d6e4e8] bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
-                />
+                >
+                  <option value="">Select qualification…</option>
+                  {formData.qualification &&
+                    !QUALIFICATION_OPTIONS.includes(formData.qualification) && (
+                      <option value={formData.qualification}>{formData.qualification}</option>
+                    )}
+                  {QUALIFICATION_OPTIONS.map((qual) => (
+                    <option key={qual} value={qual}>
+                      {qual}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </fieldset>
@@ -288,16 +334,40 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
                   Civil job grade <span className="text-[#b65265]">*</span>
                 </label>
                 <select
+                  required
                   value={formData.grade}
                   onChange={(e) => handleChange('grade', e.target.value)}
-                  className="w-full h-[38px] px-3 text-xs rounded-lg border border-[#d6e4e8] bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
+                  disabled={grades.length === 0 && !formData.grade}
+                  className="w-full h-[38px] px-3 text-xs rounded-lg border border-[#d6e4e8] bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d] disabled:bg-[#f8fafc] disabled:text-[#628097]"
                 >
-                  {Object.keys(GRADE_SALARIES).map((gradeName) => (
-                    <option key={gradeName} value={gradeName}>
-                      {gradeName}
+                  {grades.length === 0 && !formData.grade && (
+                    <option value="">
+                      {gradeStatus === 'loading'
+                        ? 'Loading job grades…'
+                        : 'No job grades available — create one first'}
+                    </option>
+                  )}
+                  {formData.grade && !grades.some((g) => g.name === formData.grade) && (
+                    <option value={formData.grade}>{formData.grade}</option>
+                  )}
+                  {grades.map((gradeItem) => (
+                    <option key={gradeItem.id ?? gradeItem.name} value={gradeItem.name}>
+                      {gradeItem.name}
                     </option>
                   ))}
                 </select>
+                {grades.length === 0 && gradeStatus !== 'loading' && (
+                  <p className="mt-1.5 text-[11px] text-[#b65265] font-medium">
+                    No job grades exist yet.{' '}
+                    <button
+                      type="button"
+                      onClick={() => onNavigate?.('/grades')}
+                      className="underline font-semibold text-[#087f6d] cursor-pointer"
+                    >
+                      Create a job grade first
+                    </button>
+                  </p>
+                )}
               </div>
 
               <div>
@@ -429,7 +499,8 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
                   className="w-full h-[38px] px-3 text-xs rounded-lg border border-[#d6e4e8] bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
                 >
                   <option value="Employee">Employee</option>
-                  <option value="Head of Department">Head of Department</option>
+                  <option value="Team Leader">Team Leader</option>
+                  <option value="Head Department">Head Department</option>
                   <option value="HR Manager">HR Manager</option>
                 </select>
               </div>
@@ -479,7 +550,7 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
                 variant="primary"
                 size="default"
                 type="submit"
-                disabled={savedSuccess}
+                disabled={saving || savedSuccess || missingGradeSetup}
                 className="flex items-center gap-2"
               >
                 {savedSuccess ? (
@@ -490,7 +561,7 @@ export const AddEmployee = ({ onNavigate, employeeId = null }) => {
                 ) : (
                   <>
                     <UserPlus className="w-4 h-4" />
-                    <span>{existingEmployee ? 'Save Changes' : 'Register Employee'}</span>
+                    <span>{saving ? 'Saving…' : existingEmployee ? 'Save Changes' : 'Register Employee'}</span>
                   </>
                 )}
               </Button>

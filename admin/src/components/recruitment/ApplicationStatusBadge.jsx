@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function ApplicationStatusBadge({ status = 'OPEN' }) {
+export default function ApplicationStatusBadge({ status = 'OPEN', label }) {
   const norm = String(status || '').toUpperCase();
 
   const styles = {
@@ -16,9 +16,9 @@ export default function ApplicationStatusBadge({ status = 'OPEN' }) {
 
   return (
     <span
-      className={`inline-block rounded-[20px] px-[11px] py-[3px] text-[10px] font-bold whitespace-nowrap tracking-[0.2px] ${currentStyle}`}
+      className={`inline-block max-w-full rounded-[20px] px-[11px] py-[3px] text-[10px] font-bold whitespace-normal [overflow-wrap:anywhere] tracking-[0.2px] ${currentStyle}`}
     >
-      {norm}
+      {label ?? norm}
     </span>
   );
 }

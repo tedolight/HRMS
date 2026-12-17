@@ -16,86 +16,41 @@ import { Button } from '../../components/common/Button';
 import DailyAttendanceTable from '../../components/attendance/DailyAttendanceTable';
 import useAdminStore from '../../store';
 
-export const CheckInLogs = () => {
+export const CheckInLogs = ({ initialDate = '' }) => {
   const employees = useAdminStore((state) => state.employees) || [];
   const departments = useAdminStore((state) => state.departments) || [];
+  const records = useAdminStore((state) => state.attendanceRecords);
 
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [startDate, setStartDate] = useState('2026-11-01');
-  const [endDate, setEndDate] = useState('2026-11-23');
+  const [startDate, setStartDate] = useState(initialDate);
+  const [endDate, setEndDate] = useState(initialDate);
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Generate multi-date logs based on employees
   const logs = useMemo(() => {
-    const dates = ['2026-11-23', '2026-11-20', '2026-11-19'];
-    const list = [];
-
-    dates.forEach((dateStr) => {
-      employees.forEach((emp, i) => {
-        const isHead =
-          emp.portalRole === 'Head of Department' ||
-          emp.id === 'HD-IT-001' ||
-          emp.id === '2121';
-
-        let status = 'Present';
-        let checkIn = '08:14 AM';
-        let checkOut = '05:05 PM';
-        let lateMinutes = 0;
-        let checkInIp = '196.188.12.4';
-        let checkOutIp = '196.188.12.4';
-        let checkInVerification = 'Verified';
-        let checkOutVerification = 'Verified';
-
-        if (i === 1) {
-          status = 'Late';
-          checkIn = '08:42 AM';
-          checkOut = '05:15 PM';
-          lateMinutes = 27;
-          checkInIp = '196.188.12.8';
-          checkOutIp = '196.188.12.8';
-        } else if (i === 2) {
-          status = 'On Leave';
-          checkIn = null;
-          checkOut = null;
-          checkInIp = null;
-          checkOutIp = null;
-          checkInVerification = 'Unavailable';
-          checkOutVerification = 'Unavailable';
-        } else if (i === 4 && dateStr === '2026-11-23') {
-          status = 'Present';
-          checkIn = '08:00 AM';
-          checkOut = null;
-          checkInIp = '196.188.12.15';
-          checkOutIp = null;
-          checkOutVerification = 'Unavailable';
-        }
-
-        const displayName = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`;
-
-        list.push({
-          id: `${emp.id}-${dateStr}`,
-          employeeId: emp.id,
-          name: displayName,
-          department: emp.department || 'Software Engineering',
-          date: dateStr,
-          isHead,
-          checkIn,
-          checkOut,
-          attendanceStatus: status,
-          lateMinutes,
-          checkInIp,
-          checkOutIp,
-          checkInVerification,
-          checkOutVerification,
-        });
-      });
-    });
-
-    return list;
-  }, [employees]);
+    const employeeById = new Map(employees.map((employee) => [String(employee.id), employee]));
+    return records.map((record, index) => {
+      const employeeId = String(record.employeeId ?? '');
+      const employee = employeeById.get(employeeId);
+      const status = String(record.status || '').toLowerCase();
+      const date = String(record.date || '').slice(0, 10);
+      return {
+        ...record,
+        id: record.id ?? `${employeeId}-${date}-${index}`,
+        employeeId,
+        date,
+        name: record.name || record.employeeName || employee?.name || employeeId,
+        department: record.department || employee?.department || 'Unassigned',
+        isHead:
+          employee?.role === 'DEPARTMENT_HEAD' ||
+          employee?.portalRole === 'Team Leader' ||
+          employee?.portalRole === 'Head of Department',
+        attendanceStatus: status === 'on leave' ? 'On Leave' : status ? status[0].toUpperCase() + status.slice(1) : 'No data',
+      };
+    }).sort((a, b) => b.date.localeCompare(a.date));
+  }, [employees, records]);
 
   // Filter logs
   const filteredLogs = useMemo(() => {
@@ -309,6 +264,7 @@ export const CheckInLogs = () => {
             <option value="">All Statuses</option>
             <option value="Present">Present</option>
             <option value="Late">Late</option>
+            <option value="Absent">Absent</option>
             <option value="On Leave">On Leave</option>
           </select>
 

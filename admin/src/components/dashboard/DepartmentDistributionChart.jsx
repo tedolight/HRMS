@@ -62,7 +62,7 @@ export const DepartmentDistributionChart = ({ onNavigate }) => {
 
   const handleSelectDept = (deptName) => {
     if (!onNavigate) return;
-    onNavigate(`/employees?search=${encodeURIComponent(deptName)}`);
+    onNavigate(`/employees?department=${encodeURIComponent(deptName)}`);
   };
 
   return (

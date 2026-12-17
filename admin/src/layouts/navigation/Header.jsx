@@ -51,7 +51,7 @@ export const Header = ({
 
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
   const searchPlaceholder = pathname.includes('department')
-    ? 'Search departments by name, code, or head...'
+    ? 'Search departments by name, code, or team leader...'
     : pathname.includes('recruitment')
     ? 'Search job postings by title or department...'
     : pathname.includes('payroll')

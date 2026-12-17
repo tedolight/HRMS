@@ -11,31 +11,20 @@ import PayslipModal from '../../components/payroll/PayslipModal';
 import {
   monthLabel,
   summarizePayroll,
+  currentPayrollMonth,
+  payrollMonthOptions,
 } from '../../utils/payrollCalculations';
 import useAdminStore from '../../store';
 
-const ALL_MONTHS = [
-  '2026-11',
-  '2026-10',
-  '2026-09',
-  '2026-08',
-  '2026-07',
-  '2026-06',
-  '2026-05',
-  '2026-04',
-  '2026-03',
-  '2026-02',
-  '2026-01',
-  '2025-12',
-];
-
 export const PayrollReports = () => {
-  const [selectedMonth, setSelectedMonth] = useState('2026-11');
+  const currentMonth = currentPayrollMonth();
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [search, setSearch] = useState('');
   const [selectedReportId, setSelectedReportId] = useState(null);
   const [selectedSlip, setSelectedSlip] = useState(null);
 
   const payrollRuns = useAdminStore((state) => state.payrollRuns) || [];
+  const payrollStatus = useAdminStore((state) => state.payrollStatus);
 
   const selectedRun = payrollRuns.find((run) => run.id === selectedReportId);
 
@@ -75,9 +64,13 @@ export const PayrollReports = () => {
         icon="file"
         description="Review saved payrolls and prepare reports for Finance."
         month={selectedMonth}
-        months={ALL_MONTHS}
+        months={payrollMonthOptions(currentMonth, payrollRuns.map((run) => run.month))}
         onMonthChange={setSelectedMonth}
       />
+      {payrollStatus !== 'ready' && <p role={payrollStatus === 'loading' ? 'status' : 'alert'}>
+        {payrollStatus === 'loading' ? 'Loading payroll reports…' :
+          payrollStatus === 'stale' ? 'Payroll reports may be out of date.' : 'Unable to load payroll reports.'}
+      </p>}
 
       <PayrollSummaryCards totals={currentMonthTotals} mode="report" />
 

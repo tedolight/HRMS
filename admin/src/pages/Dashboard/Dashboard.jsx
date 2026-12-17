@@ -1,10 +1,12 @@
-import React from 'react';
+import { useState } from 'react';
 import { Calendar, Plus, ArrowRight } from 'lucide-react';
+import { toast } from 'sonner';
 import WorkforceStats from '../../components/dashboard/WorkforceStats';
 import AttendanceSummaryChart from '../../components/dashboard/AttendanceSummaryChart';
 import DepartmentDistributionChart from '../../components/dashboard/DepartmentDistributionChart';
 import QuickActions from '../../components/dashboard/QuickActions';
 import EmployeeTable from '../../components/employees/EmployeeTable';
+import ConfirmationModal from '../../components/common/ConfirmationModal';
 import Card from '../../components/common/Card';
 import Button, { TextButton } from '../../components/common/Button';
 import useAdminStore from '../../store';
@@ -12,6 +14,46 @@ import { PageContainer, PageItem } from '../../components/common/PageTransition'
 
 export const Dashboard = ({ onNavigate }) => {
   const employees = useAdminStore((state) => state.employees) || [];
+  const updateEmployee = useAdminStore((state) => state.updateEmployee);
+  const deleteEmployee = useAdminStore((state) => state.deleteEmployee);
+  const dashboardStatus = useAdminStore((state) => state.dashboardStatus);
+  const hydrateFromBackend = useAdminStore((state) => state.hydrateFromBackend);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [employeeToDelete, setEmployeeToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const roster = employees.slice(0, 5);
+
+  const toggleSelection = (id) => setSelectedIds((ids) => ids.includes(id)
+    ? ids.filter((selected) => selected !== id)
+    : [...ids, id]);
+
+  const toggleAll = () => setSelectedIds((ids) => {
+    const visibleIds = roster.map((employee) => employee.id);
+    return visibleIds.every((id) => ids.includes(id)) ? [] : visibleIds;
+  });
+
+  const changeStatus = async (id, status) => {
+    try {
+      await updateEmployee(id, { status });
+      toast.success(`Employee status updated to ${status}.`);
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+
+  const removeEmployee = async () => {
+    setDeleting(true);
+    try {
+      await deleteEmployee(employeeToDelete.id);
+      setSelectedIds((ids) => ids.filter((id) => id !== employeeToDelete.id));
+      setEmployeeToDelete(null);
+      toast.success('Employee removed from the roster.');
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <PageContainer className="space-y-5">
@@ -64,6 +106,17 @@ export const Dashboard = ({ onNavigate }) => {
 
       </PageItem>
 
+      {dashboardStatus === 'loading' && <p role="status" className="text-sm">Loading dashboard data…</p>}
+      {['unavailable', 'stale'].includes(dashboardStatus) && (
+        <Card className="flex items-center justify-between gap-3 p-4 text-sm" role="alert">
+          <span>{dashboardStatus === 'stale'
+            ? 'Some dashboard data may be out of date. The last loaded figures are shown.'
+            : 'Unable to load dashboard data.'}</span>
+          <TextButton onClick={hydrateFromBackend}>Retry</TextButton>
+        </Card>
+      )}
+      {['ready', 'stale'].includes(dashboardStatus) && <>
+
       {/* 4 Stat Cards */}
       <PageItem><WorkforceStats /></PageItem>
 
@@ -71,7 +124,9 @@ export const Dashboard = ({ onNavigate }) => {
       <PageItem>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
         <div className="lg:col-span-5">
-          <AttendanceSummaryChart onViewLog={() => onNavigate?.('/attendance')} />
+          <AttendanceSummaryChart onViewLog={(date) => onNavigate?.(date
+            ? `/attendance/logs?date=${encodeURIComponent(date)}`
+            : '/attendance/logs')} />
         </div>
         <div className="lg:col-span-4">
           <DepartmentDistributionChart onNavigate={onNavigate} />
@@ -107,12 +162,29 @@ export const Dashboard = ({ onNavigate }) => {
         </div>
 
         <EmployeeTable
-          employees={employees.slice(0, 5)}
-          onSelect={() => onNavigate?.('/employees')}
+          employees={roster}
+          selectedIds={selectedIds}
+          onToggleSelection={toggleSelection}
+          onToggleAll={toggleAll}
+          onSelect={(employee) => onNavigate?.(`/employees?employee=${encodeURIComponent(employee.id)}`)}
+          onEdit={(employee) => onNavigate?.(`/employees/new?id=${encodeURIComponent(employee.id)}`)}
+          onStatusChange={changeStatus}
+          onDelete={setEmployeeToDelete}
         />
       </Card>
 
       </PageItem>
+      </>}
+
+      <ConfirmationModal
+        isOpen={Boolean(employeeToDelete)}
+        onClose={() => { if (!deleting) setEmployeeToDelete(null); }}
+        onConfirm={removeEmployee}
+        title="Delete employee record?"
+        message={`Permanently remove ${employeeToDelete?.name || 'this employee'} from the roster?`}
+        confirmText="Delete Record"
+        loading={deleting}
+      />
 
       {/* Footer with exact original text */}
       <PageItem>

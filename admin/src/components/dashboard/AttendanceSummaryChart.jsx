@@ -108,7 +108,7 @@ export const AttendanceSummaryChart = ({ onViewLog }) => {
             {onViewLog && (
               <button
                 type="button"
-                onClick={onViewLog}
+                onClick={() => onViewLog()}
                 className="text-[11px] font-semibold text-[#0d6b52] hover:underline cursor-pointer"
               >
                 View log
@@ -212,7 +212,7 @@ export const AttendanceSummaryChart = ({ onViewLog }) => {
                       strokeWidth="2"
                       className="cursor-pointer transition-all"
                       onMouseEnter={() => setActiveDay(i)}
-                      onClick={() => onViewLog?.()}
+                      onClick={() => onViewLog?.(d.date)}
                     />
                   );
                 })}

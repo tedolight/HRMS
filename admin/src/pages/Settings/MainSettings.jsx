@@ -62,24 +62,29 @@ const NOTIFICATION_CATEGORIES = [
 export const MainSettings = () => {
   const storeSettings = useAdminStore((state) => state.settings) || {};
   const updateSettings = useAdminStore((state) => state.updateSettings);
+  const saveCompanyProfile = useAdminStore((state) => state.saveCompanyProfile);
 
   const [activeTab, setActiveTab] = useState('general');
   const fileInputRef = useRef(null);
 
   // Form states
-  const initialGeneral = {
-    companyName: storeSettings.companyName || 'Hadiya Science',
+  const savedGeneral = {
+    companyName: storeSettings.companyName || 'Hadiya Zone Science & Technology Department',
     workEmail: storeSettings.workEmail || 'hr@example.com',
     phoneNumber: storeSettings.phoneNumber || '+251 911 123 456',
     website: storeSettings.website || 'www.hadiyait.gov.et',
-    officeAddress: storeSettings.officeAddress || 'Hosanna, Hadiya Zone, Central Ethiopia',
+    officeAddress: storeSettings.officeAddress ?? 'Hossana, Hadiya Zone, Central Ethiopia Regional State',
+    publicEmail: storeSettings.publicEmail ?? storeSettings.email ?? 'contact@hadiyast.gov.et',
+    publicHelpline: storeSettings.publicHelpline ?? storeSettings.helpline ?? '+251 46 555 1234',
     dateFormat: storeSettings.dateFormat || 'MMM_D_YYYY',
     timeFormat: storeSettings.timeFormat || '24h',
     logoUrl: storeSettings.logoUrl || null,
   };
 
-  const [generalForm, setGeneralForm] = useState(initialGeneral);
-  const [savedGeneral, setSavedGeneral] = useState(initialGeneral);
+  const [generalDraft, setGeneralDraft] = useState({});
+  const [savingGeneral, setSavingGeneral] = useState(false);
+  const generalForm = { ...savedGeneral, ...generalDraft };
+  const changeGeneral = (field, value) => setGeneralDraft((draft) => ({ ...draft, [field]: value }));
 
   const initialNotif = {
     enabled: true,
@@ -95,7 +100,7 @@ export const MainSettings = () => {
   const [savedNotif, setSavedNotif] = useState(initialNotif);
 
   // Check dirty
-  const isGeneralDirty = JSON.stringify(generalForm) !== JSON.stringify(savedGeneral);
+  const isGeneralDirty = Object.entries(generalDraft).some(([field, value]) => value !== savedGeneral[field]);
   const isNotifDirty = JSON.stringify(notifForm) !== JSON.stringify(savedNotif);
   const activeDirty = activeTab === 'general' ? isGeneralDirty : isNotifDirty;
 
@@ -103,13 +108,19 @@ export const MainSettings = () => {
   const handleLogoUpload = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (!['image/png', 'image/jpeg'].includes(file.type)) {
+        toast.error('Choose a PNG or JPG logo.');
+        e.target.value = '';
+        return;
+      }
       if (file.size > 2 * 1024 * 1024) {
-        toast.error('Logo file size must be less than 2 MB');
+        toast.error('Logo file size must be 2 MB or smaller.');
+        e.target.value = '';
         return;
       }
       const reader = new FileReader();
       reader.onload = (event) => {
-        setGeneralForm((prev) => ({ ...prev, logoUrl: event.target.result }));
+        changeGeneral('logoUrl', event.target.result);
       };
       reader.readAsDataURL(file);
     }
@@ -134,17 +145,24 @@ export const MainSettings = () => {
     return generalForm.timeFormat === '12h' ? '1:30 PM' : '13:30';
   };
 
-  const handleSaveGeneral = (e) => {
-    e?.preventDefault();
-    setSavedGeneral(generalForm);
-    if (updateSettings) {
-      updateSettings(generalForm);
+  const handleSaveGeneral = async (e) => {
+    e.preventDefault();
+    if (!isGeneralDirty || savingGeneral) return;
+    const changes = Object.fromEntries(Object.entries(generalDraft).filter(([field, value]) => value !== savedGeneral[field]));
+    setSavingGeneral(true);
+    try {
+      await saveCompanyProfile(changes);
+      setGeneralDraft({});
+      toast.success('Company profile and display preferences saved.');
+    } catch (error) {
+      toast.error(error.message || 'Unable to save company profile.');
+    } finally {
+      setSavingGeneral(false);
     }
-    toast.success('Company profile and display preferences saved.');
   };
 
   const handleResetGeneral = () => {
-    setGeneralForm(savedGeneral);
+    setGeneralDraft({});
     if (fileInputRef.current) fileInputRef.current.value = '';
     toast.info('Changes reset.');
   };
@@ -184,20 +202,21 @@ export const MainSettings = () => {
           <Button
             type="button"
             variant="secondary"
-            disabled={!activeDirty}
+            disabled={!activeDirty || savingGeneral}
             onClick={activeTab === 'general' ? handleResetGeneral : handleResetNotif}
             className="text-xs"
           >
             Cancel
           </Button>
           <Button
-            type="button"
-            disabled={!activeDirty}
-            onClick={activeTab === 'general' ? handleSaveGeneral : handleSaveNotif}
+            type={activeTab === 'general' ? 'submit' : 'button'}
+            form={activeTab === 'general' ? 'company-profile-form' : undefined}
+            disabled={!activeDirty || savingGeneral}
+            onClick={activeTab === 'notifications' ? handleSaveNotif : undefined}
             className="flex items-center gap-1.5 text-xs"
           >
             <Check size={16} />
-            Save Changes
+            {savingGeneral ? 'Saving…' : 'Save Changes'}
           </Button>
         </div>
       </div>
@@ -242,7 +261,8 @@ export const MainSettings = () => {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] items-start gap-5">
           {/* Main Form Card */}
           <Card className="p-6">
-            <form onSubmit={handleSaveGeneral}>
+            <form id="company-profile-form" onSubmit={handleSaveGeneral}>
+              <fieldset disabled={savingGeneral} className="min-w-0">
               {/* Header */}
               <div className="pb-5 border-b border-[#edf4f6]">
                 <h2 className="flex items-center gap-2 text-base font-bold text-[#092a32]">
@@ -286,7 +306,7 @@ export const MainSettings = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        setGeneralForm((prev) => ({ ...prev, logoUrl: null }));
+                        changeGeneral('logoUrl', null);
                         if (fileInputRef.current) fileInputRef.current.value = '';
                       }}
                       className="mt-2 text-xs text-[#b65265] hover:underline block"
@@ -307,9 +327,8 @@ export const MainSettings = () => {
                     type="text"
                     required
                     value={generalForm.companyName}
-                    onChange={(e) =>
-                      setGeneralForm({ ...generalForm, companyName: e.target.value })
-                    }
+                    onChange={(e) => changeGeneral('companyName', e.target.value)}
+                    maxLength={150}
                     placeholder="Company name"
                     className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
                   />
@@ -323,9 +342,7 @@ export const MainSettings = () => {
                     type="email"
                     required
                     value={generalForm.workEmail}
-                    onChange={(e) =>
-                      setGeneralForm({ ...generalForm, workEmail: e.target.value })
-                    }
+                    onChange={(e) => changeGeneral('workEmail', e.target.value)}
                     placeholder="hr@example.com"
                     className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
                   />
@@ -338,9 +355,7 @@ export const MainSettings = () => {
                   <input
                     type="tel"
                     value={generalForm.phoneNumber}
-                    onChange={(e) =>
-                      setGeneralForm({ ...generalForm, phoneNumber: e.target.value })
-                    }
+                    onChange={(e) => changeGeneral('phoneNumber', e.target.value)}
                     placeholder="+251 911 123 456"
                     className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
                   />
@@ -353,9 +368,7 @@ export const MainSettings = () => {
                   <input
                     type="text"
                     value={generalForm.website}
-                    onChange={(e) =>
-                      setGeneralForm({ ...generalForm, website: e.target.value })
-                    }
+                    onChange={(e) => changeGeneral('website', e.target.value)}
                     placeholder="www.example.com"
                     className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
                   />
@@ -368,9 +381,8 @@ export const MainSettings = () => {
                   <textarea
                     rows={3}
                     value={generalForm.officeAddress}
-                    onChange={(e) =>
-                      setGeneralForm({ ...generalForm, officeAddress: e.target.value })
-                    }
+                    onChange={(e) => changeGeneral('officeAddress', e.target.value)}
+                    maxLength={500}
                     placeholder="Office location or postal address"
                     className="w-full p-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d] min-h-[88px]"
                   />
@@ -378,6 +390,37 @@ export const MainSettings = () => {
               </div>
 
               <p className="mt-3 text-[11px] text-[#628097]">Fields marked * are required.</p>
+
+              <section className="mt-6 pt-5 border-t border-[#edf4f6]">
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#092a32]">
+                  <Globe size={20} className="text-[#087f6d]" /> Public Website
+                </h2>
+                <p className="mt-1.5 text-xs text-[#628097] leading-[1.7]">
+                  Visitors see your company name, logo, office address, and the public contacts below. Leave a public contact blank to hide it.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-4">
+                  <label className="block text-xs font-semibold text-[#092a32]">
+                    Public email
+                    <input
+                      type="email"
+                      maxLength={254}
+                      value={generalForm.publicEmail}
+                      onChange={(e) => changeGeneral('publicEmail', e.target.value)}
+                      className="mt-1.5 w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
+                    />
+                  </label>
+                  <label className="block text-xs font-semibold text-[#092a32]">
+                    Public helpline
+                    <input
+                      type="tel"
+                      maxLength={40}
+                      value={generalForm.publicHelpline}
+                      onChange={(e) => changeGeneral('publicHelpline', e.target.value)}
+                      className="mt-1.5 w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
+                    />
+                  </label>
+                </div>
+              </section>
 
               {/* Display Preferences Section */}
               <section className="mt-6 pt-5 border-t border-[#edf4f6]">
@@ -395,9 +438,7 @@ export const MainSettings = () => {
                     </label>
                     <select
                       value={generalForm.dateFormat}
-                      onChange={(e) =>
-                        setGeneralForm({ ...generalForm, dateFormat: e.target.value })
-                      }
+                      onChange={(e) => changeGeneral('dateFormat', e.target.value)}
                       className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
                     >
                       {DATE_DISPLAY_FORMATS.map((opt) => (
@@ -414,9 +455,7 @@ export const MainSettings = () => {
                     </label>
                     <select
                       value={generalForm.timeFormat}
-                      onChange={(e) =>
-                        setGeneralForm({ ...generalForm, timeFormat: e.target.value })
-                      }
+                      onChange={(e) => changeGeneral('timeFormat', e.target.value)}
                       className="w-full h-10 px-3 border border-[#d6e4e8] rounded-lg text-xs bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
                     >
                       {TIME_DISPLAY_FORMATS.map((opt) => (
@@ -456,9 +495,10 @@ export const MainSettings = () => {
                   disabled={!isGeneralDirty}
                   className="flex items-center gap-1.5 text-xs"
                 >
-                  <Check size={16} /> Save Changes
+                  <Check size={16} /> {savingGeneral ? 'Saving…' : 'Save Changes'}
                 </Button>
               </div>
+              </fieldset>
             </form>
           </Card>
 

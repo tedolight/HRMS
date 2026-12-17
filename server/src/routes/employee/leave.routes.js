@@ -3,6 +3,7 @@ import { getLeave, submitLeave } from '../../controllers/employee/leave.controll
 
 const router = Router();
 router.get('/', getLeave);
+router.post('/requests', submitLeave);
 router.post('/', submitLeave);
 
 export default router;

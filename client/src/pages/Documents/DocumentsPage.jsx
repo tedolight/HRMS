@@ -13,7 +13,6 @@ import {
 import PageHeader from '@/components/common/PageHeader';
 import SearchBar from '@/components/common/SearchBar';
 import { useAdminSync } from '@/hooks/useAdminSync';
-import { DOCUMENTS } from '@/constants/data';
 import { formatDateShort } from '@/utils/formatters/formatDate';
 import { useLanguage } from '@/context/app/LanguageContext';
 import { toast } from 'sonner';
@@ -26,7 +25,7 @@ export default function DocumentsPage() {
   const [downloadNotice, setDownloadNotice] = useState(null);
 
   const mergedDocs = useMemo(() => {
-    const list = adminDocs.length ? adminDocs : DOCUMENTS;
+    const list = adminDocs;
     return list.map((d) => ({
       id: d.id,
       name: d.name || d.title || 'Official Department Regulation',

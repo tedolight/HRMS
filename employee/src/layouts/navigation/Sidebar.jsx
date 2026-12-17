@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   LayoutDashboard,
   User,
@@ -12,17 +11,29 @@ import {
   Building2,
   Users,
   CalendarCheck,
+  CalendarCheck2,
+  Inbox,
   Bell,
   Lock,
   LogOut,
   X,
 } from 'lucide-react';
-import ROUTES from '../../routes/config/routes';
+import ROUTES, { isHeadDepartmentUser, isHeadUser } from '../../routes/config/routes';
 import useEmployeeStore from '../../store';
 import BrandMark from '../../components/common/BrandMark';
 
-const getNavItems = (isDepartmentHead) =>
-  isDepartmentHead
+const getNavItems = (isDepartmentHead, isHeadDepartment) => {
+  if (isHeadDepartment) {
+    return [
+      { path: ROUTES.HEAD_DEPT_DASHBOARD, label: 'Dashboard', icon: LayoutDashboard, exact: true },
+      { path: ROUTES.HEAD_DEPT_LEAVE_REQUESTS, label: 'Team Leader Leave', icon: CalendarCheck2 },
+      { path: ROUTES.HEAD_DEPT_TEAM_LEADERS, label: 'Team Leaders', icon: Users },
+      { path: ROUTES.HEAD_DEPT_PROFILE, label: 'My Profile', icon: User },
+      { path: ROUTES.HEAD_DEPT_NOTIFICATIONS, label: 'Notifications', icon: Bell },
+      { path: ROUTES.HEAD_DEPT_CHANGE_PASSWORD, label: 'Change Password', icon: Lock },
+    ];
+  }
+  return isDepartmentHead
     ? [
         { path: ROUTES.DEPARTMENT, label: 'Department Dashboard', icon: Building2, exact: true },
         { path: ROUTES.HEAD_PROFILE, label: 'My Profile', icon: User },
@@ -49,6 +60,7 @@ const getNavItems = (isDepartmentHead) =>
         { path: ROUTES.NOTIFICATIONS, label: 'Notifications', icon: Bell },
         { path: ROUTES.CHANGE_PASSWORD, label: 'Change Password', icon: Lock },
       ];
+};
 
 export const Sidebar = ({
   activePath = '/',
@@ -57,8 +69,8 @@ export const Sidebar = ({
   onCloseMobile,
 }) => {
   const { user, signOut } = useEmployeeStore();
-  const isDepartmentHead =
-    user?.role === 'DEPARTMENT_HEAD' || user?.portalRole === 'Head of Department';
+  const isHeadDepartment = isHeadDepartmentUser(user);
+  const isDepartmentHead = !isHeadDepartment && isHeadUser(user);
 
   const handleNav = (path) => {
     onNavigate?.(path);
@@ -70,13 +82,17 @@ export const Sidebar = ({
       {/* Brand Header with exact original text */}
       <div className="p-5 flex items-center justify-between border-b border-[#145341]/60">
         <div className="flex items-center gap-[13px]">
-          <BrandMark className="w-8 h-9 shrink-0 drop-shadow" />
+          <BrandMark className="w-20 h-21 shrink-0 drop-shadow" />
           <div>
             <strong className="block text-[24px] font-[650] tracking-[0.4px] text-[#f4ffff] leading-[1.2]">
               HRMS
             </strong>
             <small className="text-[9px] whitespace-nowrap block text-[#c7dbdc] mt-[3px] tracking-[0.1px]">
-              {isDepartmentHead ? 'Head Portal' : 'Employee Portal'}
+              {isHeadDepartment
+                ? 'Head Department Portal'
+                : isDepartmentHead
+                  ? 'Team Leader Portal'
+                  : 'Employee Portal'}
             </small>
           </div>
         </div>
@@ -93,7 +109,7 @@ export const Sidebar = ({
 
       {/* Nav List */}
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {getNavItems(isDepartmentHead).map((item, idx) => {
+        {getNavItems(isDepartmentHead, isHeadDepartment).map((item, idx) => {
           const Icon = item.icon;
           const itemPath = item.path || `nav-${idx}`;
           const isActive = item.exact
@@ -123,11 +139,13 @@ export const Sidebar = ({
         {isDepartmentHead && (
           <div className="pt-4 mt-4 border-t border-white/10 space-y-1">
             <p className="px-3.5 pb-1.5 text-[10px] font-bold uppercase tracking-[1.4px] text-[#86b9a7]">
-              Department Head
+              Team Leader
             </p>
             {[
               { path: ROUTES.DEPARTMENT_TEAM, label: 'My Team', icon: Users },
               { path: ROUTES.DEPARTMENT_ATTENDANCE, label: 'Team Attendance', icon: CalendarCheck },
+              { path: ROUTES.TEAM_LEADER_LEAVE_REQUESTS, label: 'Leave Requests', icon: CalendarCheck2 },
+              { path: ROUTES.DEPARTMENT_ENQUIRIES, label: 'Public Enquiries', icon: Inbox },
             ].map((item) => {
               const Icon = item.icon;
               const isActive = item.exact
@@ -159,17 +177,31 @@ export const Sidebar = ({
       {/* User Footer with exact original text */}
       <div className="p-3.5 m-3 rounded-xl bg-[#082b2c] border border-white/5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-[#166358] text-white flex items-center justify-center font-bold text-xs shrink-0">
-            {user?.fullName?.charAt(0) || 'T'}
-          </div>
+          {user?.photoUrl ? (
+            <img
+              src={user.photoUrl}
+              alt={user?.fullName || 'Profile'}
+              className="w-8 h-8 rounded-full object-cover shrink-0 border border-white/15"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-[#166358] text-white flex items-center justify-center font-bold text-xs shrink-0">
+              {user?.fullName?.charAt(0) || 'T'}
+            </div>
+          )}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-white truncate">
-              {isDepartmentHead ? 'Head of Department' : (user?.fullName || 'Employee')}
+              {isHeadDepartment
+                ? 'Head Department'
+                : isDepartmentHead
+                  ? 'Team Leader'
+                  : (user?.fullName || 'Employee')}
             </p>
             <p className="text-[10px] text-[#8ea7a5] truncate">
-              {isDepartmentHead
-                ? (user?.fullName || 'Department Head')
-                : `${user?.serialNumber || 'T2323'} · ${user?.department || 'IT'}`}
+              {isHeadDepartment
+                ? (user?.fullName || 'Head Department')
+                : isDepartmentHead
+                  ? (user?.fullName || 'Team Leader')
+                  : `${user?.serialNumber || 'T2323'} · ${user?.department || 'IT'}`}
             </p>
           </div>
         </div>

@@ -6,14 +6,18 @@ import Button from './Button';
 export const ConfirmationModal = ({
   isOpen,
   onClose,
+  onCancel,
   onConfirm,
   title = 'Confirm Action',
-  message = 'Are you sure you want to proceed with this action? This operation cannot be undone.',
-  confirmText = 'Confirm',
+  message,
+  children,
+  confirmLabel,
+  confirmText = confirmLabel || 'Confirm',
   cancelText = 'Cancel',
   variant = 'danger',
   loading = false,
 }) => {
+  const close = onClose || onCancel;
   const getIcon = () => {
     switch (variant) {
       case 'danger':
@@ -40,11 +44,11 @@ export const ConfirmationModal = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={close}
       maxWidth="max-w-md"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={loading}>
+          <Button variant="secondary" onClick={close} disabled={loading}>
             {cancelText}
           </Button>
           <Button
@@ -62,9 +66,9 @@ export const ConfirmationModal = ({
         <h4 className="text-lg font-bold text-[#092a32] mt-4 mb-1.5 tracking-tight">
           {title}
         </h4>
-        <p className="text-xs text-[#628097] leading-relaxed max-w-sm">
-          {message}
-        </p>
+        <div className="text-xs text-[#628097] leading-relaxed max-w-sm">
+          {message ?? children ?? 'Are you sure you want to proceed with this action? This operation cannot be undone.'}
+        </div>
       </div>
     </Modal>
   );

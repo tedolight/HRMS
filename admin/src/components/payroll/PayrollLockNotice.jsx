@@ -1,14 +1,14 @@
 import React from 'react';
 import { Shield } from 'lucide-react';
 import Button from '../common/Button';
-import { monthLabel } from '../../utils/payrollCalculations';
+import { currentPayrollMonth, monthLabel } from '../../utils/payrollCalculations';
 
 export default function PayrollLockNotice({
   run,
-  currentMonth = '2026-11',
+  currentMonth = currentPayrollMonth(),
   onMonthChange,
 }) {
-  if (!run || run.status === 'GENERATED') return null;
+  if (!run || ['DRAFT', 'GENERATED'].includes(run.status)) return null;
 
   const reason = run.status === 'PAID' ? 'paid' : 'forwarded to Finance';
 

@@ -18,10 +18,12 @@ import { PageContainer, PageItem } from '../../components/common/PageTransition'
 import { toast } from 'sonner';
 
 const AUDIENCES = [
-  { value: 'All Staff', label: 'All Staff & Public', badge: 'bg-[#e0f5ed] text-[#076755]' },
-  { value: 'Internal Employees', label: 'Internal Employees', badge: 'bg-[#e0ecfc] text-[#245389]' },
-  { value: 'Department Heads', label: 'Department Heads Only', badge: 'bg-[#f0e8fb] text-[#6d45a3]' },
+  { value: 'EMPLOYEES', label: 'All Staff', badge: 'bg-[#e0ecfc] text-[#245389]' },
+  { value: 'DEPARTMENT_HEAD', label: 'Team Leaders Only', badge: 'bg-[#f0e8fb] text-[#6d45a3]' },
+  { value: 'PUBLIC', label: 'Public Website & Staff', badge: 'bg-[#e0f5ed] text-[#076755]' },
 ];
+
+const emptyAnnouncement = { title: '', category: 'General', author: 'HR Management', audience: 'EMPLOYEES', message: '' };
 
 export const Announcements = () => {
   const storeAnnouncements = useAdminStore((state) => state.announcements) || [];
@@ -31,52 +33,16 @@ export const Announcements = () => {
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [removing, setRemoving] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [formData, setFormData] = useState({
-    title: '',
-    category: 'General',
-    author: 'HR Management',
-    audience: 'All Staff',
-    date: '2026-11-20',
-    message: '',
-  });
-
-  // Default mock notices if store is empty
-  const defaultAnnouncements = useMemo(() => {
-    if (storeAnnouncements.length > 0) return storeAnnouncements;
-    return [
-      {
-        id: 'ANN-01',
-        title: 'Upcoming National Holiday Schedule - Ethiopian Calendar',
-        audience: 'All Staff',
-        author: 'HR Executive Office',
-        date: '2026-11-18',
-        message: 'Official office closure announcement for public civil servants during the upcoming regional anniversary week.',
-      },
-      {
-        id: 'ANN-02',
-        title: 'Mandatory Cybersecurity Compliance Refresher Workshop',
-        audience: 'Internal Employees',
-        author: 'Quality Assurance Division',
-        date: '2026-11-14',
-        message: 'All technical staff are requested to attend the online compliance briefing on institutional data governance.',
-      },
-      {
-        id: 'ANN-03',
-        title: 'Quarterly Departmental Budget Planning & Asset Audits',
-        audience: 'Department Heads',
-        author: 'Finance & Administration',
-        date: '2026-11-05',
-        message: 'HODs must submit quarterly asset allocation requests and personnel recruitment targets by Friday.',
-      },
-    ];
-  }, [storeAnnouncements]);
+  const [formData, setFormData] = useState(emptyAnnouncement);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return defaultAnnouncements.filter((a) => {
+    return storeAnnouncements.filter((a) => {
       return (
         !q ||
         a.title?.toLowerCase().includes(q) ||
@@ -85,7 +51,7 @@ export const Announcements = () => {
         a.author?.toLowerCase().includes(q)
       );
     });
-  }, [defaultAnnouncements, search]);
+  }, [storeAnnouncements, search]);
 
   // Pagination
   const totalItems = filtered.length;
@@ -95,33 +61,34 @@ export const Announcements = () => {
   const startItem = totalItems ? (activePage - 1) * pageSize + 1 : 0;
   const endItem = Math.min(activePage * pageSize, totalItems);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    const newNotice = {
-      ...formData,
-      id: `ANN-${Date.now().toString().slice(-4)}`,
-    };
-    if (addAnnouncement) {
-      addAnnouncement(newNotice);
+    if (saving) return;
+    setSaving(true);
+    try {
+      const notice = await addAnnouncement(formData);
+      toast.success(`Announcement "${notice.title}" published.`);
+      setModalOpen(false);
+      setFormData(emptyAnnouncement);
+    } catch (error) {
+      toast.error(error.message || 'Unable to publish the announcement.');
+    } finally {
+      setSaving(false);
     }
-    toast.success(`Announcement "${newNotice.title}" published.`);
-    setModalOpen(false);
-    setFormData({
-      title: '',
-      category: 'General',
-      author: 'HR Management',
-      audience: 'All Staff',
-      date: '2026-11-20',
-      message: '',
-    });
   };
 
-  const handleConfirmDelete = () => {
-    if (removing && deleteAnnouncement) {
-      deleteAnnouncement(removing.id);
+  const handleConfirmDelete = async () => {
+    if (!removing || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteAnnouncement(removing.id);
       toast.success(`Announcement "${removing.title}" removed.`);
+      setRemoving(null);
+    } catch (error) {
+      toast.error(error.message || 'Unable to remove the announcement.');
+    } finally {
+      setDeleting(false);
     }
-    setRemoving(null);
   };
 
   return (
@@ -230,7 +197,7 @@ export const Announcements = () => {
                     </td>
                     <td className="py-3.5 px-3.5">
                       <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold ${badgeColor}`}>
-                        {a.audience}
+                        {audObj?.label || a.audience}
                       </span>
                     </td>
                     <td className="py-3.5 px-3.5 text-[#466b82] text-xs font-medium">
@@ -322,9 +289,9 @@ export const Announcements = () => {
       {modalOpen && (
         <Modal
           isOpen={modalOpen}
-          onClose={() => setModalOpen(false)}
+          onClose={saving ? undefined : () => setModalOpen(false)}
           title="Post New Department Announcement"
-          subtitle="Publish an official bulletin notice to staff dashboards and public web portal"
+          subtitle="Choose Public Website & Staff to publish on the public portal."
           maxWidth="max-w-md"
         >
           <form onSubmit={handleSave} className="space-y-4 py-2 text-xs">
@@ -389,11 +356,11 @@ export const Announcements = () => {
             </div>
 
             <ModalActions>
-              <Button variant="secondary" size="sm" type="button" onClick={() => setModalOpen(false)}>
+              <Button variant="secondary" size="sm" type="button" disabled={saving} onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" type="submit">
-                Publish Notice
+              <Button variant="primary" size="sm" type="submit" disabled={saving}>
+                {saving ? 'Publishing…' : 'Publish Notice'}
               </Button>
             </ModalActions>
           </form>
@@ -409,7 +376,8 @@ export const Announcements = () => {
           confirmText="Delete Notice"
           cancelText="Cancel"
           onConfirm={handleConfirmDelete}
-          onCancel={() => setRemoving(null)}
+          onCancel={() => { if (!deleting) setRemoving(null); }}
+          loading={deleting}
         />
       )}
     </PageContainer>

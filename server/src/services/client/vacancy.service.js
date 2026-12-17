@@ -1,4 +1,4 @@
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from "../../models/dataStore.js";
 
 export class VacancyService {
   static getVacancies(filters = {}) {
@@ -17,4 +17,3 @@ export class VacancyService {
     return dataStore.getVacancyDepartments();
   }
 }
-

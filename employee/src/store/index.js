@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { API_BASE_URL } from '../config/api.js'
+import { API_BASE_URL, USE_DEMO_API } from '../config/api.js'
 
 const INITIAL_NOTIFICATIONS = [
   {
@@ -27,6 +27,7 @@ const INITIAL_NOTIFICATIONS = [
     type: 'reward',
   },
 ]
+const defaultNotifications = USE_DEMO_API ? INITIAL_NOTIFICATIONS : []
 
 export const useEmployeeStore = create((set, get) => ({
   user: null,
@@ -42,7 +43,7 @@ export const useEmployeeStore = create((set, get) => ({
   leaveDirty: false,
   reportBusy: false,
   reportDirty: false,
-  notifications: INITIAL_NOTIFICATIONS,
+  notifications: defaultNotifications,
   searchQuery: '',
   setSearchQuery: (searchQuery) => set({ searchQuery }),
   signOut: () => {
@@ -51,7 +52,7 @@ export const useEmployeeStore = create((set, get) => ({
       window.localStorage.removeItem('hrms_employee_id')
     }
     fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {})
-    set({ user: null })
+    set({ user: null, notifications: defaultNotifications })
   },
   setReportBusy: (reportBusy) => set({ reportBusy }),
   setReportDirty: (reportDirty) => set({ reportDirty }),
@@ -64,17 +65,16 @@ export const useEmployeeStore = create((set, get) => ({
   setPasswordDirty: (passwordDirty) => set({ passwordDirty }),
   setNotice: (notice) => set({ notice }),
   fetchNotifications: async () => {
+    const user = get().user
+    if (!user) return
     try {
       const resp = await fetch(`${API_BASE_URL}/notifications`, { credentials: 'include' })
       if (!resp.ok) return
       const data = await resp.json()
       const list = Array.isArray(data) ? data : data?.data
-      if (Array.isArray(list)) {
-        const filtered = list.filter(
-          (n) => !n.audience || n.audience === 'ALL' || n.audience === 'EMPLOYEE',
-        )
+      if (Array.isArray(list) && get().user === user) {
         set({
-          notifications: filtered.map((n) => ({
+          notifications: list.map((n) => ({
             ...n,
             date: n.date || (n.createdAt ? String(n.createdAt).slice(0, 10) : ''),
             time: n.time || (n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''),
@@ -120,6 +120,9 @@ export const useEmployeeStore = create((set, get) => ({
       phase: 'ready',
       sessionError: '',
       notice: user ? state.notice : '',
+      notifications: user?.id === state.user?.id && user?.role === state.user?.role
+        ? state.notifications
+        : defaultNotifications,
     }))
   },
   setSessionError: (message) => set({ user: null, phase: 'error', sessionError: message }),

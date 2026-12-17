@@ -17,53 +17,36 @@ import useAdminStore from '../../store';
 export const LateArrivals = () => {
   const employees = useAdminStore((state) => state.employees) || [];
   const departments = useAdminStore((state) => state.departments) || [];
+  const attendanceRecords = useAdminStore((state) => state.attendanceRecords) || [];
+  const attendanceSettings = useAdminStore((state) => state.attendanceSettings) || {};
 
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Late arrival records
+  // Late arrival records from database
   const lateRecords = useMemo(() => {
-    return [
-      {
-        id: 'late-1',
-        employeeId: '2121',
-        name: 'Tsedeke Wondimu',
-        department: 'Cybersecurity & Quality Assurance',
-        date: '2026-11-23',
-        checkIn: '08:42 AM',
-        expectedStart: '08:00 AM',
-        lateMinutes: 27,
-        checkInIp: '196.188.12.8',
-        verification: 'Verified',
-      },
-      {
-        id: 'late-2',
-        employeeId: '2121',
-        name: 'Tsedeke Wondimu',
-        department: 'Cybersecurity & Quality Assurance',
-        date: '2026-11-20',
-        checkIn: '08:35 AM',
-        expectedStart: '08:00 AM',
-        lateMinutes: 20,
-        checkInIp: '196.188.12.8',
-        verification: 'Verified',
-      },
-      {
-        id: 'late-3',
-        employeeId: 'HD-IT-001',
-        name: 'Sisay Kebede',
-        department: 'Hadiya Science Information Technology',
-        date: '2026-11-19',
-        checkIn: '08:24 AM',
-        expectedStart: '08:00 AM',
-        lateMinutes: 9,
-        checkInIp: '196.188.12.4',
-        verification: 'Verified',
-      },
-    ];
-  }, []);
+    const empMap = new Map(employees.map((e) => [String(e.id), e]));
+    return attendanceRecords
+      .filter((r) => String(r.status || '').toLowerCase() === 'late' || Number(r.lateMinutes) > 0)
+      .map((r, idx) => {
+        const emp = empMap.get(String(r.employeeId ?? ''));
+        return {
+          id: r.id ?? `late-${r.employeeId}-${r.date}-${idx}`,
+          employeeId: String(r.employeeId ?? ''),
+          name: r.name || r.employeeName || emp?.name || String(r.employeeId ?? ''),
+          department: r.department || emp?.department || 'Unassigned',
+          date: String(r.date || '').slice(0, 10),
+          checkIn: r.checkIn || '—',
+          expectedStart: attendanceSettings.startTime || '08:00 AM',
+          lateMinutes: Number(r.lateMinutes) || 0,
+          checkInIp: r.checkInIp || '—',
+          verification: r.checkInVerification || 'Verified',
+        };
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [attendanceRecords, employees, attendanceSettings]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -104,7 +87,7 @@ export const LateArrivals = () => {
               Late Arrivals
             </h1>
             <p className="text-xs text-[#628097] mt-0.5">
-              Review late attendance days for employees and Heads of Departments.
+              Review late attendance days for employees and Team Leaders.
             </p>
           </div>
         </div>

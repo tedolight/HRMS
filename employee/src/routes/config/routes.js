@@ -13,39 +13,75 @@ export const ROUTES = {
   VACANCIES: '/employee/vacancies',
   NOTIFICATIONS: '/employee/notifications',
   CHANGE_PASSWORD: '/employee/change-password',
-  // Department Head routes — all under /head/* namespace
-  DEPARTMENT: '/head/dashboard',
-  DEPARTMENT_TEAM: '/head/team',
-  DEPARTMENT_TEAM_ADD: '/head/team/add',
-  DEPARTMENT_ATTENDANCE: '/head/team-attendance',
-  // Head mirrors of regular pages
-  HEAD_PROFILE: '/head/profile',
-  HEAD_ATTENDANCE: '/head/my-attendance',
-  HEAD_PAYROLL: '/head/payroll',
-  HEAD_LEAVE: '/head/leave',
-  HEAD_LEAVE_REQUEST: '/head/leave/request',
-  HEAD_CAREER: '/head/milestones',
-  HEAD_REWARDS: '/head/rewards',
-  HEAD_REPORTS: '/head/reports',
-  HEAD_VACANCIES: '/head/vacancies',
-  HEAD_NOTIFICATIONS: '/head/notifications',
-  HEAD_CHANGE_PASSWORD: '/head/change-password',
+  // Team Leader routes — all under /team-leader/* namespace
+  DEPARTMENT: '/team-leader/dashboard',
+  DEPARTMENT_TEAM: '/team-leader/team',
+  DEPARTMENT_TEAM_ADD: '/team-leader/team/add',
+  DEPARTMENT_ATTENDANCE: '/team-leader/team-attendance',
+  DEPARTMENT_ENQUIRIES: '/team-leader/enquiries',
+  TEAM_LEADER_LEAVE_REQUESTS: '/team-leader/leave-requests',
+  // Head Department routes — all under /head-department/* namespace
+  HEAD_DEPT_DASHBOARD: '/head-department/dashboard',
+  HEAD_DEPT_LEAVE_REQUESTS: '/head-department/leave-requests',
+  HEAD_DEPT_TEAM_LEADERS: '/head-department/team-leaders',
+  HEAD_DEPT_PROFILE: '/head-department/profile',
+  HEAD_DEPT_NOTIFICATIONS: '/head-department/notifications',
+  HEAD_DEPT_CHANGE_PASSWORD: '/head-department/change-password',
+  // Team Leader mirrors of regular pages
+  HEAD_PROFILE: '/team-leader/profile',
+  HEAD_ATTENDANCE: '/team-leader/my-attendance',
+  HEAD_PAYROLL: '/team-leader/payroll',
+  HEAD_LEAVE: '/team-leader/leave',
+  HEAD_LEAVE_REQUEST: '/team-leader/leave/request',
+  HEAD_CAREER: '/team-leader/milestones',
+  HEAD_REWARDS: '/team-leader/rewards',
+  HEAD_REPORTS: '/team-leader/reports',
+  HEAD_VACANCIES: '/team-leader/vacancies',
+  HEAD_NOTIFICATIONS: '/team-leader/notifications',
+  HEAD_CHANGE_PASSWORD: '/team-leader/change-password',
 };
 
 export const isHeadUser = (user) =>
-  user?.role === 'DEPARTMENT_HEAD' || user?.portalRole === 'Head of Department';
+  user?.role === 'DEPARTMENT_HEAD' ||
+  user?.portalRole === 'Team Leader' ||
+  user?.portalRole === 'Head of Department';
+
+export const isHeadDepartmentUser = (user) =>
+  user?.role === 'HEAD_DEPARTMENT' ||
+  user?.portalRole === 'Head Department';
+
+export const getEnquiryPath = (notification) =>
+  notification.type === 'enquiry' && notification.ticketId
+    ? `${ROUTES.DEPARTMENT_ENQUIRIES}?ticket=${encodeURIComponent(notification.ticketId)}`
+    : null;
 
 export const resolvePortalPath = (path, user) => {
   if (!path || path === ROUTES.LOGIN) {
     return path;
   }
 
+  const headDept = isHeadDepartmentUser(user);
   const head = isHeadUser(user);
-  if (head && path.startsWith('/head/')) return path;
-  if (!head && path.startsWith('/employee/')) return path;
+  if (headDept && path.startsWith('/head-department/')) return path;
+  if (head && path.startsWith('/team-leader/')) return path;
+  if (!headDept && !head && path.startsWith('/employee/')) return path;
 
-  // Normalize /employee/* or /head/* base segment if switching or resolving
-  const normalized = path.replace(/^\/(employee|head)/, '') || '/';
+  // Normalize /employee/*, /team-leader/*, /head-department/*, or legacy /head/* base segment
+  const normalized = path.replace(/^\/(employee|team-leader|head-department|head)/, '') || '/';
+
+  if (headDept) {
+    const headDeptMap = {
+      '/dashboard': ROUTES.HEAD_DEPT_DASHBOARD,
+      '/leave-requests': ROUTES.HEAD_DEPT_LEAVE_REQUESTS,
+      '/team-leaders': ROUTES.HEAD_DEPT_TEAM_LEADERS,
+      '/profile': ROUTES.HEAD_DEPT_PROFILE,
+      '/notifications': ROUTES.HEAD_DEPT_NOTIFICATIONS,
+      '/change-password': ROUTES.HEAD_DEPT_CHANGE_PASSWORD,
+      '/security': ROUTES.HEAD_DEPT_CHANGE_PASSWORD,
+      '/profile/security': ROUTES.HEAD_DEPT_CHANGE_PASSWORD,
+    };
+    return headDeptMap[normalized] || ROUTES.HEAD_DEPT_DASHBOARD;
+  }
 
   if (head) {
     const headMap = {
@@ -59,7 +95,7 @@ export const resolvePortalPath = (path, user) => {
       '/milestones': ROUTES.HEAD_CAREER,
       '/rewards': ROUTES.HEAD_REWARDS,
       '/reports': ROUTES.HEAD_REPORTS,
-      '/reports/history': '/head/reports/history',
+      '/reports/history': '/team-leader/reports/history',
       '/vacancies': ROUTES.HEAD_VACANCIES,
       '/notifications': ROUTES.HEAD_NOTIFICATIONS,
       '/change-password': ROUTES.HEAD_CHANGE_PASSWORD,
@@ -67,7 +103,7 @@ export const resolvePortalPath = (path, user) => {
       '/profile/security': ROUTES.HEAD_CHANGE_PASSWORD,
     };
     if (headMap[normalized]) return headMap[normalized];
-    if (normalized.startsWith('/payroll/')) return `/head${normalized}`;
+    if (normalized.startsWith('/payroll/')) return `/team-leader${normalized}`;
     return path;
   }
 

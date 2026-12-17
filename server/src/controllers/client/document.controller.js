@@ -24,7 +24,7 @@ export const getDocumentById = async (req, res) => {
 export const recordDownload = async (req, res) => {
   try {
     const { id } = req.params;
-    const doc = DocumentService.recordDownload(id);
+    const doc = await DocumentService.recordDownload(id);
     return sendSuccess(res, doc, 'Download logged successfully.');
   } catch (error) {
     return sendError(res, error.message, 404);

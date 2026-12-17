@@ -1,5 +1,19 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import api from '../services/api/api';
+
+// These lists are loaded from MariaDB after sign-in.
+const serverLists = [
+  'departments', 'employees', 'grades', 'careerMilestones', 'rewards', 'disciplinaryActions',
+  'announcements', 'reports', 'documents', 'services', 'leaveRequests', 'attendanceRecords',
+  'payrollRuns', 'jobs', 'applicants', 'notifications',
+];
+
+let hydratingUser;
+const refreshedStatus = (previous, received) => {
+  if (received) return 'ready';
+  return ['ready', 'stale'].includes(previous) ? 'stale' : 'unavailable';
+};
 
 const ADMIN_API_BASE = import.meta.env.VITE_API_URL
   ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/admin`
@@ -15,160 +29,21 @@ function syncAdminApi(path, method = 'POST', body = undefined) {
   }).catch(() => null);
 }
 
-const initialDepartments = [
-  { id: 5, name: 'Cybersecurity & Quality Assurance', code: 'CQA', headId: '2121', status: 'Active' },
-  { id: 4, name: 'Database & Cloud Administration', code: 'DCA', headId: 'Epy123', status: 'Active' },
-  { id: 1, name: 'Hadiya Science Information Technology', code: 'HSIT', headId: 'HD-IT-001', status: 'Active' },
-  { id: 3, name: 'Network & Infrastructure', code: 'NET', headId: '', status: 'Active' },
-  { id: 11, name: 'Software Engineering', code: 'SWE', headId: '', status: 'Active' },
-];
-
-const initialEmployees = [
-  {
-    id: 'HD-IT-001',
-    firstName: 'Sisay',
-    lastName: 'Kebede',
-    name: 'Sisay Kebede',
-    email: 'emp001',
-    phone: '+251 95 567 8901',
-    department: 'Hadiya Science Information Technology',
-    departmentId: 1,
-    designation: 'IT Director & Systems Lead',
-    qualification: 'MSc in Computer Science',
-    grade: 'Grade III (Senior)',
-    employmentType: 'Permanent',
-    status: 'Active',
-    joinDate: '2022-01-13',
-    hiredDate: '2022-01-13',
-    salary: 16500,
-    basicSalary: 16500,
-    portalRole: 'Head of Department',
-  },
-  {
-    id: '2121',
-    firstName: 'Tsedeke',
-    lastName: 'Wondimu',
-    name: 'Tsedeke Wondimu',
-    email: 'Tesfaye',
-    phone: '+251 94 456 7890',
-    department: 'Cybersecurity & Quality Assurance',
-    departmentId: 5,
-    designation: 'Quality Assurance Officer',
-    qualification: 'BCS',
-    grade: 'Grade IV',
-    employmentType: 'Permanent',
-    status: 'Active',
-    joinDate: '2026-10-22',
-    hiredDate: '2026-10-22',
-    salary: 24000,
-    basicSalary: 24000,
-    portalRole: 'Employee',
-  },
-  {
-    id: '5601',
-    firstName: 'Tesfaye',
-    lastName: 'Alemayew',
-    name: 'Tesfaye Alemayew',
-    email: 'alemayeh150@gmail.com',
-    phone: '+251 93 345 6789',
-    department: 'Software Engineering',
-    departmentId: 11,
-    designation: 'Senior Software Engineer',
-    qualification: 'BCS',
-    grade: 'Grade IV',
-    employmentType: 'Permanent',
-    status: 'Active',
-    joinDate: '2026-10-21',
-    hiredDate: '2026-10-21',
-    salary: 24000,
-    basicSalary: 24000,
-    portalRole: 'Employee',
-  },
-  {
-    id: 'Epy123',
-    firstName: 'Besufekad',
-    lastName: 'Ermias',
-    name: 'Besufekad Ermias',
-    email: 'babi',
-    phone: '+251 91 123 4567',
-    department: 'Database & Cloud Administration',
-    departmentId: 4,
-    designation: 'Database & Cloud Administrator',
-    qualification: 'Diploma',
-    grade: 'Grade II (Associate)',
-    employmentType: 'Permanent',
-    status: 'Active',
-    joinDate: '2026-10-30',
-    hiredDate: '2026-10-30',
-    salary: 11200,
-    basicSalary: 11200,
-    portalRole: 'HR Manager',
-  },
-  {
-    id: 'T2323',
-    firstName: 'Tedwodros',
-    lastName: 'Kifle',
-    name: 'Tedwodros Kifle',
-    email: 'tiblet',
-    phone: '+251 92 234 5678',
-    department: 'Cybersecurity & Quality Assurance',
-    departmentId: 5,
-    designation: 'Cybersecurity Analyst',
-    qualification: 'Bcs',
-    grade: 'Grade II (Associate)',
-    employmentType: 'Permanent',
-    status: 'Active',
-    joinDate: '2026-10-24',
-    hiredDate: '2026-10-24',
-    salary: 11200,
-    basicSalary: 11200,
-    portalRole: 'Employee',
-  },
-];
-
-const initialGrades = [
-  { id: 'GR-1', name: 'Executive-I', code: 'EX-1', salary: 24500, category: 'Executive', staffCount: 1 },
-  { id: 'GR-2', name: 'Executive-II', code: 'EX-2', salary: 22000, category: 'Executive', staffCount: 1 },
-  { id: 'GR-3', name: 'Senior-I', code: 'SR-1', salary: 15800, category: 'Technical Specialist', staffCount: 1 },
-  { id: 'GR-4', name: 'Senior-II', code: 'SR-2', salary: 18200, category: 'Technical Specialist', staffCount: 1 },
-  { id: 'GR-5', name: 'Managerial-I', code: 'MG-1', salary: 16500, category: 'Operations & Management', staffCount: 1 },
-  { id: 'GR-6', name: 'Standard Professional', code: 'SP-1', salary: 11200, category: 'Civil Service', staffCount: 0 },
-];
-
-const initialCareerMilestones = [
-  { id: 'CM-1', employeeId: 'EMP-1001', employeeName: 'Michael Chen', milestoneType: 'promotion', previousGrade: 'Executive-II', newGrade: 'Executive-I', effectiveDate: '2026-03-01', description: 'Promoted to Director of Cloud Systems following departmental review.', status: 'HISTORICAL' },
-  { id: 'CM-2', employeeId: 'EMP-1002', employeeName: 'Sarah Jenkins', milestoneType: 'step_increment', previousGrade: 'Senior-I', newGrade: 'Senior-II', effectiveDate: '2026-01-15', description: 'Annual civil service step increment and performance appraisal approval.', status: 'HISTORICAL' },
-];
-
-const initialRewards = [
-  { id: 'REW-1', employeeId: 'EMP-1001', employeeName: 'Michael Chen', department: 'Database & Cloud Systems', title: 'Institutional Innovation Award', category: 'Innovation', date: '2026-10-20', description: 'Led successful modernization and zero-downtime database migration.' },
-  { id: 'REW-2', employeeId: 'EMP-1003', employeeName: 'Abebe Kebede', department: 'Systems Engineering & Security', title: 'Cybersecurity Excellence Recognition', category: 'Excellence', date: '2026-09-15', description: 'Zero incidents in institutional security audits for two consecutive cycles.' },
-];
-
-const initialDiscipline = [
-  { id: 'DIS-1', employeeId: 'EMP-1004', employeeName: 'Almaz Tadesse', department: 'Administration & HR Services', violation: 'Late filing of quarterly audit report', sanction: 'Formal Written Warning', date: '2026-08-10', status: 'Resolved' },
-];
-
-const initialAnnouncements = [
-  { id: 'ANN-1', title: 'Official Launch of the Hadiya Science HRMS Admin Command Center', category: 'General', author: 'Besufekad Ermias', audience: 'All Departments', date: '2026-11-01', message: 'The integrated human resource management portal is live for civil workforce logistics and payroll.' },
-  { id: 'ANN-2', title: 'Annual Performance Appraisal Cycle 2026-Q4', category: 'HR Operations', author: 'HR Department', audience: 'Department Heads & Supervisors', date: '2026-11-15', message: 'All department heads must finalize and submit employee performance evaluations by Dec 15.' },
-];
-
-const initialReports = [
-  { id: 'REP-101', title: 'Q3 Personnel Payroll & Deductions Summary', category: 'Payroll & Finance', submittedBy: 'Dawit Mengistu', date: '2026-11-18', status: 'Approved', fileSize: '1.4 MB' },
-  { id: 'REP-102', title: 'Annual Civil Service Workforce Distribution Analysis', category: 'Workforce', submittedBy: 'Almaz Tadesse', date: '2026-11-20', status: 'Published', fileSize: '2.8 MB' },
-];
-
-const initialDocuments = [
-  { id: 'DOC-1', title: 'Institutional IT Security Policy & Compliance Standards 2026', category: 'Directives', audience: 'Public & Staff', fileType: 'PDF', fileSize: '3.2 MB', publishedDate: '2026-10-05' },
-  { id: 'DOC-2', title: 'Civil Service Human Resource Guideline & Leave Regulations', category: 'Regulations', audience: 'All Personnel', fileType: 'PDF', fileSize: '1.8 MB', publishedDate: '2026-09-12' },
-];
-
-const initialServices = [
-  { id: 'SRV-1', name: 'Government Cloud Infrastructure Provisioning', type: 'INFRASTRUCTURE', audience: 'Public Institutions', status: 'Published', description: 'Managed virtual machines and secure database instances for public sector agencies.' },
-  { id: 'SRV-2', name: 'Advanced Cybersecurity Awareness & Readiness Workshop', type: 'TRAINING', audience: 'Civil Servants', status: 'Published', description: 'Quarterly training program in phishing defense, endpoint security, and compliance.' },
-  { id: 'SRV-3', name: 'Public Digital Identity & Authentication Gateway', type: 'INTEGRATION', audience: 'Developers & Agencies', status: 'Published', description: 'Standardized OAuth2/OIDC integration API for civil authority verification.' },
-];
+function applyWorkforceChanges(employees, departments, changes) {
+  if (!changes) return { employees, departments };
+  const employeeChanges = new Map(changes.employees.map(({ id, ...fields }) => [String(id), fields]));
+  const heads = new Map(changes.departments.map(({ id, headId }) => [String(id), headId]));
+  return {
+    employees: employeeChanges.size ? employees.map((employee) => {
+      const fields = employeeChanges.get(String(employee.id));
+      return fields ? { ...employee, ...fields } : employee;
+    }) : employees,
+    departments: heads.size ? departments.map((department) => {
+      const id = String(department.id);
+      return heads.has(id) ? { ...department, headId: heads.get(id) } : department;
+    }) : departments,
+  };
+}
 
 const initialLeaveSettings = {
   defaultEntitlement: 90,
@@ -177,45 +52,6 @@ const initialLeaveSettings = {
   noticeDays: 0,
   requireRejectionReason: true,
 };
-
-const initialLeaveRequests = [
-  {
-    id: "LV-001",
-    employeeId: "5601",
-    employeeName: "Tesfaye Alemayew",
-    name: "Tesfaye Alemayew",
-    department: "Software Engineering",
-    startDate: "2026-10-31",
-    endDate: "2026-11-06",
-    daysRequested: 7,
-    reason: "Official annual leave",
-    status: "APPROVED",
-  },
-  {
-    id: "LV-002",
-    employeeId: "Epy123",
-    employeeName: "Besufekad Ermias",
-    name: "Besufekad Ermias",
-    department: "Database & Cloud Administration",
-    startDate: "2026-11-30",
-    endDate: "2026-12-29",
-    daysRequested: 30,
-    reason: "Official annual leave",
-    status: "REJECTED",
-  },
-  {
-    id: "LV-003",
-    employeeId: "T2323",
-    employeeName: "Tedwodros Kifle",
-    name: "Tedwodros Kifle",
-    department: "Cybersecurity & Quality Assurance",
-    startDate: "2026-10-29",
-    endDate: "2026-11-27",
-    daysRequested: 30,
-    reason: "Official annual leave",
-    status: "APPROVED",
-  },
-];
 
 const initialLeaveBalances = [
   { employeeId: "5601", yearStart: "2026-09-11", accrued: 90, used: 7, remaining: 83 },
@@ -228,23 +64,23 @@ const initialLeaveBalances = [
 export const useAdminStore = create(
   persist(
     (set, get) => ({
-      adminUser: {
-        id: 'ADM-01',
-        name: 'Besufekad Ermias',
-        email: 'besufekad.ermias@hadiya.gov.et',
-        role: 'HR Manager',
-        department: 'Administration & HR Services',
-        loginEmail: 'besufekad.ermias@hadiya.gov.et',
-        profile: { fullName: 'Besufekad Ermias' },
-      },
-      setAdminUser: (adminUser) => set({
-        adminUser: adminUser ? { ...adminUser, role: adminUser.role === 'Super Admin' ? 'HR Admin' : (adminUser.role || 'HR Admin') } : adminUser,
-      }),
+      adminUser: null,
+      dashboardStatus: 'loading',
+      payrollStatus: 'loading',
+      setAdminUser: (adminUser) => set((state) => state.adminUser?.id === adminUser?.id
+        ? { adminUser }
+        : {
+          adminUser,
+          dashboardStatus: 'loading',
+          payrollStatus: 'loading',
+          ...Object.fromEntries(serverLists.map((key) => [key, []])),
+          gradeStatus: 'loading',
+        }),
 
-      departments: initialDepartments,
+      departments: [],
       departmentChanges: [],
-      addDepartment: (dept) => {
-        const created = { ...dept, id: dept.id || `dept-${Date.now()}`, employeesCount: 0 };
+      addDepartment: async (dept) => {
+        const { data: created } = await api.post('/admin/departments', dept);
         const change = {
           id: `chg-${Date.now()}`,
           title: `Created ${created.name}`,
@@ -255,23 +91,28 @@ export const useAdminStore = create(
           departments: [...state.departments, created],
           departmentChanges: [change, ...(state.departmentChanges || [])].slice(0, 15),
         }));
-        syncAdminApi('/departments', 'POST', created);
+        return created;
       },
-      updateDepartment: (id, updated) => {
+      updateDepartment: async (id, changes) => {
+        const { data: updated, metadata } = await api.put(`/admin/departments/${encodeURIComponent(id)}`, changes);
         const prev = (get().departments || []).find((d) => String(d.id) === String(id));
         const change = {
           id: `chg-${Date.now()}`,
           title: `Updated ${updated.name || prev?.name || 'Department'}`,
-          description: updated.headId && updated.headId !== prev?.headId
+          description: String(updated.headId ?? '') !== String(prev?.headId ?? '')
             ? 'Department details and leadership updated.'
             : 'Department profile or status updated.',
           timestamp: new Date().toISOString(),
         };
         set((state) => ({
-          departments: state.departments.map((d) => (d.id === id ? { ...d, ...updated } : d)),
+          ...applyWorkforceChanges(
+            state.employees,
+            state.departments.map((d) => (String(d.id) === String(id) ? { ...d, ...updated } : d)),
+            metadata?.workforceChanges,
+          ),
           departmentChanges: [change, ...(state.departmentChanges || [])].slice(0, 15),
         }));
-        syncAdminApi(`/departments/${id}`, 'PUT', updated);
+        return updated;
       },
       deleteDepartment: (id) => {
         const prev = (get().departments || []).find((d) => String(d.id) === String(id));
@@ -288,9 +129,9 @@ export const useAdminStore = create(
         syncAdminApi(`/departments/${id}`, 'DELETE');
       },
 
-      employees: initialEmployees,
-      addEmployee: (emp) => {
-        const created = { ...emp, id: emp.id || `EMP-${Math.floor(1000 + Math.random() * 9000)}` };
+      employees: [],
+      addEmployee: async (emp) => {
+        const { data: created, metadata } = await api.post('/admin/employees', emp);
         const change = created.department
           ? {
               id: `chg-${Date.now()}`,
@@ -300,14 +141,15 @@ export const useAdminStore = create(
             }
           : null;
         set((state) => ({
-          employees: [created, ...state.employees],
+          ...applyWorkforceChanges([created, ...state.employees], state.departments, metadata?.leadershipChanges),
           departmentChanges: change
             ? [change, ...(state.departmentChanges || [])].slice(0, 15)
             : state.departmentChanges || [],
         }));
-        syncAdminApi('/employees', 'POST', created);
+        return created;
       },
-      updateEmployee: (id, updated) => {
+      updateEmployee: async (id, changes) => {
+        const { data: updated, metadata } = await api.put(`/admin/employees/${encodeURIComponent(id)}`, changes);
         const prev = (get().employees || []).find((e) => String(e.id) === String(id));
         const deptChanged = updated.department && prev && updated.department !== prev.department;
         const change = deptChanged
@@ -319,84 +161,105 @@ export const useAdminStore = create(
             }
           : null;
         set((state) => ({
-          employees: state.employees.map((e) => (e.id === id ? { ...e, ...updated } : e)),
+          ...applyWorkforceChanges(
+            state.employees.map((e) => (String(e.id) === String(id) ? { ...e, ...updated } : e)),
+            state.departments,
+            metadata?.leadershipChanges,
+          ),
           departmentChanges: change
             ? [change, ...(state.departmentChanges || [])].slice(0, 15)
             : state.departmentChanges || [],
         }));
-        syncAdminApi(`/employees/${id}`, 'PUT', updated);
+        return updated;
       },
-      deleteEmployee: (id) => {
+      deleteEmployee: async (id) => {
+        await api.delete(`/admin/employees/${encodeURIComponent(id)}`);
         set((state) => ({ employees: state.employees.filter((e) => e.id !== id) }));
-        syncAdminApi(`/employees/${id}`, 'DELETE');
+      },
+      importEmployees: async (employees) => {
+        const { data } = await api.post('/admin/employees/import', { employees });
+        set((state) => ({ employees: [...data.employees, ...state.employees] }));
+        return data.importedCount;
       },
 
-      grades: initialGrades,
-      addGrade: (grade) => {
-        const created = { ...grade, id: `GR-${Date.now()}`, staffCount: 0 };
+      grades: [],
+      gradeStatus: 'loading',
+      addGrade: async (grade) => {
+        const { data: created } = await api.post('/admin/grades', grade);
         set((state) => ({ grades: [...state.grades, created] }));
-        syncAdminApi('/grades', 'POST', created);
       },
-      deleteGrade: (id) => {
-        set((state) => ({ grades: state.grades.filter((g) => g.id !== id) }));
-        syncAdminApi(`/grades/${id}`, 'DELETE');
+      updateGrade: async (id, changes) => {
+        const { data: grade } = await api.put(`/admin/grades/${encodeURIComponent(id)}`, changes);
+        set((state) => ({ grades: state.grades.map((entry) => String(entry.id) === String(id) ? grade : entry) }));
       },
-
-      careerMilestones: initialCareerMilestones,
-      addCareerMilestone: (cm) => {
-        set((state) => ({ careerMilestones: [cm, ...state.careerMilestones] }));
-        syncAdminApi('/growth/career', 'POST', cm);
+      deleteGrade: async (id) => {
+        await api.delete(`/admin/grades/${encodeURIComponent(id)}`);
+        set((state) => ({ grades: state.grades.filter((g) => String(g.id) !== String(id)) }));
       },
 
-      rewards: initialRewards,
-      addReward: (rew) => {
-        set((state) => ({ rewards: [rew, ...state.rewards] }));
-        syncAdminApi('/growth/rewards', 'POST', rew);
+      careerMilestones: [],
+      addCareerMilestone: async (milestone) => {
+        const { data } = await api.post('/admin/growth/career', milestone);
+        set((state) => ({ careerMilestones: [data, ...state.careerMilestones] }));
       },
-      deleteReward: (id) => {
-        set((state) => ({ rewards: state.rewards.filter((r) => r.id !== id) }));
-        syncAdminApi(`/growth/rewards/${id}`, 'DELETE');
-      },
-
-      disciplinaryActions: initialDiscipline,
-      addDisciplinaryAction: (action) => {
-        set((state) => ({ disciplinaryActions: [action, ...state.disciplinaryActions] }));
-        syncAdminApi('/growth/discipline', 'POST', action);
-      },
-      deleteDisciplinaryAction: (id) => {
-        set((state) => ({ disciplinaryActions: state.disciplinaryActions.filter((d) => d.id !== id) }));
-        syncAdminApi(`/growth/discipline/${id}`, 'DELETE');
+      cancelCareerMilestone: async (id) => {
+        const { data } = await api.patch(`/admin/growth/career/${encodeURIComponent(id)}/cancel`);
+        set((state) => ({ careerMilestones: state.careerMilestones.map((record) => record.id === id ? data : record) }));
       },
 
-      announcements: initialAnnouncements,
-      addAnnouncement: (ann) => {
-        set((state) => ({ announcements: [ann, ...state.announcements] }));
-        syncAdminApi('/communications/announcements', 'POST', {
+      rewards: [],
+      addReward: async (reward) => {
+        const { data } = await api.post('/admin/growth/rewards', reward);
+        set((state) => ({ rewards: [data, ...state.rewards.filter((record) => record.id !== data.id)] }));
+        return data;
+      },
+      deleteReward: async (id) => {
+        await api.delete(`/admin/growth/rewards/${encodeURIComponent(id)}`);
+        set((state) => ({ rewards: state.rewards.filter((record) => String(record.id) !== String(id)) }));
+      },
+
+      disciplinaryActions: [],
+      addDisciplinaryAction: async (action) => {
+        const { data } = await api.post('/admin/growth/discipline', action);
+        set((state) => ({ disciplinaryActions: [data, ...state.disciplinaryActions.filter((record) => record.id !== data.id)] }));
+        return data;
+      },
+      deleteDisciplinaryAction: async (id) => {
+        await api.delete(`/admin/growth/discipline/${encodeURIComponent(id)}`);
+        set((state) => ({ disciplinaryActions: state.disciplinaryActions.filter((record) => String(record.id) !== String(id)) }));
+      },
+
+      announcements: [],
+      addAnnouncement: async (ann) => {
+        const { data: created } = await api.post('/admin/communications/announcements', {
           title: ann.title,
           content: ann.message || ann.content || '',
           category: ann.category || 'Announcement',
-          targetAudience: ann.audience === 'All Staff' ? 'ALL' : (ann.audience || 'ALL'),
+          targetAudience: ann.audience,
           postedBy: ann.author || ann.postedBy || 'HR Management',
           date: ann.date,
         });
+        set((state) => ({ announcements: [{ ...created, audience: created.targetAudience, message: created.content, author: created.postedBy }, ...state.announcements] }));
+        return created;
       },
-      deleteAnnouncement: (id) => {
-        set((state) => ({ announcements: state.announcements.filter((a) => a.id !== id) }));
-        syncAdminApi(`/communications/announcements/${id}`, 'DELETE');
+      deleteAnnouncement: async (id) => {
+        await api.delete(`/admin/communications/announcements/${encodeURIComponent(id)}`);
+        set((state) => ({ announcements: state.announcements.filter((a) => String(a.id) !== String(id)) }));
       },
 
-      reports: initialReports,
-      documents: initialDocuments,
-      addDocument: (doc) => {
-        set((state) => ({ documents: [doc, ...state.documents] }));
-        syncAdminApi('/communications/documents', 'POST', doc);
+      reports: [],
+      documents: [],
+      addDocument: async (doc) => {
+        const { data } = await api.post('/admin/communications/documents', doc);
+        set((state) => ({ documents: [data, ...state.documents] }));
+        return data;
       },
       deleteDocument: (id) => {
         set((state) => ({ documents: state.documents.filter((d) => d.id !== id) }));
         syncAdminApi(`/communications/documents/${id}`, 'DELETE');
       },
 
-      services: initialServices,
+      services: [],
       addService: (srv) => {
         set((state) => ({ services: [srv, ...state.services] }));
         syncAdminApi('/communications/services', 'POST', srv);
@@ -407,18 +270,18 @@ export const useAdminStore = create(
       },
 
       leaveSettings: initialLeaveSettings,
-      leaveRequests: initialLeaveRequests,
+      leaveRequests: [],
       leaveBalances: initialLeaveBalances,
       addLeaveRequest: (leave) => {
         const created = { ...leave, id: `LV-${Math.floor(100 + Math.random() * 900)}` };
         set((state) => ({ leaveRequests: [created, ...state.leaveRequests] }));
         syncAdminApi('/leave/requests', 'POST', created);
       },
-      updateLeaveStatus: (id, status, notes = '') => {
+      updateLeaveStatus: async (id, status, decisionReason = '') => {
+        const { data } = await api.patch(`/admin/leave/requests/${encodeURIComponent(id)}/status`, { status, decisionReason });
         set((state) => ({
-          leaveRequests: state.leaveRequests.map((l) => (l.id === id ? { ...l, status, reviewNotes: notes } : l)),
+          leaveRequests: state.leaveRequests.map((request) => (request.id === id ? data : request)),
         }));
-        syncAdminApi(`/leave/requests/${id}/status`, 'PATCH', { status, notes });
       },
       updateLeaveSettings: (newSettings) => {
         set((state) => ({ leaveSettings: { ...state.leaveSettings, ...newSettings } }));
@@ -428,11 +291,7 @@ export const useAdminStore = create(
         leaveBalances: state.leaveBalances.map((b) => b.employeeId === employeeId ? { ...b, accrued: Number(accrued), remaining: Number(accrued) - b.used, reason } : b)
       })),
 
-      attendanceRecords: [
-        { id: 'att-1', employeeId: 'EMP-1001', name: 'Dr. Michael Chen', department: 'Database & Cloud Systems', date: '2026-11-23', checkIn: '08:24 AM', checkOut: '05:12 PM', status: 'present', hoursWorked: 8.8 },
-        { id: 'att-2', employeeId: 'EMP-1002', name: 'Sarah Jenkins', department: 'IT Infrastructure & Operations', date: '2026-11-23', checkIn: '08:42 AM', checkOut: '05:00 PM', status: 'present', hoursWorked: 8.3 },
-        { id: 'att-3', employeeId: 'EMP-1003', name: 'Abebe Kebede', department: 'Systems Engineering & Security', date: '2026-11-23', checkIn: '08:15 AM', checkOut: '05:02 PM', status: 'present', hoursWorked: 8.8 },
-      ],
+      attendanceRecords: [],
 
       payroll: [
         { id: 'PAY-8801', employeeId: 'EMP-1001', name: 'Michael Chen', department: 'Database & Cloud Systems', basicSalary: 24500, allowances: 2500, deductions: 2200, netSalary: 24800, status: 'processed', paymentDate: '2026-11-25' },
@@ -446,126 +305,20 @@ export const useAdminStore = create(
         { id: 'PAY-8803', employeeId: 'EMP-1003', name: 'Abebe Kebede', department: 'Systems Engineering & Security', basicSalary: 22000, allowances: 2000, deductions: 2100, netSalary: 21900, status: 'processed', paymentDate: '2026-11-25' },
       ],
 
-      payrollRuns: [
-        {
-          id: 'PR-2026-10',
-          month: '2026-10',
-          status: 'FORWARDED_TO_FINANCE',
-          generatedAt: '2026-10-31T17:00:00Z',
-          forwardedAt: '2026-11-02T09:00:00Z',
-          preparedBy: 'Besufekad Ermias',
-          policy: {
-            pensionRate: 7,
-            employerPensionRate: 11,
-            taxBands: [
-              { upTo: 600, rate: 0, offset: 0 },
-              { upTo: 1650, rate: 10, offset: 60 },
-              { upTo: 3200, rate: 15, offset: 142.5 },
-              { upTo: 5250, rate: 20, offset: 302.5 },
-              { upTo: 7800, rate: 25, offset: 565 },
-              { upTo: 10900, rate: 30, offset: 955 },
-              { upTo: null, rate: 35, offset: 1500 },
-            ],
-          },
-          rows: [
-            {
-              employeeId: 'HD-IT-001',
-              employeeName: 'Sisay Kebede',
-              department: 'Hadiya Science Information Technology',
-              gross: 16500,
-              incomeTax: 4275,
-              pension: 1155,
-              employerPension: 1815,
-              otherDeductions: 0,
-              net: 11070,
-              deductionItems: [],
-            },
-            {
-              employeeId: 'Epy123',
-              employeeName: 'Besufekad Ermias',
-              department: 'Database & Cloud Administration',
-              gross: 11200,
-              incomeTax: 2420,
-              pension: 784,
-              employerPension: 1232,
-              otherDeductions: 0,
-              net: 7996,
-              deductionItems: [],
-            },
-            {
-              employeeId: '2121',
-              employeeName: 'Tsedeke Wondimu',
-              department: 'Cybersecurity & Quality Assurance',
-              gross: 32000,
-              incomeTax: 9700,
-              pension: 2240,
-              employerPension: 3520,
-              otherDeductions: 0,
-              net: 20060,
-              deductionItems: [],
-            },
-            {
-              employeeId: '5601',
-              employeeName: 'Tesfaye Alemayew',
-              department: 'Software Engineering',
-              gross: 24000,
-              incomeTax: 6900,
-              pension: 1680,
-              employerPension: 2640,
-              otherDeductions: 0,
-              net: 15420,
-              deductionItems: [],
-            },
-            {
-              employeeId: 'T2323',
-              employeeName: 'Tedwodros Kifle',
-              department: 'Cybersecurity & Quality Assurance',
-              gross: 11200,
-              incomeTax: 2420,
-              pension: 784,
-              employerPension: 1232,
-              otherDeductions: 0,
-              net: 7996,
-              deductionItems: [],
-            },
-          ],
-        },
-      ],
-
-      generatePayrollRun: (month) => {
-        set((state) => {
-          const rows = (state.employees || []).map((emp) => {
-            const gross = Number(emp.salary || emp.basicSalary || 18000);
-            const tax = Math.round(gross * 0.2);
-            const pen = Math.round(gross * 0.07);
-            const empPen = Math.round(gross * 0.11);
-            return {
-              employeeId: emp.id,
-              employeeName: emp.name || `${emp.firstName} ${emp.lastName}`,
-              department: emp.department,
-              gross,
-              incomeTax: tax,
-              pension: pen,
-              employerPension: empPen,
-              otherDeductions: 0,
-              net: gross - tax - pen,
-              deductionItems: [],
-            };
-          });
-          const newRun = {
-            id: `PR-${month}`,
-            month,
-            status: 'GENERATED',
-            generatedAt: new Date().toISOString(),
-            forwardedAt: null,
-            preparedBy: state.adminUser?.name || 'Besufekad Ermias',
-            policy: { pensionRate: 7, employerPensionRate: 11 },
-            rows,
-          };
-          const existing = (state.payrollRuns || []).filter((r) => r.month !== month);
-          return { payrollRuns: [newRun, ...existing] };
+      payrollRuns: [],
+      generatePayrollRun: async (month) => {
+        const { data: run } = await api.post('/admin/payroll/generate', { month });
+        set((state) => ({ payrollRuns: [run, ...state.payrollRuns.filter((item) => item.month !== run.month)] }));
+        return run;
+      },
+      markPayrollForwarded: async ({ id, generatedAt }) => {
+        const { data: run } = await api.post(`/admin/payroll/runs/${encodeURIComponent(id)}/forward`, {
+          generatedAt: generatedAt ?? null,
         });
-        syncAdminApi('/payroll/generate', 'POST', { month });
+        set((state) => ({
+          payrollRuns: state.payrollRuns.map((item) => item.id === run.id ? run : item),
+        }));
+        return run;
       },
 
       deductions: [
@@ -591,58 +344,7 @@ export const useAdminStore = create(
         deductions: (state.deductions || []).filter((d) => d.id !== id),
       })),
 
-      jobs: [
-        {
-          id: 'JOB-005',
-          title: 'Senior Software Engineer',
-          department: 'Software Engineering',
-          departmentId: 'dept-swe',
-          deadline: '2026-11-05',
-          status: 'OPEN',
-          description: 'Design, build, and maintain software systems. Support code reviews and mentor developers.',
-          applicantCount: 0,
-        },
-        {
-          id: 'JOB-004',
-          title: 'Full Stack Developer',
-          department: 'Software Engineering',
-          departmentId: 'dept-swe',
-          deadline: '2026-10-28',
-          status: 'OPEN',
-          description: 'Build accessible web applications and maintain backend services and databases.',
-          applicantCount: 0,
-        },
-        {
-          id: 'JOB-003',
-          title: 'Cybersecurity Officer',
-          department: 'Cybersecurity & Quality Assurance',
-          departmentId: 'dept-cqa',
-          deadline: '2026-10-20',
-          status: 'OPEN',
-          description: 'Implement security policies, vulnerability auditing, and incident response.',
-          applicantCount: 1,
-        },
-        {
-          id: 'JOB-002',
-          title: 'Network Infrastructure Administrator',
-          department: 'Network & Infrastructure',
-          departmentId: 'dept-net',
-          deadline: '2026-11-21',
-          status: 'OPEN',
-          description: 'Manage the regional network backbone, data center connections, and server infrastructure.',
-          applicantCount: 0,
-        },
-        {
-          id: 'JOB-001',
-          title: 'Senior Full Stack Software Engineer',
-          department: 'Hadiya Science Information Technology',
-          departmentId: 'dept-hsit',
-          deadline: '2026-12-27',
-          status: 'OPEN',
-          description: 'Develop institutional software using Node.js, React, and MySQL. Collaborate with the IT team to improve public services.',
-          applicantCount: 2,
-        },
-      ],
+      jobs: [],
 
       addJob: (job) => {
         const created = {
@@ -677,79 +379,30 @@ export const useAdminStore = create(
         syncAdminApi(`/recruitment/jobs/${id}`, 'DELETE');
       },
 
-      applicants: [
-        {
-          id: 'APP-004',
-          jobId: 'JOB-001',
-          fullName: 'Tedwodros Kifle',
-          jobTitle: 'Senior Full Stack Software Engineer',
-          department: 'Hadiya Science Information Technology',
-          nationalId: '234567',
-          email: 'dawit@example.com',
-          phone: '+251900000001',
-          appliedDate: '2026-10-24',
-          status: 'PENDING',
-          credentialsUrl: '',
-        },
-        {
-          id: 'APP-003',
-          jobId: 'JOB-003',
-          fullName: 'Tsedeke Wondimu',
-          jobTitle: 'Cybersecurity Officer',
-          department: 'Cybersecurity & Quality Assurance',
-          nationalId: '234567',
-          email: 'tesfaye.h@example.com',
-          phone: '+251900000002',
-          appliedDate: '2026-10-24',
-          status: 'PENDING',
-          credentialsUrl: '',
-        },
-        {
-          id: 'APP-002',
-          jobId: 'JOB-001',
-          fullName: 'Tsedeke Wondimu',
-          jobTitle: 'Senior Full Stack Software Engineer',
-          department: 'Hadiya Science Information Technology',
-          nationalId: '234567',
-          email: 'tesfaye.h@example.com',
-          phone: '+251900000002',
-          appliedDate: '2026-10-24',
-          status: 'PENDING',
-          credentialsUrl: '',
-        },
-        {
-          id: 'APP-001',
-          jobId: 'JOB-002',
-          fullName: 'Tesfaye Alemayew',
-          jobTitle: 'Network Infrastructure Administrator',
-          department: 'Network & Infrastructure',
-          nationalId: '123456',
-          email: 'tesfaye.a@example.com',
-          phone: '+251900000003',
-          appliedDate: '2026-10-22',
-          status: 'PENDING',
-          credentialsUrl: '',
-        },
-      ],
+      applicants: [],
 
-      updateApplicantStage: (id, stage, status) => {
+      applicantStages: [],
+      updateApplicantStage: async (id, stage, status) => {
+        const { data: updated } = await api.patch(`/admin/recruitment/applications/${encodeURIComponent(id)}/decision`, { stage, status });
         set((state) => ({
-          applicants: state.applicants.map((app) => (app.id === id ? { ...app, stage: stage || app.stage, status: status || app.status } : app)),
+          applicants: state.applicants.map((app) => String(app.id) === String(id) ? updated : app),
         }));
-        syncAdminApi(`/recruitment/applications/${id}/decision`, 'PATCH', { stage, status });
+        return updated;
       },
 
-      notifications: [
-        { id: 'notif-1', title: 'System Notification', message: 'Hadiya Science And Technology Portal initialized successfully.', timestamp: '2026-11-23T08:00:00Z', read: false, type: 'system', priority: 'medium' },
-        { id: 'notif-2', title: 'Payroll Run Generated', message: 'Processed Net Payroll batch amounting to ETB 62,542.', timestamp: '2026-11-23T09:15:00Z', read: false, type: 'payroll', priority: 'high' },
-        { id: 'notif-3', title: 'Active Vacancy Postings', message: '5 active vacancies published to institutional careers page.', timestamp: '2026-11-23T10:20:00Z', read: true, type: 'recruitment', priority: 'low' },
-      ],
+      notifications: [],
 
       markNotificationAsRead: (id) => {
         set((state) => ({
           notifications: (state.notifications || []).map((n) => (n.id === id ? { ...n, read: true } : n)),
         }));
         syncAdminApi(`/notifications/${id}/read`, 'PUT');
+      },
+
+      setNotificationRead: async (id, read) => {
+        const { data } = await api.put(`/admin/notifications/${encodeURIComponent(id)}/read`, { read });
+        set((state) => ({ notifications: state.notifications.map((entry) => entry.id === id
+          ? { ...entry, read: data.read } : entry) }));
       },
 
       markAllNotificationsAsRead: () => {
@@ -781,9 +434,20 @@ export const useAdminStore = create(
         set((state) => ({ settings: { ...state.settings, ...newSettings } }));
         syncAdminApi('/settings', 'PUT', newSettings);
       },
+      saveCompanyProfile: async (changes) => {
+        const { data: updated } = await api.put('/admin/settings', changes);
+        set((state) => ({ settings: { ...state.settings, ...updated } }));
+      },
 
       hydrateFromBackend: async () => {
-        if (typeof fetch === 'undefined') return;
+        const snapshot = get();
+        const user = snapshot.adminUser;
+        if (!user || hydratingUser === user) return;
+        hydratingUser = user;
+        const request = (path) => fetch(`${ADMIN_API_BASE}${path}`, {
+          credentials: 'include',
+          signal: AbortSignal.timeout(12000),
+        });
         try {
           const [
             deptRes,
@@ -803,26 +467,33 @@ export const useAdminStore = create(
             carRes,
             setRes,
             attRes,
+            payrollRes,
           ] = await Promise.allSettled([
-            fetch(`${ADMIN_API_BASE}/departments`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/employees`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/leave/requests`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/recruitment/jobs`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/recruitment/applications`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/communications/announcements`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/communications/documents`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/communications/services`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/communications/reports`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/notifications`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/grades`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/leave/settings`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/growth/rewards`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/growth/discipline`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/growth/career`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/settings`, { credentials: 'include' }),
-            fetch(`${ADMIN_API_BASE}/attendance/logs`, { credentials: 'include' }),
+            request('/departments'),
+            request('/employees'),
+            request('/leave/requests'),
+            request('/recruitment/jobs'),
+            request('/recruitment/applications'),
+            request('/communications/announcements'),
+            request('/communications/documents'),
+            request('/communications/services'),
+            request('/communications/reports'),
+            request('/notifications'),
+            request('/grades'),
+            request('/leave/settings'),
+            request('/growth/rewards'),
+            request('/growth/discipline'),
+            request('/growth/career'),
+            request('/settings'),
+            request('/attendance/logs'),
+            request('/payroll/runs'),
           ]);
 
+          if (get().adminUser !== user) return;
+          if (deptRes.status === 'fulfilled' && deptRes.value.status === 401) {
+            get().setAdminUser(null);
+            return;
+          }
           const updates = {};
           if (deptRes.status === 'fulfilled' && deptRes.value.ok) {
             const j = await deptRes.value.json();
@@ -843,6 +514,7 @@ export const useAdminStore = create(
           if (appRes.status === 'fulfilled' && appRes.value.ok) {
             const j = await appRes.value.json();
             if (Array.isArray(j.data?.applications)) updates.applicants = j.data.applications;
+            if (Array.isArray(j.data?.stages)) updates.applicantStages = j.data.stages;
           }
           if (annRes.status === 'fulfilled' && annRes.value.ok) {
             const j = await annRes.value.json();
@@ -851,13 +523,18 @@ export const useAdminStore = create(
                 ...a,
                 message: a.message || a.content || '',
                 author: a.author || a.postedBy || 'HR Management',
-                audience: a.audience || (a.targetAudience === 'ALL' ? 'All Staff' : a.targetAudience) || 'All Staff',
+                audience: a.targetAudience || a.audience || 'EMPLOYEES',
               }));
             }
           }
           if (docRes.status === 'fulfilled' && docRes.value.ok) {
             const j = await docRes.value.json();
-            if (Array.isArray(j.data)) updates.documents = j.data;
+            if (Array.isArray(j.data)) updates.documents = j.data.map((doc) => ({
+              ...doc,
+              title: doc.title || doc.name,
+              fileType: doc.fileType || doc.type,
+              fileSize: doc.fileSize || doc.size,
+            }));
           }
           if (srvRes.status === 'fulfilled' && srvRes.value.ok) {
             const j = await srvRes.value.json();
@@ -880,7 +557,7 @@ export const useAdminStore = create(
           }
           if (gradeRes.status === 'fulfilled' && gradeRes.value.ok) {
             const j = await gradeRes.value.json();
-            if (Array.isArray(j.data) && j.data.length) updates.grades = j.data;
+            if (Array.isArray(j.data)) updates.grades = j.data;
           }
           if (leaveSetRes.status === 'fulfilled' && leaveSetRes.value.ok) {
             const j = await leaveSetRes.value.json();
@@ -888,15 +565,15 @@ export const useAdminStore = create(
           }
           if (rewRes.status === 'fulfilled' && rewRes.value.ok) {
             const j = await rewRes.value.json();
-            if (Array.isArray(j.data) && j.data.length) updates.rewards = j.data;
+            if (Array.isArray(j.data)) updates.rewards = j.data;
           }
           if (disRes.status === 'fulfilled' && disRes.value.ok) {
             const j = await disRes.value.json();
-            if (Array.isArray(j.data) && j.data.length) updates.disciplinaryActions = j.data;
+            if (Array.isArray(j.data)) updates.disciplinaryActions = j.data;
           }
           if (carRes.status === 'fulfilled' && carRes.value.ok) {
             const j = await carRes.value.json();
-            if (Array.isArray(j.data) && j.data.length) updates.careerMilestones = j.data;
+            if (Array.isArray(j.data)) updates.careerMilestones = j.data;
           }
           if (setRes.status === 'fulfilled' && setRes.value.ok) {
             const j = await setRes.value.json();
@@ -906,17 +583,53 @@ export const useAdminStore = create(
             const j = await attRes.value.json();
             if (Array.isArray(j.data?.logs)) updates.attendanceRecords = j.data.logs;
           }
+          if (payrollRes.status === 'fulfilled' && payrollRes.value.ok) {
+            const j = await payrollRes.value.json();
+            if (Array.isArray(j.data)) updates.payrollRuns = j.data;
+          }
 
-          if (Object.keys(updates).length > 0) {
-            set(updates);
+          if (get().adminUser === user) {
+            const dashboardReceived = ['departments', 'employees', 'leaveRequests', 'jobs', 'attendanceRecords', 'payrollRuns']
+              .every((key) => Object.hasOwn(updates, key));
+            const payrollReceived = Object.hasOwn(updates, 'payrollRuns');
+            const gradesReceived = Object.hasOwn(updates, 'grades');
+            const current = get();
+            // Do not replace a completed write with a snapshot fetched before that write.
+            for (const key of Object.keys(updates)) {
+              if (current[key] !== snapshot[key]) delete updates[key];
+            }
+            set({
+              ...updates,
+              dashboardStatus: refreshedStatus(current.dashboardStatus, dashboardReceived),
+              payrollStatus: refreshedStatus(current.payrollStatus, payrollReceived),
+              gradeStatus: refreshedStatus(current.gradeStatus, gradesReceived),
+            });
           }
         } catch {
-          // Keep persisted local state if backend is temporarily unreachable
+          if (get().adminUser === user) {
+            set((state) => ({
+              dashboardStatus: refreshedStatus(state.dashboardStatus, false),
+              payrollStatus: refreshedStatus(state.payrollStatus, false),
+              gradeStatus: refreshedStatus(state.gradeStatus, false),
+            }));
+          }
+        } finally {
+          if (hydratingUser === user) hydratingUser = undefined;
         }
       },
     }),
     {
       name: 'hrms-admin-storage-v10',
+      partialize: ({ adminUser, dashboardStatus, payrollStatus, gradeStatus, settings, ...state }) => {
+        for (const key of serverLists) delete state[key];
+        return { ...state, settings: { ...settings, logoUrl: undefined } };
+      },
+      merge: (persisted, current) => ({
+        ...current, ...persisted, adminUser: null,
+        dashboardStatus: current.dashboardStatus, payrollStatus: current.payrollStatus,
+        gradeStatus: current.gradeStatus,
+        ...Object.fromEntries(serverLists.map((key) => [key, current[key]])),
+      }),
     }
   )
 );

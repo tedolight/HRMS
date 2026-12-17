@@ -33,21 +33,32 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const body = error.response?.data
+    const { response } = error
+    if (!response) {
+      if (!axios.isCancel(error)) {
+        error.message = 'Unable to reach the service. Check your connection and try again.'
+      }
+      return Promise.reject(error)
+    }
+
+    const body = response.data
     if (body instanceof Blob && body.size <= 65536 && body.type.includes('json')) {
       try {
-        error.response.data = JSON.parse(await body.text())
+        response.data = JSON.parse(await body.text())
       } catch {
         /* Keep an unreadable binary error generic. */
       }
     }
-    const failure = error.response?.data?.error
-    error.message =
-      failure?.message || 'Unable to reach the service. Check your connection and try again.'
+    const failure = response.data?.error
+    error.message = failure?.message || response.data?.message || 'The service could not complete your request. Please try again.'
     error.code = failure?.code || error.code
     error.fields = failure?.fields
-    if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
-      useEmployeeStore.getState().setUser(null)
+    if (response.status === 401) {
+      if (error.config?.url === '/auth/login') {
+        error.message = 'Incorrect username or password.'
+      } else {
+        useEmployeeStore.getState().setUser(null)
+      }
     }
     if (error.code === 'PASSWORD_CHANGE_REQUIRED') {
       useEmployeeStore.getState().requirePasswordChange()

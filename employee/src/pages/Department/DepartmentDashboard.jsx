@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -40,23 +40,21 @@ export default function DepartmentDashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await loadDepartmentAttendance();
-      setData(res);
-      setError('');
-    } catch (err) {
-      setError(err.message || 'Unable to load department dashboard.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [refreshVersion, setRefreshVersion] = useState(0);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    const controller = new AbortController();
+    loadDepartmentAttendance(controller.signal).then((res) => {
+      if (controller.signal.aborted) return;
+      setData(res);
+      setError('');
+    }).catch((err) => {
+      if (!controller.signal.aborted) setError(err.message || 'Unable to load department dashboard.');
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [refreshVersion]);
 
   const employees = data?.employees || [];
   const records = data?.records || [];
@@ -96,6 +94,7 @@ export default function DepartmentDashboard() {
   ];
 
   const firstName = (user?.fullName || user?.name || 'Head').split(' ')[0];
+  const departmentName = error ? null : data?.assignedDepartmentName;
 
   return (
     <PageContainer className="space-y-5 w-full">
@@ -109,7 +108,7 @@ export default function DepartmentDashboard() {
                   <Building2 size={14} />
                   Department overview
                 </span>
-                <span className="text-[#7c988e]">Head of Department</span>
+                <span className="text-[#7c988e]">Team Leader</span>
               </div>
               <h1 className="text-[28px] font-bold leading-tight tracking-[-0.7px] text-[#0a4738] sm:text-[32px]">
                 Department Dashboard
@@ -117,15 +116,21 @@ export default function DepartmentDashboard() {
               <p className="mt-2 text-[13px] leading-relaxed text-[#516d63]">
                 Welcome back, {firstName}. Here is your team’s latest recorded activity.
               </p>
-              <p className="mt-3 text-[12px] font-semibold text-[#0d6b52]">
-                {data?.department?.name || user?.department}
-              </p>
+              <dl className="mt-4 inline-flex max-w-full flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-[#c1e8df] bg-[#e5f4ec] px-3.5 py-2.5">
+                <dt className="text-xs font-medium text-[#516d63]">Your department</dt>
+                <dd className="text-sm font-bold text-[#0a4738] [overflow-wrap:anywhere]">
+                  {departmentName || (loading ? 'Loading…' : error ? 'Unavailable' : 'No department assigned')}
+                </dd>
+              </dl>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 self-stretch sm:self-end">
               <button
                 type="button"
-                onClick={refresh}
+                onClick={() => {
+                  setLoading(true);
+                  setRefreshVersion((version) => version + 1);
+                }}
                 disabled={loading}
                 className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#d8e5df] bg-white px-3.5 text-[12px] font-semibold text-[#516d63] hover:bg-[#f4faf7] disabled:opacity-50 cursor-pointer"
               >
@@ -133,7 +138,7 @@ export default function DepartmentDashboard() {
                 <span>Refresh</span>
               </button>
               <Link
-                to="/head/team-attendance"
+                to="/team-leader/team-attendance"
                 className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0d6b52] px-4 text-[12px] font-semibold text-white shadow-[0_3px_8px_rgba(8,127,109,0.16)] hover:bg-[#0a5742]"
               >
                 <span>Team Attendance</span>
@@ -222,7 +227,7 @@ export default function DepartmentDashboard() {
             </div>
 
             <Link
-              to="/head/team"
+              to="/team-leader/team"
               className="mt-4 inline-flex items-center gap-2 text-[12px] font-semibold text-[#0d6b52] hover:underline"
             >
               <span>View all team members</span>
@@ -246,7 +251,7 @@ export default function DepartmentDashboard() {
               </p>
             </div>
             <Link
-              to="/head/team-attendance"
+              to="/team-leader/team-attendance"
               className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0d6b52] hover:underline"
             >
               <span>View all records</span>

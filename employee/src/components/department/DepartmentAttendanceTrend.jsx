@@ -26,7 +26,7 @@ export default function DepartmentAttendanceTrend({ records = [] }) {
           <p className="mt-1.5 text-[12px] text-[#7c988e]">Last seven saved workdays</p>
         </div>
         <Link
-          to="/head/team-attendance"
+          to="/team-leader/team-attendance"
           className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0d6b52] hover:underline"
         >
           <span>View log</span>

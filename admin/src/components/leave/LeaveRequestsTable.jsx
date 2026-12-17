@@ -104,43 +104,53 @@ export default function LeaveRequestsTable({
 
                 {/* Actions */}
                 <td className="py-4 px-3 align-middle text-right">
-                  {statusUpper === 'PENDING' ? (
-                    <div className="flex flex-col items-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onAction && onAction(row.id, 'APPROVED')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-[#087f6d] text-white text-[10.5px] font-semibold hover:bg-[#066756] transition-colors"
+                  {row.requesterRole === 'DEPARTMENT_HEAD' || row.approverRole === 'ADMIN' ? (
+                    statusUpper === 'PENDING' ? (
+                      <div className="flex flex-col items-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onAction && onAction(row.id, 'APPROVED')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-[#087f6d] text-white text-[10.5px] font-semibold hover:bg-[#066756] transition-colors"
+                        >
+                          <Check className="w-3 h-3" />
+                          <span>Approve</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onAction && onAction(row.id, 'REJECTED')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] border border-[#f0cbd4] bg-white text-[#b4213e] text-[10.5px] font-semibold hover:bg-[#fff0f3] transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                          <span>Reject</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onEdit && onEdit(row)}
+                          className="text-[10px] text-[#466b82] hover:text-[#087f6d] hover:underline"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onAction && onAction(row.id, 'PENDING')}
+                        className="inline-flex items-center gap-1.5 text-xs"
+                        title="Manage leave request"
                       >
-                        <Check className="w-3 h-3" />
-                        <span>Approve</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onAction && onAction(row.id, 'REJECTED')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] border border-[#f0cbd4] bg-white text-[#b4213e] text-[10.5px] font-semibold hover:bg-[#fff0f3] transition-colors"
-                      >
-                        <X className="w-3 h-3" />
-                        <span>Reject</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onEdit && onEdit(row)}
-                        className="text-[10px] text-[#466b82] hover:text-[#087f6d] hover:underline"
-                      >
-                        Edit
-                      </button>
-                    </div>
+                        <Eye className="w-3.5 h-3.5 text-[#466b82]" />
+                        <span>Manage</span>
+                      </Button>
+                    )
                   ) : (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onAction && onAction(row.id, 'PENDING')}
-                      className="inline-flex items-center gap-1.5 text-xs"
-                      title="Manage leave request"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-[#466b82]" />
-                      <span>Manage</span>
-                    </Button>
+                    <span className="inline-block px-2 py-1 rounded-[6px] bg-[#eef5f2] text-[#516d63] text-[10px] font-semibold">
+                      {statusUpper === 'PENDING'
+                        ? 'Team Leader Review'
+                        : row.decidedBy
+                          ? `By ${row.decidedBy}`
+                          : 'Team Leader'}
+                    </span>
                   )}
                 </td>
               </tr>

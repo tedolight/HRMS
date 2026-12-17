@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Modal, { ModalActions } from '../common/Modal';
 import Button from '../common/Button';
 
 export default function AddDeductionModal({
   deduction,
-  month = '2026-11',
+  month,
   employees = [],
   onSave,
   onClose,
@@ -13,40 +13,46 @@ export default function AddDeductionModal({
     name: deduction?.name || '',
     description: deduction?.description || '',
     kind: deduction?.kind || 'fixed',
-    value: deduction?.value || deduction?.amount || '',
+    value: deduction?.value ?? '',
     appliesTo: deduction?.appliesTo || 'all',
     employeeIds: deduction?.employeeIds || [],
-    active: deduction?.active !== false,
   });
 
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim()) {
       setError('Please provide a deduction name.');
       return;
     }
-    if (!formData.value) {
-      setError('Please provide a rate or amount.');
+    const value = formData.kind === 'automatic' ? null : Number(formData.value);
+    if (value !== null && (formData.value === '' || !Number.isFinite(value) || value < 0 ||
+      (formData.kind === 'percent' && value > 100))) {
+      setError('Please provide a valid rate or amount.');
       return;
     }
-
-    onSave({
-      ...formData,
-      id: deduction?.id,
-      month,
-      value: Number(formData.value),
-    });
-    onClose();
+    if (formData.appliesTo === 'selected' && formData.employeeIds.length === 0) {
+      setError('Select at least one employee.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave({ ...formData, id: deduction?.id, value });
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <Modal
       title={deduction?.id ? 'Edit Deduction' : 'Add New Deduction'}
       subtitle={`Configure deduction schedule for ${month}`}
-      onClose={onClose}
-      size="md"
+      onClose={() => { if (!saving) onClose(); }}
+      maxWidth="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
@@ -92,25 +98,28 @@ export default function AddDeductionModal({
               onChange={(e) => setFormData({ ...formData, kind: e.target.value })}
               className="w-full min-h-[40px] px-3 py-2 text-xs rounded-[8px] border border-[#e3eef2] bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
             >
+              {deduction?.type === 'incomeTax' && <option value="automatic">Payroll tax bands</option>}
               <option value="fixed">Fixed Amount (ETB)</option>
               <option value="percent">Percentage of Gross (%)</option>
             </select>
           </div>
 
-          <div>
+          {formData.kind !== 'automatic' && <div>
             <label className="block text-[11px] font-bold text-[#466b82] uppercase tracking-[0.5px] mb-1.5">
               {formData.kind === 'percent' ? 'Percentage Rate (%)' : 'Amount (ETB)'} <span className="text-[#c75560]">*</span>
             </label>
             <input
               type="number"
-              step="any"
+              min="0"
+              max={formData.kind === 'percent' ? 100 : undefined}
+              step="0.01"
               required
               value={formData.value}
               onChange={(e) => setFormData({ ...formData, value: e.target.value })}
               placeholder={formData.kind === 'percent' ? 'e.g. 5' : 'e.g. 1500'}
               className="w-full min-h-[40px] px-3.5 py-2 text-xs rounded-[8px] border border-[#e3eef2] bg-white text-[#092a32] focus:outline-none focus:border-[#087f6d]"
             />
-          </div>
+          </div>}
         </div>
 
         <div>
@@ -127,11 +136,24 @@ export default function AddDeductionModal({
           </select>
         </div>
 
+        {formData.appliesTo === 'selected' && (
+          <label className="block text-xs">
+            <span>Employees</span>
+            <select multiple size={Math.min(Math.max(employees.length, 3), 6)} value={formData.employeeIds}
+              onChange={(e) => setFormData({ ...formData, employeeIds: Array.from(e.target.selectedOptions, (option) => option.value) })}
+              className="mt-1 w-full rounded-lg border border-[#e3eef2] p-2">
+              {employees.map((employee) => <option key={employee.id} value={String(employee.id)}>
+                {employee.name || [employee.firstName, employee.lastName].filter(Boolean).join(' ')} ({employee.id})
+              </option>)}
+            </select>
+          </label>
+        )}
+
         <ModalActions>
-          <Button variant="secondary" type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit">
+          <Button type="submit" disabled={saving}>
             {deduction?.id ? 'Save Changes' : 'Add Deduction'}
           </Button>
         </ModalActions>

@@ -1,3 +1,5 @@
+import { requireSession, endSession } from '../../services/auth/session.js';
+import { registerApplicant, loginApplicant } from '../../controllers/client/applicantAuth.controller.js';
 import { Router } from 'express';
 import vacancyRoutes from './vacancy.routes.js';
 import applicationRoutes from './application.routes.js';
@@ -9,11 +11,20 @@ import {
   getDepartments,
   getDepartmentById,
   getPortalOverview,
+  getPublicProfile,
 } from '../../controllers/client/portal.controller.js';
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from '../../models/dataStore.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
+import { getPublicNotifications, getApplicantNotifications } from '../../controllers/client/notification.controller.js';
 
 const router = Router();
+router.post('/auth/register', registerApplicant);
+router.post('/auth/login', loginApplicant);
+router.get('/auth/me', requireSession('applicant'), (req, res) => {
+  const { id, name, email, phone } = req.account;
+  return sendSuccess(res, { id, name, email, phone });
+});
+router.post('/auth/logout', endSession('applicant'));
 
 // Root Client API Index (http://localhost:3000/api/client)
 router.get('/', (req, res) => {
@@ -27,6 +38,8 @@ router.get('/', (req, res) => {
       overview,
       endpoints: {
         overview: '/api/client/overview',
+        publicProfile: '/api/client/portal/profile',
+        notifications: '/api/client/notifications',
         vacancies: {
           list: '/api/client/vacancies',
           departments: '/api/client/vacancies/departments',
@@ -83,19 +96,9 @@ router.get('/departments/:id', getDepartmentById);
 // Public Portal Indicators & Summary
 router.get('/overview', getPortalOverview);
 router.get('/portal/summary', getPortalOverview);
+router.get('/portal/profile', getPublicProfile);
 
-// Public Notifications Feed
-router.get('/notifications', (req, res) => {
-  const all = dataStore.getNotifications();
-  const publicList = all.filter(
-    (n) => !n.audience || n.audience === 'ALL' || n.audience === 'PUBLIC',
-  );
-  return sendSuccess(res, publicList, 'Public notifications retrieved.');
-});
-
-router.put('/notifications/:id/read', (req, res) => {
-  const updated = dataStore.markNotificationRead(req.params.id);
-  return sendSuccess(res, updated, 'Notification marked as read.');
-});
+router.get('/notifications', getPublicNotifications);
+router.get('/notifications/mine', requireSession('applicant'), getApplicantNotifications);
 
 export default router;

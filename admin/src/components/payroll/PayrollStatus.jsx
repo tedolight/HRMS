@@ -2,6 +2,7 @@ import React from 'react';
 
 const labels = {
   GENERATED: 'Generated',
+  DRAFT: 'Draft',
   FORWARDED_TO_FINANCE: 'Forwarded to Finance',
   PAID: 'Paid',
 };
@@ -11,6 +12,7 @@ export default function PayrollStatus({ status = 'GENERATED' }) {
 
   const styles = {
     GENERATED: 'bg-[#fff2d1] text-[#8a641c]',
+    DRAFT: 'bg-[#fff2d1] text-[#8a641c]',
     FORWARDED_TO_FINANCE: 'bg-[#e1efff] text-[#3268a7]',
     PAID: 'bg-[#c9fae9] text-[#087b67]',
   };

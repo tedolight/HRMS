@@ -2,7 +2,7 @@ import { UserCheck } from 'lucide-react';
 import { useLanguage } from '@/context/app/LanguageContext';
 
 const leaders = [
-  { role: 'Head of Department', name: 'Ato Besufekad Ermias', dept: 'Executive Direction & Zonal Governance' },
+  { role: 'Team Leader', name: 'Ato Besufekad Ermias', dept: 'Executive Direction & Zonal Governance' },
   { role: 'Director, Software Engineering', name: 'Ato Dawit Mengistu', dept: 'Software & Digital Systems Directorate' },
   { role: 'Director, Network & Infrastructure', name: 'Ato Yohannes Petros', dept: 'Broadband & Telecommunications Directorate' },
   { role: 'Director, Cybersecurity & QA', name: 'W/ro Bethlehem Abebe', dept: 'Information Security & Compliance Directorate' },

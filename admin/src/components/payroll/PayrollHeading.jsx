@@ -16,6 +16,8 @@ export default function PayrollHeading({
   generating = false,
   exporting = false,
   hasRun = false,
+  exportDisabled = false,
+  disabled = false,
   children,
 }) {
   let generateText = hasRun ? 'Regenerate Payroll' : '+ Generate Payroll';
@@ -47,6 +49,7 @@ export default function PayrollHeading({
           <select
             className="border-0 bg-transparent py-2.5 text-inherit font-semibold text-xs max-w-[190px] outline-none cursor-pointer"
             value={month}
+            disabled={disabled}
             onChange={(e) => onMonthChange?.(e.target.value)}
           >
             {months.map((m) => (
@@ -72,7 +75,7 @@ export default function PayrollHeading({
         {onExport && (
           <Button
             type="button"
-            disabled={!hasRun || exporting}
+            disabled={!hasRun || exporting || exportDisabled}
             onClick={onExport}
           >
             <Download size={16} />

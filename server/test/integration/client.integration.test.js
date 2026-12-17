@@ -1,3 +1,4 @@
+import { post, signIn } from './session.js';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -19,23 +20,32 @@ describe('Public Client Portal API Integration Tests', () => {
     assert.ok(Array.isArray(data.data?.vacancies || data.data || data));
   });
 
-  it('POST /client/applications - should register candidate job application', async () => {
-    const res = await fetch(`${BASE_URL}/client/applications`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fullName: 'Ephrem Tadesse',
-        email: 'ephrem.tadesse@example.com',
-        phone: '0911234567',
-        nationalId: '9876543210',
-        jobId: 'JOB-001',
-        coverLetter: 'Applying with 5 years experience in civil service systems.',
-      }),
-    });
+  it('POST /client/applications - should require exactly 16 digits and preserve leading zeros', async () => {
+    const cookie = await signIn('applicant');
+    const nationalId = String(Date.now()).padStart(16, '0');
+    const payload = {
+      fullName: 'Ephrem Tadesse',
+      email: 'ephrem.tadesse@example.com',
+      phone: '0911234567',
+      nationalId,
+      jobId: 'JOB-001',
+      coverLetter: 'Applying with 5 years experience in civil service systems.',
+    };
+
+    for (const invalidId of [nationalId.slice(1), `${nationalId}0`, `A${nationalId.slice(1)}`, 1234567890123456]) {
+      const response = await post('/client/applications', { ...payload, nationalId: invalidId }, cookie);
+      assert.equal(response.status, 400);
+    }
+
+    const res = await post('/client/applications', payload, cookie);
     const data = await res.json();
-    assert.ok([200, 201].includes(res.status), `Status was ${res.status}`);
+    assert.equal(res.status, 201);
     assert.strictEqual(data.success, true);
     assert.ok(data.data.referenceNumber, 'Application reference must be returned');
+
+    const track = await fetch(`${BASE_URL}/client/applications/track/${nationalId}`);
+    assert.equal(track.status, 200);
+    assert.equal((await track.json()).data.nationalId, nationalId);
   });
 
   it('GET /client/documents - should list official public documents & forms', async () => {

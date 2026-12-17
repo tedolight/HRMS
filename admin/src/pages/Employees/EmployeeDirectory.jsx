@@ -33,15 +33,15 @@ const DEPARTMENT_COLORS = [
   '#9872ec',
 ];
 
-export const EmployeeDirectory = ({ onNavigate }) => {
+export const EmployeeDirectory = ({ onNavigate, initialSearch = '', initialDepartment = '', initialEmployeeId = null }) => {
   const employees = useAdminStore((state) => state.employees || []);
   const departments = useAdminStore((state) => state.departments || []);
   const deleteEmployee = useAdminStore((state) => state.deleteEmployee);
   const updateEmployee = useAdminStore((state) => state.updateEmployee);
-  const addEmployee = useAdminStore((state) => state.addEmployee);
+  const importEmployees = useAdminStore((state) => state.importEmployees);
 
-  const [search, setSearch] = useState('');
-  const [department, setDepartment] = useState('');
+  const [search, setSearch] = useState(initialSearch);
+  const [department, setDepartment] = useState(initialDepartment);
   const [grade, setGrade] = useState('');
   const [status, setStatus] = useState('');
   const [pageSize, setPageSize] = useState(10);
@@ -49,7 +49,9 @@ export const EmployeeDirectory = ({ onNavigate }) => {
   const [selectedIds, setSelectedIds] = useState([]);
 
   const [employeeToDelete, setEmployeeToDelete] = useState(null);
-  const [viewingEmployee, setViewingEmployee] = useState(null);
+  const [viewingEmployeeId, setViewingEmployeeId] = useState(initialEmployeeId);
+  const viewingEmployee = employees.find((employee) => String(employee.id) === String(viewingEmployeeId));
+  const setViewingEmployee = (employee) => setViewingEmployeeId(employee?.id ?? null);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importCsvText, setImportCsvText] = useState('');
   const [exportNotice, setExportNotice] = useState(false);
@@ -58,22 +60,24 @@ export const EmployeeDirectory = ({ onNavigate }) => {
   // Filtered employees
   const filteredEmployees = useMemo(() => {
     const q = search.toLowerCase().trim();
+    const departmentId = departments.find((entry) => entry.name === department)?.id;
     return employees.filter((emp) => {
       const name = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`;
       const matchesSearch =
         !q ||
         name.toLowerCase().includes(q) ||
         (emp.email && emp.email.toLowerCase().includes(q)) ||
-        (emp.id && emp.id.toLowerCase().includes(q)) ||
+        (emp.id != null && String(emp.id).toLowerCase().includes(q)) ||
         (emp.department && emp.department.toLowerCase().includes(q));
 
-      const matchesDept = !department || emp.department === department;
+      const matchesDept = !department || (emp.department || 'Unassigned') === department ||
+        (departmentId != null && String(emp.departmentId) === String(departmentId));
       const matchesGrade = !grade || emp.grade === grade;
       const matchesStatus = !status || (emp.status || 'Active') === status;
 
       return matchesSearch && matchesDept && matchesGrade && matchesStatus;
     });
-  }, [employees, search, department, grade, status]);
+  }, [employees, departments, search, department, grade, status]);
 
   // Pagination
   const totalItems = filteredEmployees.length;
@@ -155,15 +159,24 @@ export const EmployeeDirectory = ({ onNavigate }) => {
     }
   };
 
-  const handleStatusChange = (id, newStatus) => {
-    updateEmployee(id, { status: newStatus });
-    toast.success(`Employee status updated to ${newStatus}`);
+  const handleStatusChange = async (id, newStatus) => {
+    try {
+      await updateEmployee(id, { status: newStatus });
+      toast.success(`Employee status updated to ${newStatus}`);
+    } catch (error) {
+      toast.error(error.message);
+    }
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (employeeToDelete) {
       const empName = employeeToDelete.name || `${employeeToDelete.firstName || ''} ${employeeToDelete.lastName || ''}`.trim() || 'Employee';
-      deleteEmployee(employeeToDelete.id);
+      try {
+        await deleteEmployee(employeeToDelete.id);
+      } catch (error) {
+        toast.error(error.message);
+        return;
+      }
       setSelectedIds((prev) => prev.filter((id) => id !== employeeToDelete.id));
       toast.success(`Removed ${empName} from directory`);
       setEmployeeToDelete(null);
@@ -201,7 +214,7 @@ export const EmployeeDirectory = ({ onNavigate }) => {
     setTimeout(() => setExportNotice(false), 4000);
   };
 
-  const handleImportCsv = () => {
+  const handleImportCsv = async () => {
     if (!importCsvText.trim()) {
       toast.error('Please paste or upload a CSV file first');
       return;
@@ -212,11 +225,11 @@ export const EmployeeDirectory = ({ onNavigate }) => {
         toast.error('CSV must include a header row and at least one employee row');
         return;
       }
-      let count = 0;
+      const rows = [];
       for (let i = 1; i < lines.length; i++) {
         const parts = lines[i].split(',').map((p) => p.replace(/^"|"$/g, '').trim());
         if (parts.length >= 2 && parts[0]) {
-          addEmployee({
+          rows.push({
             id: parts[0] || `HD-IT-${Date.now().toString().slice(-3)}`,
             name: parts[1] || 'New Employee',
             email: parts[2] || 'staff@hadiya.gov.et',
@@ -226,18 +239,18 @@ export const EmployeeDirectory = ({ onNavigate }) => {
             status: parts[6] || 'Active',
             hiredDate: parts[7] || new Date().toISOString().slice(0, 10),
           });
-          count++;
         }
       }
-      if (count > 0) {
+      if (rows.length > 0) {
+        const count = await importEmployees(rows);
         toast.success(`Imported ${count} employee${count === 1 ? '' : 's'} successfully`);
       } else {
         toast.error('No valid employee rows found in CSV');
       }
       setImportModalOpen(false);
       setImportCsvText('');
-    } catch {
-      toast.error('Failed to parse CSV data');
+    } catch (error) {
+      toast.error(error.message || 'Failed to import employees');
     }
   };
 

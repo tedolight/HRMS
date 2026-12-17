@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthContext } from '@/context/auth/AuthContext';
@@ -9,50 +9,32 @@ export default function SignInForm() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuthContext();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
     if (!email || !password) {
-      const msg = 'Please enter both email and password.';
-      setError(msg);
-      toast.error(msg);
-      return;
-    }
-
-    const cleanEmail = email.trim().toLowerCase();
-    const users = JSON.parse(localStorage.getItem('portal_registered_users') || '[]');
-    const matched = users.find(
-      (u) => String(u.email || '').toLowerCase() === cleanEmail && u.password === password
-    );
-
-    if (!matched) {
-      const msg = 'Invalid email or password. Please check your credentials or create an account.';
-      setError(msg);
-      toast.error(msg);
+      toast.error('Please enter both email and password.');
       return;
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      login({
-        id: matched.id,
-        name: matched.name,
-        email: matched.email,
-        phone: matched.phone,
-      });
-      setIsLoading(false);
-      toast.success(`Welcome back, ${matched.name}!`);
+    try {
+      const user = await login(email, password);
+      toast.success(`Welcome back, ${user.name}!`);
       navigate(location.state?.from || '/careers');
-    }, 300);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {localStorage.getItem('portal_needs_registration') && <p role="status">If you registered on this browser before the update, please create your applicant account again.</p>}
       <div>
         <label className="block text-xs font-bold text-[#0a4738] mb-1.5">
           Email Address
@@ -63,10 +45,7 @@ export default function SignInForm() {
             type="email"
             required
             value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError('');
-            }}
+            onChange={(e) => setEmail(e.target.value)}
             placeholder="applicant@example.com"
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#dbebe3] text-xs text-[#0a4738] focus:outline-none focus:border-[#0d6b52] focus:ring-1 focus:ring-[#0d6b52]"
           />
@@ -86,10 +65,7 @@ export default function SignInForm() {
             type={showPassword ? 'text' : 'password'}
             required
             value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (error) setError('');
-            }}
+            onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
             className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#dbebe3] text-xs text-[#0a4738] focus:outline-none focus:border-[#0d6b52] focus:ring-1 focus:ring-[#0d6b52]"
           />
@@ -102,15 +78,6 @@ export default function SignInForm() {
           </button>
         </div>
       </div>
-
-      {error && (
-        <p
-          role="alert"
-          className="p-3 rounded-xl border border-[#f0d3dc] bg-[#fff0f3] text-xs leading-relaxed text-[#b42344]"
-        >
-          {error}
-        </p>
-      )}
 
       <button
         type="submit"

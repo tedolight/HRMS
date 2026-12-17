@@ -7,6 +7,7 @@ import Login from './pages/Auth/Login.jsx'
 import Dashboard from './pages/Dashboard/Dashboard.jsx'
 import ChangePassword from './pages/Profile/ChangePassword.jsx'
 import EmployeeLayout from './layouts/main/EmployeeLayout.jsx'
+import ROUTES from './routes/config/routes.js'
 
 const MyProfile = lazy(() => import('./pages/Profile/MyProfile.jsx'))
 const MyAttendance = lazy(() => import('./pages/Attendance/MyAttendance.jsx'))
@@ -23,6 +24,11 @@ const DepartmentDashboard = lazy(() => import('./pages/Department/DepartmentDash
 const MyTeam = lazy(() => import('./pages/Department/MyTeam.jsx'))
 const AddTeamEmployee = lazy(() => import('./pages/Department/AddTeamEmployee.jsx'))
 const TeamAttendance = lazy(() => import('./pages/Department/TeamAttendance.jsx'))
+const DepartmentEnquiries = lazy(() => import('./pages/Department/DepartmentEnquiries.jsx'))
+const TeamLeaderLeaveRequests = lazy(() => import('./pages/Department/TeamLeaderLeaveRequests.jsx'))
+const HeadDepartmentDashboard = lazy(() => import('./pages/HeadDepartment/HeadDepartmentDashboard.jsx'))
+const TeamLeaderLeaveApprovalPage = lazy(() => import('./pages/HeadDepartment/TeamLeaderLeaveApprovalPage.jsx'))
+const TeamLeadersList = lazy(() => import('./pages/HeadDepartment/TeamLeadersList.jsx'))
 const Notifications = lazy(() => import('./pages/Notifications/Notifications.jsx'))
 
 function ProtectedRoutes() {
@@ -39,9 +45,13 @@ function ProtectedRoutes() {
     return (
       <Navigate
         to={
-          user?.role === 'DEPARTMENT_HEAD' || user?.portalRole === 'Head of Department'
-            ? '/head/change-password'
-            : '/employee/change-password'
+          user?.role === 'HEAD_DEPARTMENT' || user?.portalRole === 'Head Department'
+            ? '/head-department/change-password'
+            : user?.role === 'DEPARTMENT_HEAD' ||
+              user?.portalRole === 'Team Leader' ||
+              user?.portalRole === 'Head of Department'
+              ? '/team-leader/change-password'
+              : '/employee/change-password'
         }
         replace
       />
@@ -49,12 +59,17 @@ function ProtectedRoutes() {
   return <Outlet context={context} />
 }
 
-/** Redirects to /head/dashboard for dept heads, /employee/dashboard otherwise */
+/** Redirects to /head-department/dashboard for head dept, /team-leader/dashboard for team leaders, /employee/dashboard otherwise */
 function DefaultRedirect() {
   const user = useEmployeeStore((state) => state.user)
+  if (user?.role === 'HEAD_DEPARTMENT' || user?.portalRole === 'Head Department') {
+    return <Navigate to="/head-department/dashboard" replace />
+  }
   const isDepartmentHead =
-    user?.role === 'DEPARTMENT_HEAD' || user?.portalRole === 'Head of Department'
-  return <Navigate to={isDepartmentHead ? '/head/dashboard' : '/employee/dashboard'} replace />
+    user?.role === 'DEPARTMENT_HEAD' ||
+    user?.portalRole === 'Team Leader' ||
+    user?.portalRole === 'Head of Department'
+  return <Navigate to={isDepartmentHead ? '/team-leader/dashboard' : '/employee/dashboard'} replace />
 }
 
 function SessionRoutes() {
@@ -131,273 +146,334 @@ export default function App() {
     <>
       <Toaster position="top-right" richColors closeButton />
       <Routes>
-      <Route
-        path="/login"
-        element={<Login />}
-      />
-      <Route element={<SessionRoutes />}>
-        <Route element={<EmployeeLayout />}>
-          <Route
-            path="/employee/change-password"
-            element={<ChangePassword />}
-          />
-          <Route
-            path="/head/change-password"
-            element={<ChangePassword />}
-          />
-          <Route
-            path="/security"
-            element={
-              <Navigate
-                to="/employee/change-password"
-                replace
+        <Route
+          path="/login"
+          element={<Login />}
+        />
+        <Route element={<SessionRoutes />}>
+          <Route element={<EmployeeLayout />}>
+            <Route
+              path="/employee/change-password"
+              element={<ChangePassword />}
+            />
+            <Route
+              path="/team-leader/change-password"
+              element={<ChangePassword />}
+            />
+            <Route
+              path="/head-department/change-password"
+              element={<ChangePassword />}
+            />
+            <Route
+              path="/security"
+              element={
+                <Navigate
+                  to="/employee/change-password"
+                  replace
+                />
+              }
+            />
+            <Route element={<ProtectedRoutes />}>
+              <Route
+                index
+                element={<DefaultRedirect />}
               />
-            }
-          />
-          <Route element={<ProtectedRoutes />}>
-            <Route
-              index
-              element={<DefaultRedirect />}
-            />
-            {/* ── Regular employee routes (/employee/*) ────── */}
-            <Route
-              path="/employee/dashboard"
-              element={<Dashboard />}
-            />
-            <Route
-              path="/employee/profile"
-              element={
-                <Suspense fallback={<p role="status">Loading your profile…</p>}>
-                  <MyProfile />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/attendance"
-              element={
-                <Suspense fallback={<p role="status">Loading your attendance…</p>}>
-                  <MyAttendance />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/payroll"
-              element={
-                <Suspense fallback={<p role="status">Loading your payroll…</p>}>
-                  <MyPayroll />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/payroll/:runId"
-              element={
-                <Suspense fallback={<p role="status">Loading your payslip…</p>}>
-                  <PayslipDetails />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/leave"
-              element={
-                <Suspense fallback={<p role="status">Loading your leave…</p>}>
-                  <MyLeave />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/leave/request"
-              element={
-                <Suspense fallback={<p role="status">Loading your leave…</p>}>
-                  <LeaveRequest />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/milestones"
-              element={
-                <Suspense fallback={<p role="status">Loading your career milestones…</p>}>
-                  <CareerMilestones />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/rewards"
-              element={
-                <Suspense fallback={<p role="status">Loading your recognitions…</p>}>
-                  <Rewards />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/reports"
-              element={
-                <Suspense fallback={<p role="status">Loading your reports…</p>}>
-                  <SubmitReport />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/reports/history"
-              element={
-                <Suspense fallback={<p role="status">Loading your reports…</p>}>
-                  <MyReports />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/vacancies"
-              element={
-                <Suspense fallback={<p role="status">Loading open vacancies…</p>}>
-                  <Vacancies />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/employee/notifications"
-              element={
-                <Suspense fallback={<p role="status">Loading your notifications…</p>}>
-                  <Notifications />
-                </Suspense>
-              }
-            />
-            {/* ── Department Head routes — /head/* namespace ─ */}
-            <Route
-              path="/head/dashboard"
-              element={
-                <Suspense fallback={<p role="status">Loading department dashboard…</p>}>
-                  <DepartmentDashboard />
-                </Suspense>
-              }
-            />
-            <Route path="/department" element={<Navigate to="/head/dashboard" replace />} />
-            <Route
-              path="/head/team"
-              element={
-                <Suspense fallback={<p role="status">Loading department team…</p>}>
-                  <MyTeam />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/team/add"
-              element={
-                <Suspense fallback={<p role="status">Loading employee form…</p>}>
-                  <AddTeamEmployee />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/team-attendance"
-              element={
-                <Suspense fallback={<p role="status">Loading team attendance…</p>}>
-                  <TeamAttendance />
-                </Suspense>
-              }
-            />
-            {/* head mirrors of regular pages */}
-            <Route
-              path="/head/profile"
-              element={
-                <Suspense fallback={<p role="status">Loading your profile…</p>}>
-                  <MyProfile />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/my-attendance"
-              element={
-                <Suspense fallback={<p role="status">Loading your attendance…</p>}>
-                  <MyAttendance />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/payroll"
-              element={
-                <Suspense fallback={<p role="status">Loading your payroll…</p>}>
-                  <MyPayroll />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/payroll/:runId"
-              element={
-                <Suspense fallback={<p role="status">Loading your payslip…</p>}>
-                  <PayslipDetails />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/leave"
-              element={
-                <Suspense fallback={<p role="status">Loading your leave…</p>}>
-                  <MyLeave />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/leave/request"
-              element={
-                <Suspense fallback={<p role="status">Loading your leave…</p>}>
-                  <LeaveRequest />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/milestones"
-              element={
-                <Suspense fallback={<p role="status">Loading your career milestones…</p>}>
-                  <CareerMilestones />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/rewards"
-              element={
-                <Suspense fallback={<p role="status">Loading your recognitions…</p>}>
-                  <Rewards />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/reports"
-              element={
-                <Suspense fallback={<p role="status">Loading your reports…</p>}>
-                  <SubmitReport />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/reports/history"
-              element={
-                <Suspense fallback={<p role="status">Loading your reports…</p>}>
-                  <MyReports />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/vacancies"
-              element={
-                <Suspense fallback={<p role="status">Loading open vacancies…</p>}>
-                  <Vacancies />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/head/notifications"
-              element={
-                <Suspense fallback={<p role="status">Loading your notifications…</p>}>
-                  <Notifications />
-                </Suspense>
-              }
-            />
-            <Route
-              path="*"
-              element={<DefaultRedirect />}
-            />
+              {/* ── Regular employee routes (/employee/*) ────── */}
+              <Route
+                path="/employee/dashboard"
+                element={<Dashboard />}
+              />
+              <Route
+                path="/employee/profile"
+                element={
+                  <Suspense fallback={<p role="status">Loading your profile…</p>}>
+                    <MyProfile />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/attendance"
+                element={
+                  <Suspense fallback={<p role="status">Loading your attendance…</p>}>
+                    <MyAttendance />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/payroll"
+                element={
+                  <Suspense fallback={<p role="status">Loading your payroll…</p>}>
+                    <MyPayroll />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/payroll/:runId"
+                element={
+                  <Suspense fallback={<p role="status">Loading your payslip…</p>}>
+                    <PayslipDetails />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/leave"
+                element={
+                  <Suspense fallback={<p role="status">Loading your leave…</p>}>
+                    <MyLeave />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/leave/request"
+                element={
+                  <Suspense fallback={<p role="status">Loading your leave…</p>}>
+                    <LeaveRequest />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/milestones"
+                element={
+                  <Suspense fallback={<p role="status">Loading your career milestones…</p>}>
+                    <CareerMilestones />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/rewards"
+                element={
+                  <Suspense fallback={<p role="status">Loading your recognitions…</p>}>
+                    <Rewards />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/reports"
+                element={
+                  <Suspense fallback={<p role="status">Loading your reports…</p>}>
+                    <SubmitReport />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/reports/history"
+                element={
+                  <Suspense fallback={<p role="status">Loading your reports…</p>}>
+                    <MyReports />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/vacancies"
+                element={
+                  <Suspense fallback={<p role="status">Loading open vacancies…</p>}>
+                    <Vacancies />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/employee/notifications"
+                element={
+                  <Suspense fallback={<p role="status">Loading your notifications…</p>}>
+                    <Notifications />
+                  </Suspense>
+                }
+              />
+              {/* ── Team Leader routes — /team-leader/* namespace ─ */}
+              <Route
+                path="/team-leader/dashboard"
+                element={
+                  <Suspense fallback={<p role="status">Loading department dashboard…</p>}>
+                    <DepartmentDashboard />
+                  </Suspense>
+                }
+              />
+              <Route path="/department" element={<Navigate to="/team-leader/dashboard" replace />} />
+              <Route
+                path="/team-leader/team"
+                element={
+                  <Suspense fallback={<p role="status">Loading department team…</p>}>
+                    <MyTeam />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/team/add"
+                element={
+                  <Suspense fallback={<p role="status">Loading employee form…</p>}>
+                    <AddTeamEmployee />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/team-attendance"
+                element={
+                  <Suspense fallback={<p role="status">Loading team attendance…</p>}>
+                    <TeamAttendance />
+                  </Suspense>
+                }
+              />
+              <Route
+                path={ROUTES.DEPARTMENT_ENQUIRIES}
+                element={
+                  <Suspense fallback={<p role="status">Loading public enquiries…</p>}>
+                    <DepartmentEnquiries />
+                  </Suspense>
+                }
+              />
+              {/* head mirrors of regular pages */}
+              <Route
+                path="/team-leader/profile"
+                element={
+                  <Suspense fallback={<p role="status">Loading your profile…</p>}>
+                    <MyProfile />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/my-attendance"
+                element={
+                  <Suspense fallback={<p role="status">Loading your attendance…</p>}>
+                    <MyAttendance />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/payroll"
+                element={
+                  <Suspense fallback={<p role="status">Loading your payroll…</p>}>
+                    <MyPayroll />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/payroll/:runId"
+                element={
+                  <Suspense fallback={<p role="status">Loading your payslip…</p>}>
+                    <PayslipDetails />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/leave"
+                element={
+                  <Suspense fallback={<p role="status">Loading your leave…</p>}>
+                    <MyLeave />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/leave/request"
+                element={
+                  <Suspense fallback={<p role="status">Loading your leave…</p>}>
+                    <LeaveRequest />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/milestones"
+                element={
+                  <Suspense fallback={<p role="status">Loading your career milestones…</p>}>
+                    <CareerMilestones />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/rewards"
+                element={
+                  <Suspense fallback={<p role="status">Loading your recognitions…</p>}>
+                    <Rewards />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/reports"
+                element={
+                  <Suspense fallback={<p role="status">Loading your reports…</p>}>
+                    <SubmitReport />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/reports/history"
+                element={
+                  <Suspense fallback={<p role="status">Loading your reports…</p>}>
+                    <MyReports />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/vacancies"
+                element={
+                  <Suspense fallback={<p role="status">Loading open vacancies…</p>}>
+                    <Vacancies />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/notifications"
+                element={
+                  <Suspense fallback={<p role="status">Loading your notifications…</p>}>
+                    <Notifications />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/team-leader/leave-requests"
+                element={
+                  <Suspense fallback={<p role="status">Loading employee leave requests…</p>}>
+                    <TeamLeaderLeaveRequests />
+                  </Suspense>
+                }
+              />
+              {/* ── Head Department routes — /head-department/* namespace ─ */}
+              <Route
+                path="/head-department/dashboard"
+                element={
+                  <Suspense fallback={<p role="status">Loading Head Department dashboard…</p>}>
+                    <HeadDepartmentDashboard />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/head-department/leave-requests"
+                element={
+                  <Suspense fallback={<p role="status">Loading Team Leader leave requests…</p>}>
+                    <TeamLeaderLeaveApprovalPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/head-department/team-leaders"
+                element={
+                  <Suspense fallback={<p role="status">Loading Team Leaders…</p>}>
+                    <TeamLeadersList />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/head-department/profile"
+                element={
+                  <Suspense fallback={<p role="status">Loading your profile…</p>}>
+                    <MyProfile />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/head-department/notifications"
+                element={
+                  <Suspense fallback={<p role="status">Loading your notifications…</p>}>
+                    <Notifications />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="*"
+                element={<DefaultRedirect />}
+              />
+            </Route>
           </Route>
         </Route>
-      </Route>
       </Routes>
     </>
   )

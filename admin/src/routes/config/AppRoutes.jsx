@@ -53,7 +53,8 @@ export const AppRoutes = ({ currentPath = '/', onNavigate }) => {
     return <AddEmployee onNavigate={onNavigate} employeeId={editId} />;
   }
   if (basePath.startsWith('/employees')) {
-    return <EmployeeDirectory onNavigate={onNavigate} />;
+    return <EmployeeDirectory onNavigate={onNavigate} initialSearch={queryParams.get('search') || ''}
+      initialDepartment={queryParams.get('department') || ''} initialEmployeeId={queryParams.get('employee')} />;
   }
 
   // Departments
@@ -71,7 +72,7 @@ export const AppRoutes = ({ currentPath = '/', onNavigate }) => {
 
   // Attendance
   if (basePath === '/attendance/logs') {
-    return <CheckInLogs onNavigate={onNavigate} />;
+    return <CheckInLogs initialDate={queryParams.get('date') || ''} />;
   }
   if (basePath === '/attendance/late') {
     return <LateArrivals onNavigate={onNavigate} />;
@@ -99,7 +100,7 @@ export const AppRoutes = ({ currentPath = '/', onNavigate }) => {
     return <PayrollReports onNavigate={onNavigate} />;
   }
   if (basePath === '/payroll/deductions') {
-    return <Deductions onNavigate={onNavigate} />;
+    return <Deductions initialMonth={queryParams.get('month')} />;
   }
   if (basePath.startsWith('/payroll')) {
     return <PayrollOverview onNavigate={onNavigate} />;
@@ -110,7 +111,7 @@ export const AppRoutes = ({ currentPath = '/', onNavigate }) => {
     return <PostNewJob onNavigate={onNavigate} />;
   }
   if (basePath === '/recruitment/applicants') {
-    return <ViewApplicants onNavigate={onNavigate} />;
+    return <ViewApplicants onNavigate={onNavigate} initialJobId={queryParams.get('jobId') || ''} />;
   }
   if (basePath.startsWith('/recruitment')) {
     return <RecruitmentDashboard onNavigate={onNavigate} />;

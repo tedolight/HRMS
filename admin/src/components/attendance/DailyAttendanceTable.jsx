@@ -48,8 +48,9 @@ export default function DailyAttendanceTable({ rows = [] }) {
                     {row.name}
                   </strong>
                   <span className="font-mono text-[10px] text-[#547082] font-semibold">
-                    {row.id}
+                    {row.employeeId || row.id}
                   </span>
+                  {row.date && <time dateTime={row.date} className="text-[10px] text-[#547082]">{row.date}</time>}
                   <span
                     className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
                       row.isHead
@@ -57,7 +58,7 @@ export default function DailyAttendanceTable({ rows = [] }) {
                         : 'text-[#628097] bg-[#f0f4f6]'
                     }`}
                   >
-                    {row.isHead ? 'Head of Department' : 'Employee'}
+                    {row.isHead ? 'Team Leader' : 'Employee'}
                   </span>
                 </div>
               </td>

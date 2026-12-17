@@ -23,7 +23,7 @@ export default function AddTeamEmployee() {
     qualification: '',
     gradeId: '',
     employmentType: 'Permanent',
-    temporaryPassword: 'HRMS-emp-2026',
+    temporaryPassword: '',
   });
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function AddTeamEmployee() {
     try {
       const created = await createDepartmentEmployee(formData);
       toast.success(`${created.fullName} was added to ${options?.department?.name || 'your department'}.`);
-      navigate('/head/team');
+      navigate('/team-leader/team');
     } catch (err) {
       toast.error(err.response?.data?.message || err.message || 'Failed to add employee.');
     } finally {
@@ -58,7 +58,7 @@ export default function AddTeamEmployee() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate('/head/team')}
+            onClick={() => navigate('/team-leader/team')}
             className="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-[#dbebe3] bg-white text-[#516d63] hover:text-[#0d6b52] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -146,6 +146,10 @@ export default function AddTeamEmployee() {
                     Temporary Password
                   </label>
                   <input
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
                     value={formData.temporaryPassword}
                     onChange={(e) => setFormData((p) => ({ ...p, temporaryPassword: e.target.value }))}
                     className="w-full h-10 px-3 text-xs bg-[#f7fbf9] border border-[#dbebe3] rounded-lg"
@@ -156,7 +160,7 @@ export default function AddTeamEmployee() {
               <div className="pt-3 flex items-center justify-end gap-3 border-t border-[#edf5f1]">
                 <button
                   type="button"
-                  onClick={() => navigate('/head/team')}
+                  onClick={() => navigate('/team-leader/team')}
                   className="px-4 py-2 rounded-lg border border-[#dbebe3] text-xs font-semibold text-[#516d63] cursor-pointer"
                 >
                   Back to My Team
