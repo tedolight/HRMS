@@ -1,11 +1,16 @@
-import { describe, it } from 'node:test';
+import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
+
+import { signIn } from './session.js';
 
 const BASE_URL = process.env.TEST_API_URL || 'http://localhost:3000/api';
 
 describe('Admin Portal API Integration Tests', () => {
+  let cookie;
+  before(async () => { cookie = await signIn('admin'); });
+  const request = (url, options = {}) => fetch(url, { ...options, headers: { Cookie: cookie } });
   it('GET /admin - should retrieve administrative service directory', async () => {
-    const res = await fetch(`${BASE_URL}/admin`);
+    const res = await request(`${BASE_URL}/admin`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.strictEqual(data.success, true);
@@ -13,7 +18,7 @@ describe('Admin Portal API Integration Tests', () => {
   });
 
   it('GET /admin/dashboard/summary - should return workforce and operations stats', async () => {
-    const res = await fetch(`${BASE_URL}/admin/dashboard/summary`);
+    const res = await request(`${BASE_URL}/admin/dashboard/summary`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.strictEqual(data.success, true);
@@ -22,7 +27,7 @@ describe('Admin Portal API Integration Tests', () => {
   });
 
   it('GET /admin/employees - should list civil service staff members', async () => {
-    const res = await fetch(`${BASE_URL}/admin/employees`);
+    const res = await request(`${BASE_URL}/admin/employees`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     const list = data.data?.employees || data.data;
@@ -30,14 +35,14 @@ describe('Admin Portal API Integration Tests', () => {
   });
 
   it('GET /admin/departments - should return executive directorates', async () => {
-    const res = await fetch(`${BASE_URL}/admin/departments`);
+    const res = await request(`${BASE_URL}/admin/departments`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(data.data || data));
   });
 
   it('GET /admin/attendance/overview - should return daily attendance statistics', async () => {
-    const res = await fetch(`${BASE_URL}/admin/attendance/overview`);
+    const res = await request(`${BASE_URL}/admin/attendance/overview`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.strictEqual(data.success, true);
@@ -45,7 +50,7 @@ describe('Admin Portal API Integration Tests', () => {
   });
 
   it('GET /admin/leave/requests - should retrieve pending and approved leave logs', async () => {
-    const res = await fetch(`${BASE_URL}/admin/leave/requests`);
+    const res = await request(`${BASE_URL}/admin/leave/requests`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     const list = data.data?.requests || data.data;
@@ -53,14 +58,14 @@ describe('Admin Portal API Integration Tests', () => {
   });
 
   it('GET /admin/payroll/runs - should return historical and active payroll cycles', async () => {
-    const res = await fetch(`${BASE_URL}/admin/payroll/runs`);
+    const res = await request(`${BASE_URL}/admin/payroll/runs`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(data.data || data));
   });
 
   it('GET /admin/recruitment/jobs - should return public and internal vacancy listings', async () => {
-    const res = await fetch(`${BASE_URL}/admin/recruitment/jobs`);
+    const res = await request(`${BASE_URL}/admin/recruitment/jobs`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     const list = data.data?.jobs || data.data;
@@ -68,14 +73,14 @@ describe('Admin Portal API Integration Tests', () => {
   });
 
   it('GET /admin/notifications - should return administrative alerts', async () => {
-    const res = await fetch(`${BASE_URL}/admin/notifications`);
+    const res = await request(`${BASE_URL}/admin/notifications`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(data.data || data));
   });
 
   it('GET /admin/settings - should return institutional governance configurations', async () => {
-    const res = await fetch(`${BASE_URL}/admin/settings`);
+    const res = await request(`${BASE_URL}/admin/settings`);
     const data = await res.json();
     assert.strictEqual(res.status, 200);
     assert.ok(data.data.organizationName, 'Organization name should be configured');
