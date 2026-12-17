@@ -1,424 +1,131 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { changePortalRecords, readPortalRecords } from '../database/portalRecords.js';
+import { matchesEmployeePassword, upgradeEmployeePasswords } from './employee/employee.model.js';
+import { listJobGrades } from './employee/grade.model.js';
+import { countLeaveDays, dateInEastAfrica, getLeaveYear, isDateOnly, shiftDate } from '../utils/leaveDates.js';
+import { isRequestId, isoTimestamp, normalizeReportLink, submissionError, validateRequestId } from '../utils/employeeSubmission.js';
+import { applicationDecision, applicationProgress } from '../utils/applicationProgress.js';
+import bcrypt from 'bcryptjs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../../data');
-const STORE_PATH = path.join(DATA_DIR, 'store.json');
+const STORE_PATH = new URL('../../data/store.json', import.meta.url);
+const scope = new AsyncLocalStorage();
 
 // Initial seed data based on the client portal and department structure
 const INITIAL_DATA = {
-  vacancies: [
-    {
-      id: 'JOB-001',
-      title: 'Senior Full Stack Software Engineer',
-      departmentId: 11,
-      department: 'Software Engineering',
-      type: 'Full Time',
-      level: 'Senior Professional',
-      positions: 2,
-      deadline: '2026-12-27',
-      status: 'OPEN',
-      description: 'Develop institutional software using Node.js, React, and MySQL. Collaborate with the IT team to improve public services.',
-      requirements: [
-        'Degree in Computer Science, Software Engineering, or related technical field.',
-        'Proficiency in React, modern JavaScript, Node.js, and relational databases.',
-        'Experience in designing responsive web applications and secure REST APIs.',
-      ],
-      postedAt: '2026-10-15',
-    },
-    {
-      id: 'JOB-002',
-      title: 'Network Infrastructure Administrator',
-      departmentId: 3,
-      department: 'Network & Infrastructure',
-      type: 'Full Time',
-      level: 'Associate Specialist',
-      positions: 1,
-      deadline: '2026-11-21',
-      status: 'OPEN',
-      description: 'Manage the regional network backbone, data center connections, and server infrastructure across zonal offices.',
-      requirements: [
-        'Degree or Advanced Diploma in Computer Networking, Telecommunications, or IT.',
-        'Hands-on experience with Cisco / Mikrotik routers, switches, and VLAN routing.',
-        'Familiarity with server virtualization and Linux system administration.',
-      ],
-      postedAt: '2026-10-18',
-    },
-    {
-      id: 'JOB-003',
-      title: 'Cybersecurity Officer',
-      departmentId: 5,
-      department: 'Cybersecurity & Quality Assurance',
-      type: 'Full Time',
-      level: 'Professional',
-      positions: 1,
-      deadline: '2026-10-20',
-      status: 'OPEN',
-      description: 'Implement security policies, vulnerability auditing, and incident response across public systems.',
-      requirements: [
-        'Degree in Cybersecurity, Information Security, or Computer Science.',
-        'Understanding of OWASP vulnerabilities, network penetration testing, and firewall policies.',
-        'Industry certifications (Security+, CEH, or equivalent) preferred.',
-      ],
-      postedAt: '2026-10-10',
-    },
-    {
-      id: 'JOB-004',
-      title: 'Full Stack Developer',
-      departmentId: 11,
-      department: 'Software Engineering',
-      type: 'Full Time',
-      level: 'Associate',
-      positions: 2,
-      deadline: '2026-10-28',
-      status: 'OPEN',
-      description: 'Build accessible web applications and maintain backend services and databases for department workflows.',
-      requirements: [
-        'BSc or Diploma in Computer Science, Information Technology, or relevant discipline.',
-        'Demonstrated experience with HTML, CSS, modern JavaScript frameworks, and SQL.',
-        'Strong problem-solving ability and team communication.',
-      ],
-      postedAt: '2026-10-14',
-    },
-    {
-      id: 'JOB-005',
-      title: 'Senior Software Engineer',
-      departmentId: 11,
-      department: 'Software Engineering',
-      type: 'Full Time',
-      level: 'Senior Professional',
-      positions: 1,
-      deadline: '2026-11-05',
-      status: 'OPEN',
-      description: 'Design, build, and maintain software systems. Support code reviews and mentor junior developers.',
-      requirements: [
-        '5+ years in production software engineering and system architecture.',
-        'Expertise in scalable web architectures and secure API integrations.',
-        'Commitment to clean code, testing, and documentation standards.',
-      ],
-      postedAt: '2026-10-01',
-    },
-  ],
-
-  departments: [
-    {
-      id: '5',
-      name: 'Cybersecurity & Quality Assurance',
-      code: 'CQA',
-      icon: 'ShieldCheck',
-      description: 'Protecting regional public information systems, network defense, compliance audits, and data governance standards.',
-      functions: [
-        'Vulnerability assessments & continuous threat monitoring',
-        'Civil service digital security compliance auditing',
-        'Incident containment & computer emergency response',
-        'Public data privacy & cybersecurity awareness',
-      ],
-      programmes: [
-        'Zonal Critical Infrastructure Defense Initiative',
-        'Secure E-Government Application Standard',
-        'Cybersecurity Talent Apprenticeship',
-      ],
-    },
-    {
-      id: '4',
-      name: 'Database & Cloud Administration',
-      code: 'DCA',
-      icon: 'Database',
-      description: 'Managing enterprise data centers, cloud hosting platforms, high-availability public service registries, and disaster recovery.',
-      functions: [
-        'Relational and cloud database maintenance',
-        'Disaster recovery planning & automated backups',
-        'Data warehousing & analytics pipelines',
-        'Citizen registry high-availability hosting',
-      ],
-      programmes: [
-        'Regional Hybrid Cloud Migration Pilot',
-        'Citizen Unified Data Exchange Platform',
-        'Government Database Optimization Protocol',
-      ],
-    },
-    {
-      id: '1',
-      name: 'Hadiya Science Information Technology',
-      code: 'HSIT',
-      icon: 'Building2',
-      description: 'The executive IT backbone driving technological governance, institutional modernisation, research support, and woreda-level technical desks.',
-      functions: [
-        'Executive IT governance & strategic technology planning',
-        'Institutional hardware & software licensing management',
-        'Zonal and woreda connectivity infrastructure coordination',
-        'Inter-departmental digital cooperation and technical advisory',
-      ],
-      programmes: [
-        'Digital Hadiya Zonal Modernisation Roadmap',
-        'Woreda Technology Enablement Centers',
-        'Annual Science & Innovation Forum',
-      ],
-    },
-    {
-      id: '3',
-      name: 'Network & Infrastructure',
-      code: 'NET',
-      icon: 'Wifi',
-      description: 'Designing, operating, and expanding fiber-optic networks, wireless connectivity, and data communications across all zonal offices.',
-      functions: [
-        'Fiber-optic metropolitan area network (MAN) administration',
-        'Public WiFi and government intranet connectivity',
-        'Telecommunications and VoIP exchange management',
-        'Network perimeter security & routing optimization',
-      ],
-      programmes: [
-        'High-Speed Woreda Fiber Ring Project',
-        'Public Service Center LAN Modernisation',
-        'Resilient Power & Solar Backup for Telecom Hubs',
-      ],
-    },
-    {
-      id: '11',
-      name: 'Software Engineering',
-      code: 'SWE',
-      icon: 'Code2',
-      description: 'Developing high-impact digital public services, citizen-facing portals, administrative automation systems, and API integrations.',
-      functions: [
-        'Full-stack public web portal and mobile app development',
-        'Modern automated workflow systems for zonal offices',
-        'Secure REST & GraphQL API services development',
-        'Continuous integration, deployment, and QA automation',
-      ],
-      programmes: [
-        'E-Public Services Automation Programme',
-        'Open Source Civil Technology Laboratory',
-        'Regional Software Engineering Fellowship',
-      ],
-    },
-  ],
-
-  applications: [
-    {
-      id: 'HZ-1042',
-      jobId: 'JOB-004',
-      jobTitle: 'ICT & Digital Services Expert',
-      fullName: 'Dawit Mengistu',
-      nationalId: '234567',
-      email: 'dawit.m@example.gov.et',
-      phone: '+251 911 234 567',
-      education: 'BSc / BA Degree',
-      coverNote: 'Experienced in public digital service platforms and full-stack modernization.',
-      appliedAt: '2026-10-28T09:30:00Z',
-      status: 'Shortlisted for Written Exam',
-      stage: 2,
-      scheduledDate: 'Nov 18, 2026 at Zonal IT Hall',
-      department: 'Software Engineering',
-    },
-    {
-      id: 'HZ-2891',
-      jobId: 'JOB-001',
-      jobTitle: 'Research & Innovation Officer',
-      fullName: 'Sara Haile',
-      nationalId: '891024',
-      email: 'sara.h@example.gov.et',
-      phone: '+251 912 345 678',
-      education: 'MSc / MA Degree',
-      coverNote: 'Dedicated to technological research and public science projects.',
-      appliedAt: '2026-10-15T11:00:00Z',
-      status: 'Documents Verified / Under Final Review',
-      stage: 1,
-      scheduledDate: 'Reviewing academic credentials',
-      department: 'Hadiya Science Information Technology',
-    },
-  ],
-
-  news: [
-    {
-      id: 'ANN-001',
-      title: 'Welcome to Hadiya Science & IT Department HRMS',
-      category: 'Announcement',
-      date: '2026-10-22',
-      author: 'Besufekad Ermias',
-      excerpt: 'The department is pleased to launch our comprehensive HRMS portal for staff management, recruitment tracking, attendance, and payroll services.',
-      content: [
-        'The Hadiya Zone Science and Technology Department has officially unveiled its new integrated portal, consolidating citizen-facing services, civil service career registries, and real-time application screening.',
-        'Citizens and candidates can now monitor application stages directly using authenticated reference numbers or national identifiers.',
-      ],
-      readTime: '2 min read',
-    },
-    {
-      id: 'ANN-002',
-      title: 'Mandatory Password Reset on First Login',
-      category: 'Policy',
-      date: '2026-10-22',
-      author: 'Besufekad Ermias',
-      excerpt: 'All employees logging in with initial HR-provided credentials must update their password immediately via the Employee Portal.',
-      content: [
-        'In line with regional cybersecurity directives, institutional credentials must be renewed upon initial system entry.',
-        'Two-factor authentication and role-based access controls remain active across all operational directorates.',
-      ],
-      readTime: '1 min read',
-    },
-    {
-      id: 'ANN-003',
-      title: '2026 Q4 IT Positions Open for Application',
-      category: 'Recruitment',
-      date: '2026-10-22',
-      author: 'Besufekad Ermias',
-      excerpt: 'Qualified applicants can view open positions and application details on our public website. Merit-based civil service evaluation applies to all listings.',
-      content: [
-        'The Department is expanding its technical workforce to support woreda-level digital infrastructure and citizen service portals.',
-        'Applications are submitted online without login requirements to facilitate maximum inclusion and merit transparency.',
-      ],
-      readTime: '3 min read',
-    },
-    {
-      id: 'NEWS-004',
-      title: 'Hadiya Zone Launches Woreda Digital Connectivity Expansion',
-      category: 'Press Release',
-      date: '2026-10-12',
-      author: 'Zonal Communications',
-      excerpt: 'High-speed fiber-optic deployment reaches 14 additional woreda administrative centers, accelerating paperless government workflow.',
-      content: [
-        'The infrastructure initiative connects primary schools, administrative councils, and health centers to the regional high-speed backbone.',
-      ],
-      readTime: '3 min read',
-    },
-  ],
-
-  documents: [
-    {
-      id: 'DOC-001',
-      name: 'Civil Service Employee Regulations & Code of Conduct',
-      category: 'Policies',
-      type: 'PDF',
-      size: '2.4 MB',
-      date: '2026-10-24',
-      downloads: 1420,
-      description: 'Official regulations and ethical standards governing civil servants in Hadiya Zone.',
-      downloadUrl: '/downloads/DOC-001.pdf',
-    },
-    {
-      id: 'DOC-002',
-      name: 'Standard Job Application Supplementary Form',
-      category: 'Forms',
-      type: 'PDF',
-      size: '850 KB',
-      date: '2026-10-18',
-      downloads: 980,
-      description: 'Supplementary declaration form for civil service vacancy applicants.',
-      downloadUrl: '/downloads/DOC-002.pdf',
-    },
-    {
-      id: 'DOC-003',
-      name: 'Citizen Service Delivery Charter 2026/2027',
-      category: 'Charters',
-      type: 'PDF',
-      size: '1.9 MB',
-      date: '2026-09-30',
-      downloads: 2150,
-      description: 'Timeframes, resolution SLAs, and public commitment metrics for all zonal services.',
-      downloadUrl: '/downloads/DOC-003.pdf',
-    },
-    {
-      id: 'DOC-004',
-      name: 'Technology Innovation Grant Application Guidelines',
-      category: 'Guidelines',
-      type: 'PDF',
-      size: '3.1 MB',
-      date: '2026-09-15',
-      downloads: 740,
-      description: 'Eligibility criteria and review processes for research funding applicants.',
-      downloadUrl: '/downloads/DOC-004.pdf',
-    },
-  ],
-
-  services: [
-    {
-      id: 'SRV-001',
-      name: 'Research Grant Application',
-      category: 'Research',
-      timeframe: '15 working days',
-      description: 'Apply for government-funded research grants to support scientific studies, pilot projects, and innovation initiatives aligned with national development priorities.',
-      requirements: [
-        'Valid institutional affiliation or registered organisation',
-        'Detailed research proposal with budget breakdown',
-        'Ethical clearance certificate (if applicable)',
-        'Curriculum vitae of principal investigator',
-        'Two reference letters from academic peers',
-      ],
-      steps: [
-        'Complete the online grant application form',
-        'Upload all required supporting documents',
-        'Submit application and receive reference number',
-        'Await review notification within 15 working days',
-      ],
-    },
-    {
-      id: 'SRV-002',
-      name: 'Digital Literacy Certification Program',
-      category: 'Training',
-      timeframe: '5 working days',
-      description: 'Free public training program covering computer fundamentals, office software, internet safety, and foundational coding for students and jobseekers.',
-      requirements: [
-        'Resident of Hadiya Zone',
-        'National ID / Kebele Identification Card',
-        'Minimum age of 16 years',
-      ],
-      steps: [
-        'Register online or at your local woreda tech center',
-        'Attend scheduled orientation session',
-        'Complete 4-week training modules',
-        'Obtain certified digital literacy badge',
-      ],
-    },
-    {
-      id: 'SRV-003',
-      name: 'Public ICT & Connectivity Help Desk',
-      category: 'Public Service',
-      timeframe: '24 hours',
-      description: 'Technical assistance for citizens and public institutions encountering connectivity, digital portal, or hardware accessibility challenges.',
-      requirements: [
-        'Brief description of technical issue',
-        'Location and contact telephone number',
-      ],
-      steps: [
-        'Submit online ticket or contact department helpline',
-        'Technician assigned within 4 hours',
-        'Remote or on-site resolution provided',
-      ],
-    },
-  ],
-
+  vacancies: [],
+  departments: [],
+  news: [],
+  documents: [],
+  publicServices: [],
+  employees: [],
   enquiries: [],
 };
 
+export function publicEmployee(employee) {
+  if (!employee) return employee;
+  const { password, temporaryPassword, passwordHash, ...profile } = employee;
+  return profile;
+}
+
+function recentRecords(records, includedId) {
+  records.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const recent = records.slice(0, 200);
+  if (includedId && !recent.some((record) => record.id === String(includedId))) {
+    const included = records.find((record) => record.id === String(includedId));
+    if (included) recent[recent.length - 1] = included;
+  }
+  return recent;
+}
+
+const employeeIdKey = (id) => String(id ?? '').toLowerCase();
+const departmentNameKey = (name) => typeof name === 'string' ? name.trim().toLowerCase() : '';
+const hasHeadRole = (employee) =>
+  employee.role === 'DEPARTMENT_HEAD' ||
+  employee.portalRole === 'Team Leader' ||
+  employee.portalRole === 'Head of Department';
+const hasHeadDepartmentRole = (employee) =>
+  employee.role === 'HEAD_DEPARTMENT' ||
+  employee.portalRole === 'Head Department';
+const belongsToDepartment = (employee, department) => {
+  const name = departmentNameKey(employee.department);
+  return name ? name === departmentNameKey(department.name)
+    : employee.departmentId != null && String(employee.departmentId) === String(department.id);
+};
+
+export function readLegacyStore() {
+  let data;
+  try {
+    data = JSON.parse(readFileSync(STORE_PATH, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    data = structuredClone(INITIAL_DATA);
+  }
+  data.employees = upgradeEmployeePasswords(data.employees).map((employee) => {
+    const department = (data.departments || []).find((item) =>
+      departmentNameKey(item.name) === departmentNameKey(employee.department));
+    return department && employee.departmentId == null ? { ...employee, departmentId: department.id } : employee;
+  });
+  return data;
+}
+
 class DataStore {
-  constructor() {
-    this.data = INITIAL_DATA;
-    this.init();
+  #defaults = structuredClone(INITIAL_DATA);
+
+  get data() {
+    return scope.getStore()?.data ?? this.#defaults;
   }
 
-  init() {
-    try {
-      if (!fs.existsSync(DATA_DIR)) {
-        fs.mkdirSync(DATA_DIR, { recursive: true });
-      }
+  set data(data) {
+    const active = scope.getStore();
+    if (active) active.data = data;
+    else this.#defaults = data;
+  }
 
-      if (fs.existsSync(STORE_PATH)) {
-        const raw = fs.readFileSync(STORE_PATH, 'utf-8');
-        this.data = JSON.parse(raw);
-      } else {
-        this.save();
-      }
-    } catch (err) {
-      console.warn('[DataStore] Notice: running with in-memory storage fallback:', err.message);
-    }
+  async withSnapshot(work, options) {
+    const data = await readPortalRecords(options);
+    return scope.run({ data }, work);
+  }
+
+  change(work, options) {
+    return changePortalRecords(async (data, connection) => {
+      const draft = { data, writable: true };
+      const result = await scope.run(draft, () => work(connection));
+      return { result, data: draft.data };
+    }, options);
   }
 
   save() {
+    if (!scope.getStore()?.writable) throw new Error('Portal changes must run in a database transaction.');
+  }
+
+  saveWithNotification(collection, record, notification) {
+    const previous = this.data;
+    this.data = {
+      ...previous,
+      [collection]: [record, ...(previous[collection] || [])],
+      notifications: [...(previous.notifications || [])],
+    };
     try {
-      fs.writeFileSync(STORE_PATH, JSON.stringify(this.data, null, 2), 'utf-8');
-    } catch (err) {
-      console.error('[DataStore] Save error:', err.message);
+      this.addNotification(notification, true);
+    } catch (error) {
+      this.data = previous;
+      throw error;
+    }
+    return record;
+  }
+
+  hashLegacyPasswords() {
+    const previous = this.data;
+    if (!(previous.employees || []).some((employee) => employee.password || employee.temporaryPassword)) return;
+    const employees = upgradeEmployeePasswords(previous.employees);
+    this.data = { ...previous, employees };
+    try {
+      this.save(true);
+    } catch (error) {
+      this.data = previous;
+      throw error;
     }
   }
 
@@ -460,9 +167,7 @@ class DataStore {
 
   // Applications
   addApplication(application) {
-    if (!this.data.applications) this.data.applications = [];
-    this.data.applications.unshift(application);
-    this.addNotification({
+    return this.saveWithNotification('applications', application, {
       title: 'New Job Application Received',
       message: `${application.fullName || 'Candidate'} applied for ${application.jobTitle || 'a civil service role'}.`,
       type: 'recruitment',
@@ -470,19 +175,13 @@ class DataStore {
       audience: 'ADMIN',
       link: '/recruitment/applicants',
     });
-    this.save();
-    return application;
   }
 
   findApplication(refOrNationalId) {
     if (!refOrNationalId) return null;
-    const clean = refOrNationalId.trim().toUpperCase();
-    const rawClean = refOrNationalId.trim();
-
-    return (this.data.applications || []).find(
-      (a) =>
-        (a.id && a.id.toUpperCase() === clean) ||
-        (a.nationalId && a.nationalId.trim() === rawClean)
+    const key = String(refOrNationalId).trim();
+    return this.getApplicationById(key) || this.getApplications().find(
+      (application) => application.nationalId && String(application.nationalId).trim() === key,
     );
   }
 
@@ -495,7 +194,8 @@ class DataStore {
   }
 
   getApplicationById(id) {
-    return this.findApplication(id);
+    const key = String(id).trim().toUpperCase();
+    return this.getApplications().find((application) => String(application.id).toUpperCase() === key);
   }
 
   // Departments
@@ -505,6 +205,36 @@ class DataStore {
 
   getDepartmentById(id) {
     return (this.data.departments || []).find((d) => String(d.id) === String(id));
+  }
+
+  getDepartmentByName(name) {
+    const key = departmentNameKey(name);
+    if (!key) return undefined;
+    const matches = this.getDepartments().filter((department) => departmentNameKey(department.name) === key);
+    return matches.length === 1 ? matches[0] : undefined;
+  }
+
+  getDepartmentHead(department) {
+    if (employeeIdKey(department.headId)) {
+      const head = this.getEmployeeById(department.headId);
+      return head && belongsToDepartment(head, department) ? head : undefined;
+    }
+
+    const heads = (this.data.employees || []).filter((employee) =>
+      belongsToDepartment(employee, department) && hasHeadRole(employee)
+    );
+    return heads.length === 1 ? heads[0] : undefined;
+  }
+
+  getHeadDepartment(employee) {
+    return this.getDepartments().find((department) =>
+      belongsToDepartment(employee, department) &&
+      employeeIdKey(this.getDepartmentHead(department)?.id) === employeeIdKey(employee.id)
+    );
+  }
+
+  getDepartmentEmployees(department) {
+    return (this.data.employees || []).filter((employee) => belongsToDepartment(employee, department)).map(publicEmployee);
   }
 
   // News
@@ -526,6 +256,10 @@ class DataStore {
     }
 
     return list;
+  }
+
+  getPublicNews(filters = {}) {
+    return this.getNews(filters).filter((item) => item.targetAudience === 'PUBLIC');
   }
 
   getNewsById(id) {
@@ -593,11 +327,18 @@ class DataStore {
   }
 
   // Enquiries
-  addEnquiry(enquiry) {
-    if (!this.data.enquiries) this.data.enquiries = [];
-    this.data.enquiries.unshift(enquiry);
-    this.save();
-    return enquiry;
+  addEnquiry(enquiry, notification) {
+    return this.saveWithNotification('enquiries', enquiry, notification);
+  }
+
+  isDepartmentEnquiry(enquiry, department, headId) {
+    if (enquiry.departmentId !== undefined) {
+      return enquiry.departmentId !== null && String(enquiry.departmentId) === String(department.id);
+    }
+
+    // Older enquiries recorded the recipient and department name before storing department IDs.
+    return employeeIdKey(enquiry.targetHeadId ?? enquiry.targetEmployeeId) === employeeIdKey(headId) &&
+      this.getDepartmentByName(enquiry.department) === department;
   }
 
   getEnquiryByTicket(ticketId) {
@@ -644,87 +385,163 @@ class DataStore {
           e.department?.toLowerCase().includes(term)
       );
     }
-    return list;
+    return list.map(publicEmployee);
   }
 
   getEmployeeById(id) {
     return (this.data.employees || []).find((e) => String(e.id).toLowerCase() === String(id).toLowerCase());
   }
 
+  persistRoster(action, rows, apply) {
+    if (action === 'insert' && rows.some((row) => this.getEmployeeById(row.id))) {
+      throw Object.assign(new Error('This employee ID is already registered.'), { status: 409 });
+    }
+    this.commitStoreChanges(apply());
+  }
+
+  commitStoreChanges(changes) {
+    const previous = this.data;
+    this.data = { ...previous, ...changes };
+    try {
+      this.save(true);
+    } catch (error) {
+      this.data = previous;
+      throw error;
+    }
+  }
+
+  applyHeadChange(roster, departments, { target, headId = '', relinquishingId = headId, departmentName }) {
+    const nextHead = employeeIdKey(headId);
+    const relinquishing = employeeIdKey(relinquishingId);
+    const changes = { employees: [], departments: [] };
+
+    const nextDepartments = departments.map((dept) => {
+      let nextId = dept.headId;
+      if (dept === target) nextId = headId;
+      else if (relinquishing && employeeIdKey(nextId) === relinquishing) nextId = '';
+      if (nextId === dept.headId) return dept;
+      changes.departments.push({ id: dept.id, headId: nextId });
+      return { ...dept, headId: nextId };
+    });
+
+    if (target || departmentName) {
+      const otherDepartmentHeads = new Set(nextDepartments.filter((dept) => dept.headId).map((dept) => employeeIdKey(dept.headId)));
+      const previousHead = employeeIdKey(target?.headId);
+      roster = roster.map((member) => {
+        const id = employeeIdKey(member.id);
+        const isNewHead = nextHead && id === nextHead;
+        if (!isNewHead) {
+          const belongs = target ? belongsToDepartment(member, target) : departmentNameKey(member.department) === departmentName;
+          if (otherDepartmentHeads.has(id) || (id !== previousHead && !(belongs && hasHeadRole(member)))) return member;
+        }
+        const role = isNewHead ? 'DEPARTMENT_HEAD' : 'EMPLOYEE';
+        const portalRole = isNewHead ? 'Team Leader' : 'Employee';
+        if (member.role === role && member.portalRole === portalRole) return member;
+        changes.employees.push({ id: member.id, role, portalRole });
+        return { ...member, role, portalRole };
+      });
+    }
+
+    return { roster, departments: nextDepartments, changes };
+  }
+
+  saveEmployeeRoster(action, employee, headChange) {
+    let leadershipChanges;
+    this.persistRoster(action, [employee], () => {
+      const employees = this.data.employees || [];
+      const roster = action === 'insert'
+        ? [employee, ...employees]
+        : employees.map((member) => member.id === employee.id ? employee : member);
+      if (!headChange) return { employees: roster };
+
+      const departments = this.getDepartments();
+      const departmentName = departmentNameKey(employee.department);
+      const target = departmentName && departments.find((dept) => departmentNameKey(dept.name) === departmentName);
+      const result = this.applyHeadChange(roster, departments, headChange === 'assign'
+        ? { target, headId: employee.id, departmentName }
+        : { relinquishingId: employee.id });
+      if (result.changes.employees.length || result.changes.departments.length) {
+        leadershipChanges = result.changes;
+      }
+      return { employees: result.roster, departments: result.departments };
+    });
+    return { employee, leadershipChanges };
+  }
+
   addEmployee(empData) {
-    if (!this.data.employees) this.data.employees = [];
-    const isHead =
-      empData.role === 'DEPARTMENT_HEAD' || empData.portalRole === 'Head of Department';
+    const isHeadDept = hasHeadDepartmentRole(empData);
+    const isHead = !isHeadDept && hasHeadRole(empData);
     const initialPassword = empData.password || empData.temporaryPassword || '';
     const newEmp = {
-      id: empData.id || `HD-EMP-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: String(empData.id || `HD-EMP-${Math.floor(1000 + Math.random() * 9000)}`),
       name: empData.name,
       email: empData.email,
       department: empData.department,
+      departmentId: this.getDepartmentByName(empData.department)?.id ?? empData.departmentId,
       grade: empData.grade || 'Grade II',
-      basicSalary: Number(empData.basicSalary) || 11200,
+      basicSalary: empData.basicSalary === 0 ? 0 : Number(empData.basicSalary) || 11200,
       status: empData.status || 'Active',
       hiredDate: empData.hiredDate || new Date().toISOString().split('T')[0],
       qualification: empData.qualification || 'Degree',
-      role: isHead ? 'DEPARTMENT_HEAD' : (empData.role || 'EMPLOYEE'),
-      portalRole: isHead ? 'Head of Department' : (empData.portalRole || 'Employee'),
-      ...(initialPassword ? { password: initialPassword, mustChangePassword: Boolean(empData.temporaryPassword ?? empData.mustChangePassword) } : {}),
+      gender: empData.gender,
+      birthDate: empData.birthDate,
+      employmentType: empData.employmentType,
+      role: isHeadDept ? 'HEAD_DEPARTMENT' : isHead ? 'DEPARTMENT_HEAD' : (empData.role || 'EMPLOYEE'),
+      portalRole: isHeadDept ? 'Head Department' : isHead ? 'Team Leader' : (empData.portalRole || 'Employee'),
+      ...(initialPassword ? { passwordHash: bcrypt.hashSync(initialPassword, 10), mustChangePassword: Boolean(empData.temporaryPassword ?? empData.mustChangePassword) } : {}),
       createdAt: new Date().toISOString(),
     };
-    if (isHead && empData.department && Array.isArray(this.data.departments)) {
-      const dept = this.data.departments.find(
-        (d) => d.name.toLowerCase() === String(empData.department).toLowerCase()
-      );
-      if (dept) dept.headId = newEmp.id;
-    }
-    this.data.employees.unshift(newEmp);
-    this.save();
-    return newEmp;
+    return this.saveEmployeeRoster('insert', newEmp, isHead ? 'assign' : undefined);
   }
 
   updateEmployee(id, empData) {
     const emp = this.getEmployeeById(id);
     if (!emp) return null;
-    const nextData = { ...empData };
+    const nextData = { ...empData, id: emp.id };
+    delete nextData.passwordHash;
+    delete nextData.password;
     if (nextData.temporaryPassword) {
-      nextData.password = nextData.temporaryPassword;
+      nextData.passwordHash = bcrypt.hashSync(nextData.temporaryPassword, 10);
+      nextData.password = undefined;
       nextData.mustChangePassword = true;
-      delete nextData.temporaryPassword;
+      nextData.passwordChangedAt = new Date().toISOString();
     }
+    nextData.temporaryPassword = undefined;
     if (nextData.portalRole) {
       nextData.role =
-        nextData.portalRole === 'Head of Department' ? 'DEPARTMENT_HEAD' : 'EMPLOYEE';
+        nextData.portalRole === 'Head Department'
+          ? 'HEAD_DEPARTMENT'
+          : (nextData.portalRole === 'Team Leader' || nextData.portalRole === 'Head of Department')
+            ? 'DEPARTMENT_HEAD'
+            : 'EMPLOYEE';
+    } else if (nextData.role === 'HEAD_DEPARTMENT') {
+      nextData.portalRole = 'Head Department';
+    } else if (nextData.role === 'DEPARTMENT_HEAD') {
+      nextData.portalRole = 'Team Leader';
+    } else if (nextData.role && (emp.portalRole === 'Head Department' || emp.portalRole === 'Team Leader' || emp.portalRole === 'Head of Department')) {
+      nextData.portalRole = 'Employee';
     }
-    Object.assign(emp, nextData, { updatedAt: new Date().toISOString() });
-    if (emp.role === 'DEPARTMENT_HEAD' && emp.department && Array.isArray(this.data.departments)) {
-      const dept = this.data.departments.find(
-        (d) => d.name.toLowerCase() === String(emp.department).toLowerCase()
-      );
-      if (dept) dept.headId = emp.id;
-    }
-    this.save();
-    return emp;
+    const updated = { ...emp, ...nextData, updatedAt: new Date().toISOString() };
+    const departmentChanged = departmentNameKey(emp.department) !== departmentNameKey(updated.department);
+    if (departmentChanged) updated.departmentId = this.getDepartmentByName(updated.department)?.id;
+    const leadershipChanged = nextData.role || (departmentChanged && hasHeadRole(updated));
+    const headChange = leadershipChanged ? (hasHeadRole(updated) ? 'assign' : 'clear') : undefined;
+    return this.saveEmployeeRoster('update', updated, headChange);
   }
 
   deleteEmployee(id) {
-    const initialLen = (this.data.employees || []).length;
-    this.data.employees = (this.data.employees || []).filter(
-      (e) => String(e.id).toLowerCase() !== String(id).toLowerCase()
-    );
-    if (this.data.employees.length !== initialLen) {
-      this.save();
-      return true;
-    }
-    return false;
+    const employee = this.getEmployeeById(id);
+    if (!employee) return false;
+    this.commitStoreChanges({ employees: this.data.employees.filter((e) => e !== employee) });
+    return true;
   }
 
   importEmployees(empList = []) {
-    if (!this.data.employees) this.data.employees = [];
     const added = [];
     for (const item of empList) {
       if (item && item.name) {
         const emp = {
-          id: item.id || `HD-IT-${Math.floor(100 + Math.random() * 900)}`,
+          id: String(item.id || `HD-IT-${Math.floor(100 + Math.random() * 900)}`),
           name: item.name,
           email: item.email || '',
           department: item.department || 'Hadiya Science Information Technology',
@@ -734,86 +551,85 @@ class DataStore {
           hiredDate: item.hiredDate || new Date().toISOString().split('T')[0],
           qualification: item.qualification || '',
         };
-        this.data.employees.push(emp);
         added.push(emp);
       }
     }
-    this.save();
+    this.persistRoster('insert', added, () => ({ employees: [...(this.data.employees || []), ...added] }));
     return added;
-  }
-
-  // --- ADMIN WORKFORCE: JOB GRADES ---
-  getJobGrades() {
-    return this.data.grades || [];
-  }
-
-  addJobGrade(gradeData) {
-    if (!this.data.grades) this.data.grades = [];
-    const newGrade = {
-      id: gradeData.id || Date.now(),
-      name: gradeData.name,
-      salary: Number(gradeData.salary) || 0,
-    };
-    this.data.grades.push(newGrade);
-    this.save();
-    return newGrade;
-  }
-
-  updateJobGrade(id, gradeData) {
-    const gr = (this.data.grades || []).find((g) => String(g.id) === String(id));
-    if (!gr) return null;
-    Object.assign(gr, gradeData);
-    this.save();
-    return gr;
-  }
-
-  deleteJobGrade(id) {
-    const initialLen = (this.data.grades || []).length;
-    this.data.grades = (this.data.grades || []).filter((g) => String(g.id) !== String(id));
-    if (this.data.grades.length !== initialLen) {
-      this.save();
-      return true;
-    }
-    return false;
   }
 
   // --- ADMIN WORKFORCE: DEPARTMENTS CRUD ---
   addDepartment(deptData) {
-    if (!this.data.departments) this.data.departments = [];
+    const name = this.validateDepartmentName(deptData.name);
+    if (String(deptData.headId ?? '')) {
+      throw Object.assign(new Error('Assign employees to the new department before selecting a team leader.'), { status: 400 });
+    }
     const newDept = {
       id: deptData.id || String(Date.now()),
-      name: deptData.name,
-      code: deptData.code || deptData.name.substring(0, 3).toUpperCase(),
+      name,
+      code: deptData.code || name.substring(0, 3).toUpperCase(),
       icon: deptData.icon || 'Building2',
       description: deptData.description || '',
-      headId: deptData.headId || '',
+      headId: '',
       status: deptData.status || 'Active',
       functions: deptData.functions || [],
       programmes: deptData.programmes || [],
     };
-    this.data.departments.push(newDept);
-    this.save();
+    this.commitStoreChanges({ departments: [...this.getDepartments(), newDept] });
     return newDept;
   }
 
+  validateDepartmentName(name, previous) {
+    const key = departmentNameKey(name);
+    if (!key) throw Object.assign(new Error('Department name is required.'), { status: 400 });
+    if (key !== departmentNameKey(previous?.name) && this.getDepartments().some((dept) => departmentNameKey(dept.name) === key)) {
+      throw Object.assign(new Error('A department with this name already exists.'), { status: 409 });
+    }
+    return name.trim();
+  }
+
   updateDepartment(id, deptData) {
-    const dept = this.getDepartmentById(id);
-    if (!dept) return null;
-    Object.assign(dept, deptData);
-    this.save();
-    return dept;
+    const previous = this.getDepartmentById(id);
+    if (!previous) return null;
+
+    const { headId: requestedHeadId, ...details } = deptData;
+    const name = Object.hasOwn(details, 'name') ? this.validateDepartmentName(details.name, previous) : previous.name;
+    const headId = String(requestedHeadId ?? '');
+    const head = headId ? this.getEmployeeById(headId) : undefined;
+    if (headId && (!head || !belongsToDepartment(head, previous))) {
+      throw Object.assign(new Error('Select an employee assigned to this department.'), { status: 400 });
+    }
+    const setHead = requestedHeadId !== undefined;
+    const department = { ...previous, ...details, name, id: previous.id, headId: setHead ? (head?.id ?? '') : previous.headId };
+    const renamed = name !== previous.name;
+    let workforceChanges;
+
+    const apply = () => {
+      const roster = this.data.employees || [];
+      const departments = this.getDepartments();
+      const result = setHead
+        ? this.applyHeadChange(roster, departments, { target: previous, headId: department.headId })
+        : { roster, departments, changes: { employees: [], departments: [] } };
+      const changes = new Map(result.changes.employees.map((employee) => [employee.id, employee]));
+      const employees = renamed ? result.roster.map((employee) => {
+        if (!belongsToDepartment(employee, previous)) return employee;
+        changes.set(employee.id, { ...changes.get(employee.id), id: employee.id, department: name });
+        return { ...employee, department: name };
+      }) : result.roster;
+      workforceChanges = { employees: [...changes.values()], departments: result.changes.departments };
+      return { employees, departments: result.departments.map((dept) => dept.id === department.id ? department : dept) };
+    };
+
+    this.commitStoreChanges(apply());
+    return { department, workforceChanges };
   }
 
   deleteDepartment(id) {
-    const initialLen = (this.data.departments || []).length;
-    this.data.departments = (this.data.departments || []).filter(
-      (d) => String(d.id).toLowerCase() !== String(id).toLowerCase()
-    );
-    if (this.data.departments.length !== initialLen) {
-      this.save();
-      return true;
-    }
-    return false;
+    const departments = this.getDepartments();
+    const remaining = departments.filter((dept) => employeeIdKey(dept.id) !== employeeIdKey(id));
+    if (remaining.length === departments.length) return false;
+    this.commitStoreChanges({ departments: remaining });
+    return true;
   }
 
   // --- ADMIN OPERATIONS: ATTENDANCE ---
@@ -886,7 +702,14 @@ class DataStore {
 
   // --- ADMIN OPERATIONS: LEAVE ---
   getLeaveRequests(status) {
-    let list = this.data.leaveRequests || [];
+    let list = (this.data.leaveRequests || []).map((l) => {
+      if (l.requesterRole) return l;
+      const emp = this.getEmployeeById(l.employeeId);
+      return {
+        ...l,
+        requesterRole: emp ? this.mapToEmployeeUser(emp).role : 'EMPLOYEE',
+      };
+    });
     if (status && status !== 'ALL') {
       list = list.filter((l) => l.status?.toUpperCase() === status.toUpperCase());
     }
@@ -898,9 +721,8 @@ class DataStore {
   }
 
   addLeaveRequest(reqData) {
-    if (!this.data.leaveRequests) this.data.leaveRequests = [];
     const newReq = {
-      id: reqData.id || `LV-${Math.floor(100 + Math.random() * 900)}`,
+      id: reqData.id || `LV-${randomUUID()}`,
       employeeId: reqData.employeeId,
       employeeName: reqData.employeeName,
       department: reqData.department,
@@ -908,34 +730,61 @@ class DataStore {
       endDate: reqData.endDate,
       daysRequested: Number(reqData.daysRequested) || 1,
       reason: reqData.reason || 'Annual leave',
+      dayCounting: reqData.dayCounting || null,
+      clientRequestId: reqData.clientRequestId || null,
+      requesterRole: reqData.requesterRole || null,
+      approverRole: reqData.approverRole || null,
       status: 'PENDING',
       requestedAt: new Date().toISOString(),
     };
-    this.data.leaveRequests.unshift(newReq);
-    this.addNotification({
-      title: 'New Leave Request Awaiting Action',
-      message: `${newReq.employeeName || 'An employee'} (${newReq.employeeId}) requested ${newReq.daysRequested} days leave.`,
-      type: 'leave',
-      category: 'LEAVE',
-      audience: 'ADMIN',
-      link: '/leave/requests',
-    });
-    this.save();
-    return newReq;
+    const notification =
+      newReq.approverRole === 'HEAD_DEPARTMENT'
+        ? {
+            title: 'Team Leader Leave Request',
+            message: `${newReq.employeeName || 'A team leader'} (${newReq.employeeId}) requested ${newReq.daysRequested} days leave.`,
+            type: 'leave',
+            category: 'LEAVE',
+            audience: 'HEAD_DEPARTMENT',
+            link: '/head-department/leave-requests',
+          }
+        : newReq.approverRole === 'DEPARTMENT_HEAD'
+          ? {
+              title: 'Employee Leave Request',
+              message: `${newReq.employeeName || 'An employee'} (${newReq.employeeId}) requested ${newReq.daysRequested} days leave.`,
+              type: 'leave',
+              category: 'LEAVE',
+              audience: 'DEPARTMENT_HEAD',
+              department: newReq.department,
+              link: '/team-leader/leave-requests',
+            }
+          : {
+              title: 'New Leave Request Awaiting Action',
+              message: `${newReq.employeeName || 'An employee'} (${newReq.employeeId}) requested ${newReq.daysRequested} days leave.`,
+              type: 'leave',
+              category: 'LEAVE',
+              audience: 'ADMIN',
+              link: '/leave/requests',
+            };
+    return this.saveWithNotification('leaveRequests', newReq, notification);
   }
 
-  updateLeaveStatus(id, status, decisionReason = '') {
+  updateLeaveStatus(id, status, decisionReason = '', decidedBy = null) {
     const req = this.getLeaveRequestById(id);
     if (!req) return null;
     req.status = status.toUpperCase();
     req.decisionReason = decisionReason;
     req.decisionDate = new Date().toISOString().split('T')[0];
+    if (decidedBy) {
+      req.decidedBy = decidedBy.name || decidedBy.id;
+      req.decidedByRole = decidedBy.role || '';
+    }
     this.addNotification({
       title: `Leave Request ${req.status === 'APPROVED' ? 'Approved' : 'Updated'}`,
       message: `${req.employeeName || 'Employee'} leave request ${req.id} (${req.daysRequested} days) was ${req.status.toLowerCase()}.`,
       type: 'leave',
       category: 'LEAVE',
       audience: 'EMPLOYEE',
+      targetEmployeeId: req.employeeId,
       link: '/leave',
     });
     this.save();
@@ -967,10 +816,36 @@ class DataStore {
     return (this.data.payrollRuns || []).find((p) => p.id === id);
   }
 
+  getPayrollDeductions(month) {
+    const policy = this.getPayrollPolicy();
+    return this.data.payrollDeductions?.[month] ?? [
+      { id: 'statutory-tax', type: 'incomeTax', name: 'Income Tax', kind: 'automatic',
+        description: 'Progressive ERCA civil servant income tax bands', appliesTo: 'all', active: true },
+      { id: 'statutory-pension', type: 'pension', name: 'Pension Contribution', kind: 'percent',
+        value: Number(policy.pensionRate), description: 'Employee civil service pension contribution', appliesTo: 'all', active: true },
+    ];
+  }
+
+  savePayrollDeductions(month, deductions) {
+    const previous = this.data;
+    this.data = {
+      ...previous,
+      payrollDeductions: { ...previous.payrollDeductions, [month]: deductions },
+      payrollRuns: (previous.payrollRuns || []).map((run) => run.month === month ? { ...run, deductionsChanged: true } : run),
+    };
+    try {
+      this.save(true);
+    } catch (error) {
+      this.data = previous;
+      throw error;
+    }
+  }
+
   generatePayrollRun(month, preparedBy = 'Admin') {
     if (!this.data.payrollRuns) this.data.payrollRuns = [];
     const employees = this.getEmployees({ status: 'Active' });
     const policy = this.getPayrollPolicy();
+    const deductions = this.getPayrollDeductions(month).filter((deduction) => deduction.active);
 
     const calculateTax = (gross) => {
       for (const band of policy.taxBands) {
@@ -982,11 +857,23 @@ class DataStore {
     };
 
     const rows = employees.map((emp) => {
-      const gross = emp.basicSalary || 11200;
-      const incomeTax = calculateTax(gross);
-      const pension = Math.round((gross * policy.pensionRate) / 100);
+      const gross = emp.basicSalary === 0 ? 0 : Number(emp.basicSalary || 11200);
+      const applied = deductions.filter((deduction) => deduction.appliesTo === 'all' ||
+        deduction.employeeIds.includes(String(emp.id)));
+      const amount = (deduction) => {
+        if (!deduction) return 0;
+        if (deduction.kind === 'automatic') return calculateTax(gross);
+        return deduction.kind === 'percent' ? Math.round(gross * deduction.value / 100) : deduction.value;
+      };
+      const incomeTax = amount(applied.find((deduction) => deduction.type === 'incomeTax'));
+      const pension = amount(applied.find((deduction) => deduction.type === 'pension'));
+      const deductionItems = applied.filter((deduction) => !deduction.type).map((deduction) => ({
+        id: deduction.id, name: deduction.name, amount: amount(deduction),
+      }));
+      const otherDeductions = Math.round(deductionItems.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
       const employerPension = Math.round((gross * policy.employerPensionRate) / 100);
-      const net = gross - incomeTax - pension;
+      const net = Math.round((gross - incomeTax - pension - otherDeductions) * 100) / 100;
+      if (net < 0) throw Object.assign(new Error(`Deductions exceed gross pay for employee ${emp.id}.`), { status: 422 });
 
       return {
         employeeId: emp.id,
@@ -996,7 +883,8 @@ class DataStore {
         incomeTax,
         pension,
         employerPension,
-        otherDeductions: 0,
+        otherDeductions,
+        deductionItems,
         net,
       };
     });
@@ -1024,7 +912,7 @@ class DataStore {
       message: `Payroll for ${month} has been generated for ${rows.length} employees.`,
       type: 'payroll',
       category: 'PAYROLL',
-      audience: 'ALL',
+      audience: 'ADMIN',
       link: '/payroll',
     });
     this.save();
@@ -1034,18 +922,27 @@ class DataStore {
   forwardPayrollRun(id) {
     const run = this.getPayrollRunById(id);
     if (!run) return null;
-    run.status = 'FORWARDED_TO_FINANCE';
-    run.forwardedAt = new Date().toISOString();
-    this.addNotification({
-      title: `Payroll Forwarded to Finance (${run.month})`,
-      message: `Payroll run ${run.month} has been forwarded to Finance for disbursement.`,
-      type: 'payroll',
-      category: 'PAYROLL',
-      audience: 'ALL',
-      link: '/payroll',
-    });
-    this.save();
-    return run;
+    const previous = this.data;
+    const forwarded = { ...run, status: 'FORWARDED_TO_FINANCE', forwardedAt: new Date().toISOString() };
+    this.data = {
+      ...previous,
+      payrollRuns: previous.payrollRuns.map((item) => item.id === id ? forwarded : item),
+      notifications: [...this.getNotifications()],
+    };
+    try {
+      this.addNotification({
+        title: `Payroll Forwarded to Finance (${run.month})`,
+        message: `Payroll run ${run.month} was marked as forwarded to Finance.`,
+        type: 'payroll',
+        category: 'PAYROLL',
+        audience: 'ALL',
+        link: '/payroll',
+      }, true);
+    } catch (error) {
+      this.data = previous;
+      throw error;
+    }
+    return forwarded;
   }
 
   getPayrollPolicy() {
@@ -1170,21 +1067,21 @@ class DataStore {
 
   getCareerRecords(employeeId) {
     let list = this.data.careerRecords || [];
-    if (employeeId) list = list.filter((c) => c.employeeId === employeeId);
+    if (employeeId) list = list.filter((record) => String(record.employeeId) === String(employeeId));
     return list;
   }
 
   addCareerRecord(careerData) {
     if (!this.data.careerRecords) this.data.careerRecords = [];
     const newRec = {
-      id: careerData.id || `CAR-${Math.floor(100 + Math.random() * 900)}`,
       ...careerData,
+      id: careerData.id || `CAR-${randomUUID()}`,
       effectiveDate: careerData.effectiveDate || new Date().toISOString().split('T')[0],
     };
     this.data.careerRecords.unshift(newRec);
     this.addNotification({
-      title: `Career Milestone: ${newRec.milestoneType || 'Promotion'}`,
-      message: `${newRec.employeeName || 'Employee'} scheduled for ${newRec.newGrade || 'new grade'} effective ${newRec.effectiveDate}.`,
+      title: 'Career Milestone Recorded',
+      message: `${newRec.employeeName || 'Employee'} has a career milestone effective ${newRec.effectiveDate}.`,
       type: 'career',
       category: 'CAREER',
       audience: 'ALL',
@@ -1200,12 +1097,12 @@ class DataStore {
   }
 
   addReport(reportData) {
-    if (!this.data.reports) this.data.reports = [];
     const now = new Date().toISOString();
     const newRep = {
-      id: reportData.id || `REP-${Math.floor(100 + Math.random() * 900)}`,
+      id: reportData.id || `REP-${randomUUID()}`,
       employeeId: reportData.employeeId ? String(reportData.employeeId) : undefined,
       submittedBy: reportData.submittedBy || 'Employee',
+      submittedRole: reportData.submittedRole,
       title: reportData.title,
       content: reportData.content || '',
       attachmentUrl: reportData.attachmentUrl || '',
@@ -1217,8 +1114,7 @@ class DataStore {
       format: reportData.format || 'PDF / XLSX',
       summary: reportData.summary || reportData.content || '',
     };
-    this.data.reports.unshift(newRep);
-    this.addNotification({
+    return this.saveWithNotification('reports', newRep, {
       title: 'New Work Report Submitted',
       message: `${newRep.title} was submitted to HR management.`,
       type: 'system',
@@ -1226,23 +1122,28 @@ class DataStore {
       audience: 'ADMIN',
       link: '/reports',
     });
-    this.save();
-    return newRep;
   }
 
   // --- RECRUITMENT DECISION & VACANCY SYNC ---
-  updateApplicationDecision(id, { stage, status, scheduledDate, notes }) {
-    const app = this.findApplication(id);
+  updateApplicationDecision(id, { stageKey, scheduledDate, notes }) {
+    const app = this.getApplicationById(id);
     if (!app) return null;
 
-    if (stage !== undefined) app.stage = Number(stage);
-    if (status) app.status = status;
-    if (scheduledDate !== undefined) app.scheduledDate = scheduledDate;
-    if (notes !== undefined) app.notes = notes;
-    app.updatedAt = new Date().toISOString();
-
-    this.save();
-    return app;
+    const now = new Date().toISOString();
+    const decision = stageKey ? applicationDecision(app, stageKey) : {};
+    const updated = {
+      ...app,
+      ...decision,
+      ...(scheduledDate !== undefined && { scheduledDate }),
+      ...(notes !== undefined && { notes }),
+      updatedAt: now,
+    };
+    const before = applicationProgress(app);
+    const after = applicationProgress(updated);
+    if (before.key !== after.key || before.index !== after.index) updated.stageChangedAt = now;
+    else if (before.key !== 'received' && !app.stageChangedAt) updated.stageChangedAt = app.updatedAt || app.appliedAt || app.appliedDate;
+    this.commitStoreChanges({ applications: this.getApplications().map((application) => application === app ? updated : application) });
+    return updated;
   }
 
   saveVacancy(jobData) {
@@ -1306,7 +1207,6 @@ class DataStore {
 
   // --- ANNOUNCEMENT, DOCUMENT, SERVICE MUTATIONS (SHARED WITH CLIENT) ---
   saveAnnouncement(annData) {
-    if (!this.data.news) this.data.news = [];
     const contentString = typeof annData.content === 'string'
       ? annData.content
       : (Array.isArray(annData.content) ? annData.content.join('\n\n') : (annData.excerpt || ''));
@@ -1315,38 +1215,34 @@ class DataStore {
       : [contentString];
 
     const newAnn = {
-      id: annData.id || `ANN-${Math.floor(100 + Math.random() * 900)}`,
+      id: annData.id || `ANN-${randomUUID()}`,
       title: annData.title,
       category: annData.category || 'Announcement',
-      targetAudience: annData.targetAudience || 'ALL',
+      targetAudience: annData.targetAudience || 'EMPLOYEES',
       date: annData.date || new Date().toISOString().split('T')[0],
+      createdAt: new Date().toISOString(),
       author: annData.postedBy || annData.author || 'Besufekad Ermias',
       postedBy: annData.postedBy || annData.author || 'Besufekad Ermias',
       excerpt: contentString.slice(0, 160),
       content: contentArray,
       readTime: annData.readTime || '2 min read',
     };
-    this.data.news.unshift(newAnn);
-    this.addNotification({
+    return this.saveWithNotification('news', newAnn, {
       title: `Announcement: ${newAnn.title}`,
       message: newAnn.excerpt || 'New official announcement published by HR Management.',
       type: 'announcement',
       category: 'ANNOUNCEMENT',
-      audience: newAnn.targetAudience === 'EMPLOYEES' ? 'EMPLOYEE' : 'ALL',
+      audience: newAnn.targetAudience === 'DEPARTMENT_HEAD' ? 'DEPARTMENT_HEAD' : 'EMPLOYEE',
       link: '/news',
     });
-    this.save();
-    return newAnn;
   }
 
   deleteAnnouncement(id) {
-    const initialLen = (this.data.news || []).length;
-    this.data.news = (this.data.news || []).filter((n) => n.id !== id);
-    if (this.data.news.length !== initialLen) {
-      this.save();
-      return true;
-    }
-    return false;
+    const news = this.data.news || [];
+    const remaining = news.filter((item) => String(item.id) !== String(id));
+    if (remaining.length === news.length) return false;
+    this.commitStoreChanges({ news: remaining });
+    return true;
   }
 
   saveDocument(docData) {
@@ -1419,17 +1315,7 @@ class DataStore {
     return false;
   }
 
-  // --- ADMIN AUTH & DASHBOARD SUMMARY ---
-  findAdminUser(email, password) {
-    if (!email || !password) return null;
-    const users = this.data.adminUsers || [];
-    return users.find(
-      (u) =>
-        u.email.toLowerCase() === email.trim().toLowerCase() &&
-        u.password === password
-    );
-  }
-
+  // --- ADMIN DASHBOARD SUMMARY ---
   getAdminDashboardSummary() {
     const totalEmployees = (this.data.employees || []).length;
     const activeDepartments = (this.data.departments || []).length;
@@ -1465,7 +1351,7 @@ class DataStore {
     const deptsCount = (this.data.departments || []).length;
     const servicesCount = (this.data.services || []).length;
     const docsCount = (this.data.documents || []).length;
-    const latestNews = (this.data.news || [])[0] || null;
+    const latestNews = this.getPublicNews()[0];
 
     return {
       openVacancies,
@@ -1509,16 +1395,15 @@ class DataStore {
           link: '#/recruitment/applications',
         },
       ];
-      this.save();
     }
     return this.data.notifications;
   }
 
-  addNotification(notifData) {
+  addNotification(notifData, strict = false) {
     const list = this.getNotifications();
     const now = new Date().toISOString();
     const newNotif = {
-      id: notifData.id || `NOTIF-${String(Date.now()).slice(-4)}`,
+      id: notifData.id || `NOTIF-${randomUUID()}`,
       title: notifData.title || 'System Notification',
       message: notifData.message || '',
       type: notifData.type || 'info',
@@ -1526,6 +1411,7 @@ class DataStore {
       audience: notifData.audience || 'ALL',
       ...(notifData.targetEmployeeId ? { targetEmployeeId: String(notifData.targetEmployeeId) } : {}),
       ...(notifData.department ? { department: notifData.department } : {}),
+      ...(notifData.departmentId != null ? { departmentId: String(notifData.departmentId) } : {}),
       ...(notifData.ticketId ? { ticketId: notifData.ticketId } : {}),
       timestamp: now,
       createdAt: now,
@@ -1534,16 +1420,22 @@ class DataStore {
     };
     list.unshift(newNotif);
     this.data.notifications = list;
-    this.save();
+    this.save(strict);
     return newNotif;
   }
 
-  markNotificationRead(id) {
+  markNotificationRead(id, read = true, canRead = () => true) {
     const list = this.getNotifications();
-    const notif = list.find((n) => n.id === id);
+    const notif = list.find((n) => n.id === id && canRead(n));
     if (notif) {
-      notif.read = true;
-      this.save();
+      const previous = notif.read;
+      notif.read = read;
+      try {
+        this.save(true);
+      } catch (error) {
+        notif.read = previous;
+        throw error;
+      }
       return notif;
     }
     return null;
@@ -1587,9 +1479,9 @@ class DataStore {
   }
 
   updateSettings(settings) {
-    this.data.settings = Object.assign(this.getSettings(), settings);
-    this.save();
-    return this.data.settings;
+    const updated = { ...this.getSettings(), ...settings };
+    this.commitStoreChanges({ settings: updated });
+    return updated;
   }
 
   // --- EMPLOYEE PORTAL DATA METHODS ---
@@ -1602,39 +1494,38 @@ class DataStore {
       String(e.name || '').toLowerCase() === cleanId
     );
     if (!emp) return null;
-    const isPasswordValid =
-      password === 'HRMS-demo-2026' ||
-      (emp.password && emp.password === password);
-    if (!isPasswordValid) return null;
+    if (!matchesEmployeePassword(emp, password)) return null;
     return this.mapToEmployeeUser(emp);
   }
 
   mapToEmployeeUser(emp) {
-    const isHead =
-      emp.role === 'DEPARTMENT_HEAD' ||
-      emp.portalRole === 'Head of Department' ||
-      (this.data.departments || []).some((d) => String(d.headId) === String(emp.id));
+    const isHeadDept = hasHeadDepartmentRole(emp);
+    const isHead = !isHeadDept && (hasHeadRole(emp) || (this.data.departments || []).some((d) => String(d.headId) === String(emp.id)));
     return {
       id: String(emp.id),
       fullName: emp.name || 'Tedwodros Kifle',
       login: emp.email || emp.login || String(emp.id),
-      role: isHead ? 'DEPARTMENT_HEAD' : (emp.role || 'EMPLOYEE'),
+      role: isHeadDept ? 'HEAD_DEPARTMENT' : isHead ? 'DEPARTMENT_HEAD' : (emp.role || 'EMPLOYEE'),
+      portalRole: isHeadDept ? 'Head Department' : isHead ? 'Team Leader' : (emp.portalRole || 'Employee'),
       department: emp.department || 'Cybersecurity & Quality Assurance',
       employeeId: String(emp.id),
       serialNumber: String(emp.id),
       mustChangePassword: Boolean(emp.mustChangePassword),
       passwordChangedAt: emp.passwordChangedAt || '2026-01-15T08:00:00.000Z',
       grade: emp.grade || 'Grade II (Associate)',
-      baseSalary: emp.basicSalary ? Number(emp.basicSalary) : 11200,
+      baseSalary: emp.basicSalary === 0 ? 0 : Number(emp.basicSalary || 11200),
       employmentStatus: emp.status || 'Active',
       employmentType: emp.employmentType || 'Permanent / Full-Time',
+      photoUrl: emp.photoUrl || null,
     };
   }
 
   updateEmployeePassword(employeeId, newPassword) {
     const emp = (this.data.employees || []).find((e) => String(e.id) === String(employeeId));
     if (emp) {
-      emp.password = newPassword;
+      emp.passwordHash = bcrypt.hashSync(newPassword, 10);
+      delete emp.password;
+      delete emp.temporaryPassword;
       emp.mustChangePassword = false;
       emp.passwordChangedAt = new Date().toISOString();
       this.save();
@@ -1666,6 +1557,15 @@ class DataStore {
         photoUrl: emp.photoUrl || null,
       },
     };
+  }
+
+  updateEmployeePhoto(employeeId, photoUrl) {
+    const emp = (this.data.employees || []).find((e) => String(e.id) === String(employeeId));
+    if (emp) {
+      emp.photoUrl = photoUrl || null;
+      this.save();
+    }
+    return this.getEmployeeProfile(employeeId);
   }
 
   getEmployeeDashboard(employeeId = 'T2323') {
@@ -1868,7 +1768,7 @@ class DataStore {
       };
 
     const team = (this.data.employees || [])
-      .filter((e) => e.department === deptObj.name || String(e.departmentId) === String(deptObj.id))
+      .filter((employee) => belongsToDepartment(employee, deptObj))
       .map((e) => {
         const mapped = this.mapToEmployeeUser(e);
         return {
@@ -1905,9 +1805,9 @@ class DataStore {
     };
   }
 
-  getDepartmentEmployeeOptions(employeeId = '2121') {
+  async getDepartmentEmployeeOptions(employeeId = '2121') {
     const ctx = this.getDepartmentContext(employeeId);
-    const grades = (this.data.grades || []).map((g) => ({
+    const grades = (await listJobGrades()).map((g) => ({
       id: String(g.id),
       name: g.name,
       salary: Number(g.salary || 0),
@@ -1919,11 +1819,12 @@ class DataStore {
     };
   }
 
-  createDepartmentEmployee(headEmployeeId, payload) {
+  async createDepartmentEmployee(headEmployeeId, payload, connection) {
     const ctx = this.getDepartmentContext(headEmployeeId);
-    const grades = this.data.grades || [];
-    const selectedGrade = grades.find((g) => String(g.id) === String(payload.gradeId) || g.name === payload.grade);
-    const created = this.addEmployee({
+    const grades = await listJobGrades(connection);
+    const selectedGrade = grades.find((g) => String(g.id) === String(payload.gradeId)) ??
+      grades.find((g) => g.name === payload.grade);
+    const { employee: created } = await this.addEmployee({
       id: payload.serialNumber || payload.id,
       name: payload.fullName,
       email: payload.email,
@@ -1937,221 +1838,330 @@ class DataStore {
       employmentType: payload.employmentType || 'Permanent',
       portalRole: 'Employee',
       status: 'Active',
-      password: payload.temporaryPassword || 'HRMS-emp-2026',
+      temporaryPassword: payload.temporaryPassword,
       mustChangePassword: true,
     });
     return this.mapToEmployeeUser(created);
   }
 
-  getEmployeeLeave(employeeId = 'T2323') {
-    const today = new Date().toISOString().slice(0, 10);
-    const dayMs = 86400000;
-    const instant = new Date(`${today}T00:00:00Z`);
-    const ethiopicCalendar = new Intl.DateTimeFormat('en-u-ca-ethiopic-nu-latn', {
-      timeZone: 'UTC',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-    });
-    const parts = ethiopicCalendar.formatToParts(instant);
-    const number = (name) => Number(parts.find((part) => part.type === name).value);
-    const year = number('year');
-    const start = instant.getTime() - ((number('month') - 1) * 30 + number('day') - 1) * dayMs;
-    const next = start + (year % 4 === 3 ? 366 : 365) * dayMs;
-    const period = {
-      year,
-      start: new Date(start).toISOString().slice(0, 10),
-      end: new Date(next - dayMs).toISOString().slice(0, 10),
-      nextStart: new Date(next).toISOString().slice(0, 10),
+  getEmployeeLeave(employeeId = 'T2323', includedRequestId) {
+    const today = dateInEastAfrica(Date.now());
+    const period = getLeaveYear(today);
+    const policy = this.getLeaveSettings();
+    const maxBalance = Number(policy.maxBalance);
+    const defaultEntitlement = Number(policy.defaultEntitlement);
+    const noticeDays = Number(policy.noticeDays);
+    const maximum = Number.isInteger(maxBalance) && maxBalance >= 1 && maxBalance <= 90 ? maxBalance : 90;
+    const entitlement = Number.isInteger(defaultEntitlement) && defaultEntitlement >= 1
+      ? Math.min(defaultEntitlement, maximum)
+      : maximum;
+    const settings = {
+      defaultEntitlement: String(entitlement),
+      maxBalance: String(maximum),
+      noticeDays: Number.isInteger(noticeDays) && noticeDays >= 0 && noticeDays <= 365 ? String(noticeDays) : '0',
+      dayCounting: policy.dayCounting === 'weekdays' ? 'weekdays' : 'calendar',
+      requireRejectionReason: policy.requireRejectionReason !== false,
     };
 
-    const calcDays = (s, e) => {
-      const ms = Date.parse(`${e}T00:00:00Z`) - Date.parse(`${s}T00:00:00Z`);
-      if (Number.isNaN(ms) || ms < 0) return 1;
-      return Math.round(ms / dayMs) + 1;
-    };
+    const requests = [];
+    const seenIds = new Set();
+    for (const leave of this.data.leaveRequests || []) {
+      if (String(leave.employeeId) !== String(employeeId)) continue;
+      const id = String(leave.id ?? '');
+      const status = String(leave.status || 'PENDING').toUpperCase();
+      const windowDays = countLeaveDays(leave.startDate, leave.endDate);
+      if (!isRequestId(id) || seenIds.has(id) || !windowDays || !['PENDING', 'APPROVED', 'REJECTED'].includes(status)) continue;
 
-    const requests = (this.data.leaveRequests || [])
-      .filter((l) => String(l.employeeId) === String(employeeId))
-      .map((l) => ({
-        id: String(l.id),
+      const storedDays = Number(leave.daysRequested);
+      const daysRequested = Number.isInteger(storedDays) && storedDays > 0 && storedDays <= windowDays
+        ? storedDays
+        : windowDays;
+      const mode = ['calendar', 'weekdays'].includes(leave.dayCounting) ? leave.dayCounting : null;
+      const dayCounting = mode && countLeaveDays(leave.startDate, leave.endDate, mode) === daysRequested ? mode : null;
+      requests.push({
+        id,
         employeeId: String(employeeId),
-        startDate: l.startDate,
-        endDate: l.endDate,
-        daysRequested: calcDays(l.startDate, l.endDate),
-        dayCounting: 'calendar',
-        reason: l.reason || 'Annual leave',
-        status: l.status?.toUpperCase() || 'PENDING',
-        createdAt: l.requestedAt || new Date().toISOString(),
-        decidedAt: l.decisionDate ? `${l.decisionDate}T10:00:00.000Z` : null,
-        decisionNote: l.decisionReason || '',
-        clientRequestId: null,
-      }));
+        startDate: leave.startDate,
+        endDate: leave.endDate,
+        daysRequested,
+        dayCounting,
+        reason: String(leave.reason || '').slice(0, 1000),
+        status,
+        createdAt: isoTimestamp(leave.requestedAt),
+        decidedAt: isoTimestamp(leave.decisionDate),
+        decisionNote: String(leave.decisionReason || '').slice(0, 1000),
+        clientRequestId: isRequestId(leave.clientRequestId) ? leave.clientRequestId : null,
+      });
+      seenIds.add(id);
+    }
 
     const used = requests
-      .filter((r) => r.status === 'APPROVED' && r.startDate >= period.start && r.startDate <= period.end)
-      .reduce((sum, r) => sum + r.daysRequested, 0);
-
-    const accrued = Math.max(90, used);
-
+      .filter((request) => request.status === 'APPROVED' && request.startDate >= period.start && request.startDate <= period.end)
+      .reduce((sum, request) => sum + request.daysRequested, 0);
+    const accrued = Math.max(entitlement, used);
     return {
       employeeId: String(employeeId),
       today,
       timeZone: 'Africa/Addis_Ababa',
       period,
-      settings: {
-        defaultEntitlement: String(accrued),
-        maxBalance: '90',
-        noticeDays: '0',
-        dayCounting: 'calendar',
-        requireRejectionReason: true,
-      },
-      balance: {
-        employeeId: String(employeeId),
-        yearStart: period.start,
-        accrued,
-        used,
-        remaining: accrued - used,
-      },
-      requests,
+      settings,
+      balance: { employeeId: String(employeeId), yearStart: period.start, accrued, used, remaining: accrued - used },
+      requests: recentRecords(requests, includedRequestId),
       canRequest: true,
       message: null,
     };
   }
 
   submitEmployeeLeaveRequest(employeeId = 'T2323', leaveData) {
-    const emp = (this.data.employees || []).find((e) => String(e.id) === String(employeeId));
-    this.addLeaveRequest({
+    const { startDate, endDate } = leaveData ?? {};
+    const reason = typeof leaveData?.reason === 'string' ? leaveData.reason.trim() : '';
+    if (!isDateOnly(startDate) || !isDateOnly(endDate)) throw submissionError('Choose valid start and end dates.');
+    if (endDate < startDate) throw submissionError('End date must be on or after the start date.');
+    if (!reason || reason.length > 1000) throw submissionError('Enter a leave reason of 1 to 1,000 characters.');
+
+    const clientRequestId = validateRequestId(leaveData.clientRequestId);
+    const employeeRequests = (this.data.leaveRequests || []).filter((request) => String(request.employeeId) === String(employeeId));
+    const existing = clientRequestId && employeeRequests.find((request) => request.clientRequestId === clientRequestId);
+    if (existing) {
+      if (existing.startDate !== startDate || existing.endDate !== endDate || existing.reason !== reason) {
+        throw submissionError('This request key was already used for a different leave request.', 409);
+      }
+      return { ...this.getEmployeeLeave(employeeId, existing.id), submittedRequestId: String(existing.id) };
+    }
+
+    const { today, settings } = this.getEmployeeLeave(employeeId);
+    const daysRequested = countLeaveDays(startDate, endDate, settings.dayCounting);
+    if (!daysRequested) throw submissionError('Choose a leave window with at least one chargeable day.');
+    if (daysRequested > Number(settings.maxBalance)) {
+      throw submissionError(`A request cannot exceed ${settings.maxBalance} chargeable days.`);
+    }
+    if (endDate > getLeaveYear(startDate).end) {
+      throw submissionError('Submit a separate request for each Ethiopian leave year.');
+    }
+    if (startDate < shiftDate(today, Number(settings.noticeDays))) {
+      throw submissionError(`The start date must be at least ${settings.noticeDays} days from today.`);
+    }
+    if (employeeRequests.some((request) =>
+      ['PENDING', 'APPROVED'].includes(String(request.status || 'PENDING').toUpperCase()) &&
+      countLeaveDays(request.startDate, request.endDate) > 0 &&
+      request.startDate <= endDate && request.endDate >= startDate)) {
+      throw submissionError('These dates overlap an existing pending or approved request.', 409);
+    }
+
+    const employee = this.getEmployeeById(employeeId);
+    const mapped = employee ? this.mapToEmployeeUser(employee) : null;
+    const requesterRole = mapped?.role || 'EMPLOYEE';
+    const approverRole =
+      requesterRole === 'DEPARTMENT_HEAD' || requesterRole === 'HEAD_DEPARTMENT'
+        ? 'ADMIN'
+        : 'DEPARTMENT_HEAD';
+    const created = this.addLeaveRequest({
       employeeId: String(employeeId),
-      employeeName: emp ? emp.name : 'Tedwodros Kifle',
-      department: emp ? emp.department : 'Cybersecurity & Quality Assurance',
-      startDate: leaveData.startDate,
-      endDate: leaveData.endDate,
-      daysRequested: leaveData.daysRequested,
-      reason: leaveData.reason,
+      employeeName: employee?.name,
+      department: employee?.department,
+      startDate,
+      endDate,
+      daysRequested,
+      dayCounting: settings.dayCounting,
+      reason,
+      clientRequestId,
+      requesterRole,
+      approverRole,
     });
-    return this.getEmployeeLeave(employeeId);
+    return { ...this.getEmployeeLeave(employeeId, created.id), submittedRequestId: created.id };
+  }
+
+  updateTeamLeaderLeaveByAdmin(leaveId, status, decisionReason = '', adminUser = null) {
+    const req = this.getLeaveRequestById(leaveId);
+    if (!req) return null;
+    const requester = this.getEmployeeById(req.employeeId);
+    const resolvedRole = req.requesterRole || (requester ? this.mapToEmployeeUser(requester).role : 'EMPLOYEE');
+    if (resolvedRole !== 'DEPARTMENT_HEAD') {
+      throw Object.assign(
+        new Error('Employee leave requests can only be verified or rejected by their Team Leader.'),
+        { status: 403 }
+      );
+    }
+    return this.updateLeaveStatus(leaveId, status, decisionReason, {
+      id: adminUser?.id || 'ADMIN',
+      name: adminUser?.name || 'Admin',
+      role: 'Admin',
+    });
+  }
+
+  // --- TEAM LEADER: EMPLOYEE LEAVE APPROVALS ---
+  getTeamLeaderLeaveRequests(teamLeaderId) {
+    const ctx = this.getDepartmentContext(teamLeaderId);
+    const memberIds = new Set(
+      ctx.employees
+        .filter((e) => this.mapToEmployeeUser(e).role === 'EMPLOYEE')
+        .map((e) => String(e.id))
+    );
+    const requests = (this.data.leaveRequests || []).filter((req) => {
+      if (!memberIds.has(String(req.employeeId))) return false;
+      const emp = this.getEmployeeById(req.employeeId);
+      return !emp || this.mapToEmployeeUser(emp).role === 'EMPLOYEE';
+    });
+    return { department: ctx.department, requests };
+  }
+
+  updateEmployeeLeaveByTeamLeader(teamLeaderId, leaveId, status, decisionReason = '') {
+    const leader = this.getEmployeeById(teamLeaderId);
+    if (!leader || this.mapToEmployeeUser(leader).role !== 'DEPARTMENT_HEAD') {
+      throw Object.assign(new Error('Team leader access is required.'), { status: 403 });
+    }
+    const req = this.getLeaveRequestById(leaveId);
+    if (!req) return null;
+    const requester = this.getEmployeeById(req.employeeId);
+    const ctx = this.getDepartmentContext(teamLeaderId);
+    const belongs = requester && belongsToDepartment(requester, ctx.department);
+    if (!belongs || this.mapToEmployeeUser(requester).role !== 'EMPLOYEE') {
+      throw Object.assign(new Error('Team leaders can only approve or reject leave for employees in their department.'), { status: 403 });
+    }
+    return this.updateLeaveStatus(leaveId, status, decisionReason, {
+      id: leader.id,
+      name: leader.name,
+      role: 'Team Leader',
+    });
+  }
+
+  // --- HEAD DEPARTMENT: TEAM LEADER LEAVE APPROVALS ONLY ---
+  getHeadDepartmentTeamLeaders() {
+    return (this.data.employees || [])
+      .filter((emp) => this.mapToEmployeeUser(emp).role === 'DEPARTMENT_HEAD')
+      .map((emp) => ({
+        id: String(emp.id),
+        fullName: emp.name,
+        email: emp.email || '',
+        department: emp.department || '',
+        grade: emp.grade || '',
+        employmentStatus: emp.status || 'Active',
+      }));
+  }
+
+  getHeadDepartmentLeaveRequests() {
+    const leaderIds = new Set(this.getHeadDepartmentTeamLeaders().map((t) => String(t.id)));
+    return (this.data.leaveRequests || []).filter((req) => {
+      if (req.requesterRole === 'DEPARTMENT_HEAD') return true;
+      return leaderIds.has(String(req.employeeId));
+    });
+  }
+
+  getHeadDepartmentDashboard() {
+    const teamLeaders = this.getHeadDepartmentTeamLeaders();
+    const requests = this.getHeadDepartmentLeaveRequests();
+    const pending = requests.filter((r) => String(r.status || 'PENDING').toUpperCase() === 'PENDING');
+    const approved = requests.filter((r) => String(r.status || '').toUpperCase() === 'APPROVED');
+    const rejected = requests.filter((r) => String(r.status || '').toUpperCase() === 'REJECTED');
+    return {
+      stats: {
+        totalTeamLeaders: teamLeaders.length,
+        pendingRequests: pending.length,
+        approvedRequests: approved.length,
+        rejectedRequests: rejected.length,
+      },
+      teamLeaders,
+      recentRequests: requests.slice(0, 8),
+    };
+  }
+
+  updateTeamLeaderLeaveByHeadDepartment(headDeptId, leaveId, status, decisionReason = '') {
+    const actor = this.getEmployeeById(headDeptId);
+    if (!actor || this.mapToEmployeeUser(actor).role !== 'HEAD_DEPARTMENT') {
+      throw Object.assign(new Error('Head Department access is required.'), { status: 403 });
+    }
+    const req = this.getLeaveRequestById(leaveId);
+    if (!req) return null;
+    const requester = this.getEmployeeById(req.employeeId);
+    const isTeamLeader =
+      req.requesterRole === 'DEPARTMENT_HEAD' ||
+      (requester && this.mapToEmployeeUser(requester).role === 'DEPARTMENT_HEAD');
+    if (!isTeamLeader) {
+      throw Object.assign(new Error('Head Department can only give leave permission for Team Leaders.'), { status: 403 });
+    }
+    return this.updateLeaveStatus(leaveId, status, decisionReason, {
+      id: actor.id,
+      name: actor.name,
+      role: 'Head Department',
+    });
   }
 
   getEmployeePayroll(employeeId = 'T2323') {
-    const emp = (this.data.employees || []).find((e) => String(e.id) === String(employeeId)) || {
-      id: 'T2323',
-      name: 'Tedwodros Kifle',
-      department: 'Cybersecurity & Quality Assurance',
-      basicSalary: 11200,
-    };
-
-    const runs = (this.data.payrollRuns && this.data.payrollRuns.length > 0)
-      ? this.data.payrollRuns
-      : [
-          { id: 'PR-2026-10', month: '2026-10', status: 'PAID', generatedAt: '2026-10-01T08:00:00.000Z' },
-          { id: 'PR-2026-09', month: '2026-09', status: 'PAID', generatedAt: '2026-09-01T08:00:00.000Z' },
-        ];
-
+    const employee = this.getEmployeeById(employeeId);
+    const records = [];
     const seenMonths = new Set();
-    const uniqueRuns = runs.filter((run) => {
-      const m = run.month || '2026-10';
-      if (seenMonths.has(m)) return false;
-      seenMonths.add(m);
-      return true;
-    });
+    const runs = [...this.getPayrollRuns()].sort((a, b) =>
+      String(b.month).localeCompare(String(a.month)) ||
+      String(b.forwardedAt || b.generatedAt || '').localeCompare(String(a.forwardedAt || a.generatedAt || '')));
 
-    const records = uniqueRuns.map((run) => {
-      const gross = emp.basicSalary ? Number(emp.basicSalary) : 11200;
-      const pension = Math.round(gross * 0.07);
-      const employerPension = Math.round(gross * 0.11);
-      const incomeTax = Math.round(gross * 0.15);
-      const otherDeductions = 0;
-      const net = gross - incomeTax - pension - otherDeductions;
+    for (const run of runs) {
+      const status = String(run.status).toUpperCase();
+      if (!['FORWARDED_TO_FINANCE', 'FORWARDED', 'PAID'].includes(status) || seenMonths.has(run.month)) continue;
+      const row = run.rows?.find((item) => String(item.employeeId) === String(employeeId));
+      if (!row) continue;
+      const otherDeductions = Number(row.otherDeductions ?? 0);
+      const deductionItems = row.deductionItems?.length
+        ? row.deductionItems.map(({ id, name, amount }) => ({ id: String(id), name, amount: Number(amount) }))
+        : otherDeductions > 0
+          ? [{ id: 'other-deductions', name: 'Other deductions', amount: otherDeductions }]
+          : [];
 
-      const rawStatus = String(run.status || 'GENERATED').toUpperCase();
-      const normalizedStatus =
-        rawStatus === 'FORWARDED' || rawStatus === 'FORWARDED_TO_FINANCE'
-          ? 'FORWARDED_TO_FINANCE'
-          : rawStatus === 'PAID'
-            ? 'PAID'
-            : 'GENERATED';
-
-      return {
+      records.push({
         id: `PAY-${run.id || run.month}-${employeeId}`,
-        month: run.month || '2026-10',
-        status: normalizedStatus,
+        month: run.month,
+        status: status === 'FORWARDED' ? 'FORWARDED_TO_FINANCE' : status,
         employee: {
-          id: String(emp.id),
-          serialNumber: String(emp.id),
-          fullName: emp.name,
-          department: emp.department,
+          id: String(employeeId),
+          serialNumber: String(employeeId),
+          fullName: row.employeeName || employee?.name || String(employeeId),
+          department: row.department || employee?.department || '',
         },
-        gross,
-        incomeTax,
-        pension,
-        employerPension,
+        gross: Number(row.gross),
+        incomeTax: Number(row.incomeTax),
+        pension: Number(row.pension),
+        employerPension: Number(row.employerPension ?? 0),
         otherDeductions,
-        net,
-        incomeTaxLabel: 'Standard Progressive Employment Tax (15%)',
-        pensionLabel: 'Public Servants Social Security Agency (7%)',
-        deductionItems: [],
-        generatedAt: run.generatedAt || `${run.month}-01T08:00:00.000Z`,
-        forwardedAt: run.forwardedAt || null,
+        net: Number(row.net),
+        incomeTaxLabel: 'Employment Income Tax',
+        pensionLabel: 'Employee Pension Contribution',
+        deductionItems,
+        generatedAt: isoTimestamp(run.generatedAt),
+        forwardedAt: isoTimestamp(run.forwardedAt),
         canDownload: true,
-      };
-    });
+      });
+      seenMonths.add(run.month);
+    }
 
-    return {
-      employeeId: String(employeeId),
-      records,
-    };
+    return { employeeId: String(employeeId), records: records.slice(0, 120) };
   }
 
   getEmployeePayslip(employeeId = 'T2323', runId) {
     const payroll = this.getEmployeePayroll(employeeId);
-    const record = payroll.records.find((r) => r.id === runId || r.month === runId) || payroll.records[0];
-    if (!record) return null;
-    return {
-      employeeId: String(employeeId),
-      record,
-    };
+    const record = payroll.records.find((item) => item.id === runId || item.month === runId);
+    return record ? { employeeId: payroll.employeeId, record } : null;
   }
 
   getEmployeeCareer(employeeId = 'T2323') {
-    const list = (this.data.careerRecords || []).filter(
-      (c) => String(c.employeeId) === String(employeeId)
-    );
-    const records = list.length > 0 ? list : [
-      {
-        id: 'CAR-001',
-        employeeId: String(employeeId),
-        milestoneType: 'PROMOTION',
-        effectiveDate: '2026-01-01',
-        status: 'APPLIED',
-        previousGradeName: 'Grade I (Junior)',
-        newGradeName: 'Grade II (Associate)',
-        previousSalary: 8500,
-        newSalary: 11200,
-        description: 'Merit promotion for excellence in cybersecurity audits.',
-        reviewReason: '',
-      },
-      {
-        id: 'CAR-002',
-        employeeId: String(employeeId),
-        milestoneType: 'STEP_INCREMENT',
-        effectiveDate: '2025-06-01',
-        status: 'APPLIED',
-        previousGradeName: 'Grade I (Entry)',
-        newGradeName: 'Grade I (Junior)',
-        previousSalary: 7800,
-        newSalary: 8500,
-        description: 'Annual milestone performance review passed with distinction.',
-        reviewReason: '',
-      },
-    ];
+    const ownerId = String(employeeId);
+    const today = dateInEastAfrica(Date.now());
+    const records = this.getCareerRecords(ownerId)
+      .map((record) => ({
+        id: String(record.id),
+        employeeId: ownerId,
+        milestoneType: (record.milestoneType || record.eventType || '').trim().toUpperCase().replace(/\s+/g, '_'),
+        effectiveDate: record.effectiveDate,
+        status: record.status || (record.effectiveDate > today ? 'NEEDS_REVIEW' : 'HISTORICAL'),
+        previousGradeName: record.previousGradeName ?? record.previousGrade ?? '',
+        newGradeName: record.newGradeName ?? record.newGrade ?? '',
+        previousSalary: record.previousSalary ?? null,
+        newSalary: record.newSalary ?? null,
+        description: record.description ?? '',
+        reviewReason: record.reviewReason ?? '',
+      }))
+      .sort((a, b) => String(b.effectiveDate).localeCompare(String(a.effectiveDate)) || a.id.localeCompare(b.id))
+      .slice(0, 200);
 
-    return {
-      employeeId: String(employeeId),
-      today: new Date().toISOString().slice(0, 10),
-      timeZone: 'Africa/Addis_Ababa',
-      records,
-    };
+    return { employeeId: ownerId, today, timeZone: 'Africa/Addis_Ababa', records };
   }
 
   getEmployeeRewards(employeeId = 'T2323') {
@@ -2192,49 +2202,80 @@ class DataStore {
     };
   }
 
-  getEmployeeReports(employeeId = 'T2323') {
-    const list = (this.data.reports || []).filter(
-      (r) => String(r.employeeId) === String(employeeId)
-    );
-    const records = list.map((r) => ({
-      id: String(r.id),
-      employeeId: String(employeeId),
-      submittedByUserId: String(employeeId),
-      submittedBy: r.submittedBy || 'Tedwodros Kifle',
-      submittedRole: 'EMPLOYEE',
-      category: 'EMPLOYEE_SUBMISSION',
-      date: r.date || new Date().toISOString().slice(0, 10),
-      createdAt: r.createdAt || new Date().toISOString(),
-      title: r.title,
-      content: r.content,
-      attachmentUrl: r.attachmentUrl || '',
-      clientRequestId: r.clientRequestId || null,
-    }));
+  getEmployeeReports(employeeId = 'T2323', includedReportId) {
+    const records = [];
+    const seenIds = new Set();
+    for (const report of this.data.reports || []) {
+      if (String(report.employeeId) !== String(employeeId)) continue;
+      const id = String(report.id ?? '');
+      const title = typeof report.title === 'string' ? report.title.trim() : '';
+      const content = typeof report.content === 'string' ? report.content.trim() : '';
+      const createdAt = isoTimestamp(report.createdAt);
+      const date = createdAt ? dateInEastAfrica(createdAt) : report.date;
+      if (!isRequestId(id) || seenIds.has(id) || !isDateOnly(date) || !title || !content) continue;
+      records.push({
+        id,
+        employeeId: String(employeeId),
+        submittedByUserId: String(employeeId),
+        submittedBy: (String(report.submittedBy || '').trim() || 'Employee').slice(0, 200),
+        submittedRole: report.submittedRole === 'DEPARTMENT_HEAD' ? 'DEPARTMENT_HEAD' : 'EMPLOYEE',
+        category: 'EMPLOYEE_SUBMISSION',
+        date,
+        createdAt,
+        title: title.slice(0, 150),
+        content: content.slice(0, 5000),
+        attachmentUrl: normalizeReportLink(String(report.attachmentUrl || '').trim()),
+        clientRequestId: isRequestId(report.clientRequestId) ? report.clientRequestId : null,
+      });
+      seenIds.add(id);
+    }
 
     return {
       employeeId: String(employeeId),
       userId: String(employeeId),
       canSubmit: true,
       message: '',
-      records,
+      records: recentRecords(records, includedReportId),
     };
   }
 
   submitEmployeeReport(employeeId = 'T2323', reportData) {
-    const emp = (this.data.employees || []).find((e) => String(e.id) === String(employeeId));
+    const title = typeof reportData?.title === 'string' ? reportData.title.trim() : '';
+    const content = typeof reportData?.content === 'string' ? reportData.content.trim() : '';
+    if (!title || title.length > 150) throw submissionError('Enter a report title of 1 to 150 characters.');
+    if (!content || content.length > 5000) throw submissionError('Enter report content of 1 to 5,000 characters.');
+
+    const providedLink = reportData.attachmentUrl ?? '';
+    const attachmentUrl = typeof providedLink === 'string' ? normalizeReportLink(providedLink.trim()) : '';
+    if (typeof providedLink !== 'string' || (providedLink.trim() && !attachmentUrl)) {
+      throw submissionError('Use an HTTP or HTTPS attachment link up to 255 characters without sign-in details.');
+    }
+
+    const clientRequestId = validateRequestId(reportData.clientRequestId);
+    const existing = clientRequestId && (this.data.reports || []).find((report) =>
+      String(report.employeeId) === String(employeeId) && report.clientRequestId === clientRequestId);
+    if (existing) {
+      if (String(existing.title || '').trim() !== title || String(existing.content || '').trim() !== content ||
+        normalizeReportLink(String(existing.attachmentUrl || '').trim()) !== attachmentUrl) {
+        throw submissionError('This request key was already used for a different report.', 409);
+      }
+      return { ...this.getEmployeeReports(employeeId, existing.id), submittedReportId: String(existing.id) };
+    }
+
+    const employee = this.getEmployeeById(employeeId);
+    const createdAt = new Date().toISOString();
     const created = this.addReport({
       employeeId: String(employeeId),
-      submittedBy: emp ? emp.name : 'Tedwodros Kifle',
-      title: reportData.title,
-      content: reportData.content,
-      attachmentUrl: reportData.attachmentUrl || '',
-      clientRequestId: reportData.clientRequestId || null,
-      date: new Date().toISOString().slice(0, 10),
+      submittedBy: employee?.name,
+      submittedRole: employee && this.mapToEmployeeUser(employee).role,
+      title,
+      content,
+      attachmentUrl,
+      clientRequestId,
+      date: dateInEastAfrica(createdAt),
+      createdAt,
     });
-    return {
-      ...this.getEmployeeReports(employeeId),
-      submittedReportId: created.id,
-    };
+    return { ...this.getEmployeeReports(employeeId, created.id), submittedReportId: created.id };
   }
 }
 

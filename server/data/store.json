@@ -1880,7 +1880,7 @@
       "audience": "ALL",
       "timestamp": "2026-11-26T12:31:05.240Z",
       "createdAt": "2026-11-26T12:31:05.240Z",
-      "read": false,
+      "read": true,
       "link": "/payroll"
     },
     {
@@ -1892,7 +1892,7 @@
       "audience": "ALL",
       "timestamp": "2026-11-26T12:15:17.697Z",
       "createdAt": "2026-11-26T12:15:17.697Z",
-      "read": false,
+      "read": true,
       "link": "/payroll"
     },
     {
