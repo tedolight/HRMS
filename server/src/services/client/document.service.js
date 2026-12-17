@@ -1,4 +1,4 @@
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from '../../models/dataStore.js';
 
 export class DocumentService {
   static getDocuments(filters = {}) {
@@ -13,8 +13,8 @@ export class DocumentService {
     return doc;
   }
 
-  static recordDownload(id) {
-    const doc = dataStore.incrementDocDownloads(id);
+  static async recordDownload(id) {
+    const doc = await dataStore.change(() => dataStore.incrementDocDownloads(id));
     if (!doc) {
       throw new Error(`Document with ID "${id}" was not found.`);
     }

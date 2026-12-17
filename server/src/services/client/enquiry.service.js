@@ -1,78 +1,104 @@
-import { dataStore } from '../../database/dataStore.js';
-import { generateEnquiryTicket } from '../../utils/generateReference.js';
+import { randomBytes } from "node:crypto";
+import { dataStore } from "../../models/dataStore.js";
+import { generateEnquiryTicket } from "../../utils/generateReference.js";
 
 export class EnquiryService {
   static submitEnquiry(payload) {
-    const { fullName, email, phone, subject, department, message } = payload;
-    const ticketId = generateEnquiryTicket();
-    const createdAt = new Date().toISOString();
-    const targetDeptName = department || 'General Public Enquiry';
+    return dataStore.change(() => {
+      const {
+        fullName,
+        email,
+        phone,
+        subject,
+        department: departmentName,
+        message,
+      } = payload || {};
+      if (
+        typeof fullName !== "string" || !fullName.trim() ||
+        typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+        typeof subject !== "string" || !subject.trim() ||
+        typeof message !== "string" || !message.trim()
+      ) {
+        throw Object.assign(
+          new Error("Full name, valid email, subject, and message are required."),
+          { status: 400 },
+        );
+      }
+      const requestedId = String(payload.departmentId ?? "").trim();
+      const department = requestedId
+        ? dataStore.getDepartmentById(requestedId)
+        : dataStore.getDepartmentByName(departmentName);
+      if (requestedId && !department) {
+        throw Object.assign(
+          new Error(
+            "The selected department is no longer available. Reload the page and choose a department.",
+          ),
+          { status: 400 },
+        );
+      }
 
-    // Resolve the Department Head for the selected directorate/department
-    const depts = dataStore.data.departments || [];
-    const employees = dataStore.data.employees || [];
-    const matchedDept = depts.find(
-      (d) => String(d.name || '').trim().toLowerCase() === String(targetDeptName).trim().toLowerCase()
-    );
-    const headEmployee =
-      (matchedDept?.headId &&
-        employees.find((e) => String(e.id) === String(matchedDept.headId))) ||
-      employees.find(
-        (e) =>
-          String(e.department || '').trim().toLowerCase() === String(targetDeptName).trim().toLowerCase() &&
-          (e.role === 'DEPARTMENT_HEAD' || e.portalRole === 'Head of Department')
-      ) ||
-      null;
+      const head = department && dataStore.getDepartmentHead(department);
+      let ticketId = generateEnquiryTicket();
+      while (dataStore.getEnquiryByTicket(ticketId)) {
+        ticketId = "ENQ-" + randomBytes(8).toString("hex").toUpperCase();
+      }
+      const enquiry = {
+        ticketId,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: phone ? phone.trim() : "",
+        subject: subject.trim(),
+        department: department?.name || "General Public Enquiry",
+        departmentId: department ? String(department.id) : null,
+        targetHeadId: head ? String(head.id) : null,
+        targetHeadName: head?.name || null,
+        message: message.trim(),
+        createdAt: new Date().toISOString(),
+        status: "Received / Queued for Response",
+      };
 
-    const enquiry = {
-      ticketId,
-      fullName: fullName.trim(),
-      email: email.trim(),
-      phone: phone ? phone.trim() : '',
-      subject: subject.trim(),
-      department: targetDeptName,
-      targetHeadId: headEmployee ? String(headEmployee.id) : null,
-      targetHeadName: headEmployee ? headEmployee.name : null,
-      message: message.trim(),
-      createdAt,
-      status: 'Received / Queued for Response',
-    };
+      dataStore.addEnquiry(enquiry, {
+        id: `NOTIF-${ticketId}`,
+        title: `New Enquiry (${enquiry.department})`,
+        message: head
+          ? enquiry.subject
+          : `${enquiry.subject}\nFrom ${enquiry.fullName} (${enquiry.email}${enquiry.phone ? `, ${enquiry.phone}` : ""})\n${enquiry.message} [Ticket: ${ticketId}]`,
+        type: "enquiry",
+        category: "ENQUIRY",
+        audience: head ? "DEPARTMENT_HEAD" : "ADMIN",
+        targetEmployeeId: enquiry.targetHeadId,
+        department: enquiry.department,
+        departmentId: enquiry.departmentId,
+        ticketId,
+        link: head ? `/team-leader/enquiries?ticket=${ticketId}` : "",
+      });
 
-    dataStore.addEnquiry(enquiry);
-
-    dataStore.addNotification({
-      title: `New Enquiry (${targetDeptName}): ${enquiry.subject}`,
-      message: `From ${enquiry.fullName} (${enquiry.email}${enquiry.phone ? `, ${enquiry.phone}` : ''}) — "${enquiry.message}" [Ticket: ${ticketId}]`,
-      type: 'enquiry',
-      category: 'ENQUIRY',
-      audience: headEmployee ? 'DEPARTMENT_HEAD' : 'ALL',
-      targetEmployeeId: headEmployee ? String(headEmployee.id) : undefined,
-      department: targetDeptName,
-      ticketId,
-      link: '/head/notifications',
+      return {
+        ticketId,
+        fullName: enquiry.fullName,
+        subject: enquiry.subject,
+        department: enquiry.department,
+        targetHeadId: enquiry.targetHeadId,
+        targetHeadName: enquiry.targetHeadName,
+        createdAt: enquiry.createdAt,
+        status: enquiry.status,
+      };
     });
-
-    return {
-      ticketId,
-      fullName: enquiry.fullName,
-      subject: enquiry.subject,
-      department: enquiry.department,
-      targetHeadId: enquiry.targetHeadId,
-      targetHeadName: enquiry.targetHeadName,
-      createdAt: enquiry.createdAt,
-      status: enquiry.status,
-    };
   }
 
   static getEnquiryStatus(ticketId) {
     if (!ticketId) {
-      throw new Error('Please provide an enquiry ticket reference.');
+      throw new Error("Please provide an enquiry ticket reference.");
     }
     const enquiry = dataStore.getEnquiryByTicket(ticketId);
     if (!enquiry) {
       return null;
     }
-    return enquiry;
+    return {
+      ticketId: enquiry.ticketId,
+      department: enquiry.department,
+      createdAt: enquiry.createdAt,
+      status: enquiry.status,
+    };
   }
 }
-

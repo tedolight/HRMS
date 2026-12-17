@@ -1,77 +1,89 @@
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from '../../models/dataStore.js';
 import { generateApplicationRef } from '../../utils/generateReference.js';
+import { applicationProgress, applicationStages } from '../../utils/applicationProgress.js';
 
 export class ApplicationService {
-  static async submitApplication(payload) {
-    const {
-      jobId,
-      jobTitle,
-      fullName,
-      nationalId,
-      email,
-      phone,
-      education = 'BSc / BA Degree',
-      coverNote = '',
-      resume = '',
-      cvUrl = '',
-      resumeSize = 0,
-      resumeType = '',
-    } = payload;
+  static async submitApplication(payload, account) {
+    return dataStore.change(() => {
+      const {
+        jobId,
+        jobTitle,
+        fullName,
+        nationalId,
+        phone,
+        education = 'BSc / BA Degree',
+        coverNote = '',
+        resume = '',
+        cvUrl = '',
+        resumeSize = 0,
+        resumeType = '',
+      } = payload || {};
 
-    // Prevent duplicate applications for the same vacancy by email or nationalId
-    const existingApps = dataStore.getAllApplications() || [];
-    const normalizedEmail = String(email || '').trim().toLowerCase();
-    const normalizedNationalId = String(nationalId || '').trim();
-    const duplicate = existingApps.find(
-      (app) =>
-        String(app.jobId) === String(jobId) &&
-        ((normalizedEmail && String(app.email || '').trim().toLowerCase() === normalizedEmail) ||
-          (normalizedNationalId && String(app.nationalId || '').trim() === normalizedNationalId))
-    );
-    if (duplicate) {
-      const err = new Error('You have already submitted an application for this vacancy.');
-      err.statusCode = 409;
-      throw err;
-    }
+      if (!jobId || typeof fullName !== 'string' || !fullName.trim() || typeof nationalId !== 'string' || !nationalId.trim() || typeof phone !== 'string' || !phone.trim()) {
+        const err = new Error('Job ID, full name, national ID, and phone number are required.');
+        err.statusCode = 400;
+        throw err;
+      }
 
-    // Verify vacancy exists
-    const vacancy = dataStore.getVacancyById(jobId);
-    const resolvedJobTitle = jobTitle || (vacancy ? vacancy.title : 'Civil Service Role');
-    const resolvedDept = vacancy ? vacancy.department : 'Science & Technology Department';
+      // Prevent duplicate applications for the same vacancy by email or nationalId
+      const existingApps = dataStore.getAllApplications() || [];
+      const normalizedEmail = account.email.trim().toLowerCase();
+      const normalizedNationalId = String(nationalId || '').trim();
+      const duplicate = existingApps.find(
+        (app) =>
+          String(app.jobId) === String(jobId) &&
+          ((normalizedEmail && String(app.email || '').trim().toLowerCase() === normalizedEmail) ||
+            (normalizedNationalId && String(app.nationalId || '').trim() === normalizedNationalId))
+      );
+      if (duplicate) {
+        const err = new Error('You have already submitted an application for this vacancy.');
+        err.statusCode = 409;
+        throw err;
+      }
 
-    const referenceId = generateApplicationRef();
-    const appliedAt = new Date().toISOString();
+      // Verify vacancy exists
+      const vacancy = dataStore.getVacancyById(jobId);
+      const resolvedJobTitle = jobTitle || (vacancy ? vacancy.title : 'Civil Service Role');
+      const resolvedDept = vacancy ? vacancy.department : 'Science & Technology Department';
 
-    const applicationRecord = {
-      id: referenceId,
-      jobId,
-      jobTitle: resolvedJobTitle,
-      department: resolvedDept,
-      fullName: fullName.trim(),
-      nationalId: nationalId.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      education,
-      coverNote: coverNote.trim(),
-      resume,
-      cvUrl,
-      resumeSize,
-      resumeType,
-      appliedAt,
-      status: 'Application Received / Under Review',
-      stage: 0,
-      scheduledDate: 'Pending credentials verification',
-    };
+      let referenceId;
+      do {
+        referenceId = generateApplicationRef();
+      } while (dataStore.getApplicationById(referenceId));
+      const appliedAt = new Date().toISOString();
 
-    dataStore.addApplication(applicationRecord);
+      const applicationRecord = {
+        id: referenceId,
+        jobId,
+        jobTitle: resolvedJobTitle,
+        department: resolvedDept,
+        fullName: fullName.trim(),
+        nationalId: nationalId.trim(),
+        email: account.email.trim(),
+        applicantAccountId: String(account.id),
+        phone: phone.trim(),
+        education,
+        coverNote: coverNote.trim(),
+        resume,
+        cvUrl,
+        resumeSize,
+        resumeType,
+        appliedAt,
+        status: 'Application Received / Under Review',
+        stage: 0,
+        scheduledDate: 'Pending credentials verification',
+      };
 
-    return {
-      referenceNumber: referenceId,
-      fullName: applicationRecord.fullName,
-      jobTitle: applicationRecord.jobTitle,
-      appliedAt: applicationRecord.appliedAt,
-      status: applicationRecord.status,
-    };
+      dataStore.addApplication(applicationRecord);
+
+      return {
+        referenceNumber: referenceId,
+        fullName: applicationRecord.fullName,
+        jobTitle: applicationRecord.jobTitle,
+        appliedAt: applicationRecord.appliedAt,
+        status: applicationRecord.status,
+      };
+    });
   }
 
   static trackApplication(refOrNationalId) {
@@ -84,23 +96,26 @@ export class ApplicationService {
       return null;
     }
 
+    const progress = applicationProgress(application);
     return {
       referenceNumber: application.id,
       fullName: application.fullName,
       nationalId: application.nationalId,
       jobTitle: application.jobTitle,
       department: application.department,
-      appliedAt: application.appliedAt,
-      status: application.status,
-      stage: application.stage ?? 0,
+      appliedAt: application.appliedAt || application.appliedDate,
+      status: progress.label,
+      stage: progress.index,
+      stageKey: progress.key,
       scheduledDate: application.scheduledDate || 'Pending initial HR review',
-      stages: [
-        { title: 'Application Logged', desc: 'Registry stamp', completed: true },
-        { title: 'Document Verification', desc: 'Civil service criteria', completed: application.stage >= 1 },
-        { title: 'Competency Exam', desc: 'Written assessment', completed: application.stage >= 2 },
-        { title: 'Department Interview', desc: 'Panel evaluation', completed: application.stage >= 3 },
-        { title: 'Final Placement', desc: 'Offer & onboarding', completed: application.stage >= 4 },
-      ],
+      stages: applicationStages.map(({ key, label, shortLabel, description }, index) => ({
+        key,
+        title: label,
+        shortLabel,
+        desc: description,
+        completed: index <= progress.index,
+        current: key === progress.key,
+      })),
     };
   }
 

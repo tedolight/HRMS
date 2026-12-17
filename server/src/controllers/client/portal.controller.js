@@ -1,5 +1,10 @@
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from '../../models/dataStore.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
+import { publicProfile } from '../../utils/publicProfile.js';
+
+export const getPublicProfile = (req, res) => {
+  return sendSuccess(res, publicProfile(dataStore.getSettings()), 'Public company profile retrieved.');
+};
 
 export const getDepartments = async (req, res) => {
   try {
