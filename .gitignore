@@ -11,6 +11,9 @@
 **/.env.*
 !**/.env.example
 
+# Local HR records, attachments, and runtime backups
+/server/data/
+
 # Logs
 **/logs/
 *.log
