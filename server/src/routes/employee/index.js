@@ -9,6 +9,7 @@ import rewardRoutes from './reward.routes.js';
 import reportRoutes from './report.routes.js';
 import notificationRoutes from './notification.routes.js';
 import departmentRoutes from './department.routes.js';
+import headDepartmentRoutes from './headDepartment.routes.js';
 
 const router = Router();
 
@@ -23,5 +24,6 @@ router.use('/rewards', rewardRoutes);
 router.use('/reports', reportRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/department', departmentRoutes);
+router.use('/head-department', headDepartmentRoutes);
 
 export default router;

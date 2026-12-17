@@ -1,4 +1,4 @@
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from '../../models/dataStore.js';
 import { resolveEmployeeIdFromRequest } from '../auth/auth.controller.js';
 
 export const getCareer = (req, res) => {
