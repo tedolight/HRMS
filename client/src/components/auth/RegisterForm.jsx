@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Phone, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
+
+import { register } from '@/services/auth/authService';
 
 export default function RegisterForm() {
   const [formData, setFormData] = useState({
@@ -15,35 +17,24 @@ export default function RegisterForm() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (formData.password !== formData.confirmPassword) {
       toast.error('Passwords do not match.');
       return;
     }
 
-    const email = formData.email.trim().toLowerCase();
-    const users = JSON.parse(localStorage.getItem('portal_registered_users') || '[]');
-    if (users.some((u) => String(u.email || '').toLowerCase() === email)) {
-      toast.error('An account with this email already exists. Please sign in.');
-      return;
-    }
-
     setIsLoading(true);
-    setTimeout(() => {
-      const newUser = {
-        id: 'USR-' + Date.now(),
-        name: formData.name.trim(),
-        email,
-        phone: formData.phone.trim(),
-        password: formData.password,
-      };
-      users.push(newUser);
-      localStorage.setItem('portal_registered_users', JSON.stringify(users));
-      setIsLoading(false);
+    try {
+      await register(formData);
+      localStorage.removeItem('portal_needs_registration');
       toast.success('Account created successfully. Please sign in.');
       navigate('/login', { state: location.state });
-    }, 300);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -101,11 +92,13 @@ export default function RegisterForm() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-bold text-[#0a4738] mb-1.5">Password</label>
+          <label className="block text-xs font-bold text-[#0a4738] mb-1.5">Password (8+ characters)</label>
           <div className="relative">
             <Lock className="w-4 h-4 text-[#7c988e] absolute left-3.5 top-3.5 pointer-events-none" />
             <input
               type="password"
+              minLength={8}
+              autoComplete="new-password"
               required
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -123,6 +116,8 @@ export default function RegisterForm() {
             <Lock className="w-4 h-4 text-[#7c988e] absolute left-3.5 top-3.5 pointer-events-none" />
             <input
               type="password"
+              minLength={8}
+              autoComplete="new-password"
               required
               value={formData.confirmPassword}
               onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}

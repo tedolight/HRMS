@@ -27,7 +27,6 @@ export function useAdminSync() {
     ...data,
     adminUrl: ADMIN_URL,
     submitApplication: adminSync.submitApplication.bind(adminSync),
-    trackApplication: adminSync.trackApplication.bind(adminSync),
   };
 }
 

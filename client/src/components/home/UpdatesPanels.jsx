@@ -3,7 +3,6 @@ import { Calendar, Briefcase, ArrowRight, Clock, ExternalLink } from 'lucide-rea
 import { formatDateShort } from '@/utils/formatters/formatDate';
 import { motion } from 'framer-motion';
 import { useAdminSync } from '@/hooks/useAdminSync';
-import { NEWS } from '@/constants/data';
 import { useLanguage } from '@/context/app/LanguageContext';
 
 export default function UpdatesPanels() {
@@ -28,7 +27,7 @@ export default function UpdatesPanels() {
     };
   });
 
-  const latestNews = [...formattedAnnouncements, ...NEWS].slice(0, 3);
+  const latestNews = formattedAnnouncements.slice(0, 3);
   const activeJobs = jobs.filter((j) => j.status === 'OPEN').slice(0, 3);
 
   return (
