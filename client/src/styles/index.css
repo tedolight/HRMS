@@ -88,3 +88,66 @@ footer h1, footer h2, footer h3, footer h4, footer h5, footer h6 {
   background-color: #d1fae5;
   color: #064e3b;
 }
+
+/* Smooth orbital comet sweep & golden sphere rotation on BrandLogo */
+@keyframes logo-ring-sweep {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes logo-sphere-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes logo-sphere-pulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.logo-ring-sweep {
+  animation: logo-ring-sweep 6.2s linear infinite;
+}
+
+.logo-ring-sweep-slow {
+  animation: logo-ring-sweep 14s linear infinite reverse;
+}
+
+.logo-sphere-spin {
+  transform-origin: 114.5px 28.5px;
+  animation: logo-sphere-spin 3.2s linear infinite;
+}
+
+.logo-sphere-halo {
+  transform-origin: 114.5px 28.5px;
+  animation: logo-sphere-spin 4.6s linear infinite reverse;
+}
+
+.logo-sphere-pulse {
+  transform-origin: 114.5px 28.5px;
+  animation: logo-sphere-pulse 2.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-ring-sweep,
+  .logo-ring-sweep-slow,
+  .logo-sphere-spin,
+  .logo-sphere-halo,
+  .logo-sphere-pulse {
+    animation: none;
+  }
+}

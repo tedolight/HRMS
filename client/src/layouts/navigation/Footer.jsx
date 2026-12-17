@@ -1,11 +1,15 @@
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Clock, ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '@/context/app/LanguageContext';
+import { usePublicProfile } from '@/context/app/PublicProfileContext';
 import BrandLogo from '@/components/common/BrandLogo';
+
+const footerLink = 'underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white';
 
 export default function Footer() {
   const year = new Date().getFullYear();
   const { t } = useLanguage();
+  const { companyName, officeAddress, publicEmail, publicHelpline, emailHref, helplineHref } = usePublicProfile();
 
   const quickLinks = [
     { labelKey: 'home', to: '/' },
@@ -30,17 +34,17 @@ export default function Footer() {
   const contactInfo = [
     {
       icon: MapPin,
-      labelKey: 'footerHossana',
-      sublabelKey: 'footerRegion',
+      label: officeAddress,
     },
     {
       icon: Phone,
-      label: '+251 46 555 1234',
-      sublabel: 'Mon – Fri, 8:30 AM – 5:30 PM',
+      label: publicHelpline,
+      href: helplineHref,
     },
     {
       icon: Mail,
-      label: 'info@hadiyast.gov.et',
+      label: publicEmail,
+      href: emailHref,
       sublabelKey: 'footerCommDesk',
     },
     {
@@ -57,28 +61,23 @@ export default function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
           {/* Brand Column */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <Link to="/" className="flex items-center gap-3 mb-4">
-              <BrandLogo className="w-8 h-9 shrink-0" />
-              <div>
-                <p className="text-sm font-bold text-white leading-tight tracking-tight">
-                  HADIYA ZONE
-                </p>
-                <p className="text-[10px] font-bold text-[#34d399] uppercase tracking-widest">
-                  Science &amp; Technology Office
-                </p>
-              </div>
+            <Link to="/" className="flex items-center gap-3 mb-4 -mt-3">
+              <BrandLogo transparentBg className="w-20 h-21 shrink-0" />
+              <p className="min-w-0 text-sm font-bold text-white leading-tight tracking-tight [overflow-wrap:anywhere]">
+                {companyName || t('topBarDept')}
+              </p>
             </Link>
-            <p className="text-xs text-[#d1fae5]/90 leading-relaxed mb-6 max-w-xs">
+            <p className="text-xs leading-relaxed mb-6 max-w-xs">
               {t('footerDesc')}
             </p>
-            <div className="text-[11px] text-[#a7f3d0]/85">
+            <div className="text-xs text-[#e2e8f0]">
               {t('footerOfficial')}
             </div>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#34d399] mb-4">
+            <h4 className="text-xs font-black uppercase tracking-wider mb-4">
             {t('footerPortalDirectory')}
           </h4>
             <ul className="space-y-2.5">
@@ -86,7 +85,7 @@ export default function Footer() {
                 <li key={link.to + link.labelKey}>
                   <Link
                     to={link.to}
-                    className="text-xs text-[#d1fae5] hover:text-white transition-colors"
+                    className={`text-xs ${footerLink}`}
                   >
                     {t(link.labelKey)}
                   </Link>
@@ -97,7 +96,7 @@ export default function Footer() {
 
           {/* Public Services */}
           <div>
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#34d399] mb-4">
+            <h4 className="text-xs font-black uppercase tracking-wider mb-4">
             {t('footerPublicServices')}
           </h4>
             <ul className="space-y-2.5">
@@ -105,7 +104,7 @@ export default function Footer() {
                 <li key={index}>
                   <Link
                     to={service.to}
-                    className="text-xs text-[#d1fae5] hover:text-white transition-colors flex items-center gap-1 group"
+                    className={`text-xs flex items-center gap-1 group ${footerLink}`}
                   >
                     <span>{t(service.labelKey)}</span>
                     <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -117,22 +116,21 @@ export default function Footer() {
 
           {/* Contact Info */}
           <div>
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#34d399] mb-4">
+            <h4 className="text-xs font-black uppercase tracking-wider mb-4">
               {t('footerZonalHQ')}
             </h4>
             <ul className="space-y-3.5">
-              {contactInfo.map((item, idx) => {
+              {contactInfo.filter((item) => item.label || item.labelKey).map((item) => {
                 const Icon = item.icon;
+                const label = item.labelKey ? t(item.labelKey) : item.label;
                 return (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <Icon className="w-4 h-4 text-[#00b887] shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-xs font-medium text-white">
-                        {item.labelKey ? t(item.labelKey) : item.label}
-                      </p>
-                      <p className="text-[11px] text-[#a7f3d0]/80">
-                        {item.sublabelKey ? t(item.sublabelKey) : item.sublabel}
-                      </p>
+                  <li key={item.href || item.labelKey || 'office'} className="flex items-start gap-2.5">
+                    <Icon className="w-4 h-4 text-white shrink-0 mt-0.5" />
+                    <div className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">
+                      {item.href ? (
+                        <a href={item.href} className={`text-xs font-medium ${footerLink}`}>{label}</a>
+                      ) : <p className="text-xs font-medium text-white">{label}</p>}
+                      {item.sublabelKey && <p className="text-xs text-[#e2e8f0]">{t(item.sublabelKey)}</p>}
                     </div>
                   </li>
                 );
@@ -144,18 +142,18 @@ export default function Footer() {
 
       {/* Bottom Bar */}
       <div className="border-t border-white/10 bg-[#094736]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#a7f3d0]/60">
-          <p>© {year} {t('footerCopyright')}</p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white">
+          <p className="min-w-0 [overflow-wrap:anywhere]">© {year} {companyName ? `${companyName}. ${t('footerRightsReserved')}` : t('footerCopyright')}</p>
           <div className="flex items-center gap-5">
-            <Link to="/about" className="hover:text-white transition-colors">
+            <Link to="/about" className={footerLink}>
               {t('footerAccessibility')}
             </Link>
             <span>•</span>
-            <Link to="/about" className="hover:text-white transition-colors">
+            <Link to="/about" className={footerLink}>
               {t('footerPrivacy')}
             </Link>
             <span>•</span>
-            <Link to="/about" className="hover:text-white transition-colors">
+            <Link to="/about" className={footerLink}>
               {t('footerTerms')}
             </Link>
           </div>

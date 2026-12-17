@@ -151,7 +151,7 @@ export const SERVICES = [
       'Designated on-site focal person contact number',
     ],
     steps: [
-      'Submit support ticket online or call helpline (+251 46 555 1234)',
+      'Submit a support ticket online or call the public helpline listed on the Contact page',
       'Ticket assigned to Network & Infrastructure engineering desk within 4 hours',
       'Remote diagnostics conducted or field engineer dispatched',
       'Resolution sign-off and service restoration confirmation',
@@ -480,12 +480,12 @@ export const FAQ = [
   {
     question: 'How can our institution or woreda office request ICT technical assistance?',
     answer:
-      'Government offices, schools, and healthcare institutions can submit a formal service request through the Services page under "Woreda Connectivity & Institutional ICT Helpdesk", or contact our central helpdesk directly at +251 46 555 1234. Technical support tickets are assigned within 4 hours.',
+      'Government offices, schools, and healthcare institutions can submit a formal service request through the Services page under "Woreda Connectivity & Institutional ICT Helpdesk". Use the public contact details on this page to reach the helpdesk. Technical support tickets are assigned within 4 hours.',
   },
   {
-    question: 'Where is the departmental executive office located in Hossana?',
+    question: 'Where is the departmental executive office located?',
     answer:
-      'Our zonal headquarters is situated in Hossana City, Kebele 02, adjacent to the Hadiya Zonal Administration Complex, Central Ethiopia Regional State. Our public citizen service desks are open Monday through Friday from 8:30 AM to 5:30 PM.',
+      'See the office address and opening hours in the contact details on this page.',
   },
   {
     question: 'Are public services and digital skills training free of charge?',
