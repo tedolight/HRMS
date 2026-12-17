@@ -21,15 +21,16 @@ import PageHeader from '@/components/common/PageHeader';
 import SearchBar from '@/components/common/SearchBar';
 import { useAdminSync } from '@/hooks/useAdminSync';
 import { BACKEND_URL } from '@/services/adminSync';
-import { JOBS } from '@/constants/data';
 import { useLanguage } from '@/context/app/LanguageContext';
 import { useAuthContext } from '@/context/auth/AuthContext';
+import { usePublicNotifications } from '@/context/app/PublicNotificationsContext';
 import { toast } from 'sonner';
 
 export default function CareersPage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthContext();
-  const { jobs: adminJobs, applications: adminApplications, submitApplication } = useAdminSync();
+  const { refresh: refreshNotifications } = usePublicNotifications();
+  const { jobs: adminJobs, submitApplication } = useAdminSync();
   const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState('All');
@@ -37,6 +38,8 @@ export default function CareersPage() {
   const [applyJob, setApplyJob] = useState(null);
   const [trackId, setTrackId] = useState('');
   const [trackResult, setTrackResult] = useState(null);
+  const [tracking, setTracking] = useState(false);
+  const [trackError, setTrackError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState(null);
 
@@ -49,6 +52,13 @@ export default function CareersPage() {
     coverNote: '',
   });
   const [resumeFile, setResumeFile] = useState(null);
+
+  const handleNationalIdChange = (event) => {
+    const nationalId = event.target.value.replace(/[^0-9]/g, '');
+    if (nationalId.length <= 16) {
+      setFormData((previous) => ({ ...previous, nationalId }));
+    }
+  };
 
   const handleCvChange = (e) => {
     const file = e.target.files?.[0];
@@ -75,8 +85,7 @@ export default function CareersPage() {
   };
 
   const mergedJobs = useMemo(() => {
-    const list = adminJobs.length ? adminJobs : JOBS;
-    return list.map((j) => ({
+    return adminJobs.map((j) => ({
       id: j.id,
       title: j.title,
       department: j.department || 'Science & Technology',
@@ -114,12 +123,6 @@ export default function CareersPage() {
   const hasAppliedToJob = (jobId) => {
     if (!isAuthenticated || !user?.email) return false;
     const email = String(user.email).trim().toLowerCase();
-    const inStore = (adminApplications || []).some(
-      (app) =>
-        String(app.jobId) === String(jobId) &&
-        String(app.email || '').trim().toLowerCase() === email
-    );
-    if (inStore) return true;
     try {
       const appliedMap = JSON.parse(localStorage.getItem('portal_applied_jobs') || '{}');
       return Array.isArray(appliedMap[email]) && appliedMap[email].includes(String(jobId));
@@ -141,7 +144,7 @@ export default function CareersPage() {
     setFormData((prev) => ({
       ...prev,
       fullName: prev.fullName || user?.name || '',
-      email: prev.email || user?.email || '',
+      email: user.email,
       phone: prev.phone || user?.phone || '',
     }));
     setApplyJob(job);
@@ -171,7 +174,7 @@ export default function CareersPage() {
         resumeSize: resumeFile?.size || 0,
         resumeType: resumeFile?.type || '',
       });
-      const ref = res?.referenceCode || res?.id || 'APP-' + Math.floor(1000 + Math.random() * 9000);
+      const ref = res.referenceCode;
       try {
         const email = String(user?.email || formData.email || '').trim().toLowerCase();
         if (email) {
@@ -183,6 +186,7 @@ export default function CareersPage() {
         }
       } catch {}
       setSubmittedRef(ref);
+      refreshNotifications();
       toast.success(`Application submitted! Reference: ${ref}`);
       setFormData({
         fullName: '',
@@ -202,39 +206,30 @@ export default function CareersPage() {
 
   const handleTrack = async (e) => {
     e.preventDefault();
+    if (tracking) return;
     if (!trackId.trim()) {
       toast.error('Please enter an application reference code.');
       return;
     }
     const code = trackId.trim().toUpperCase();
+    setTracking(true);
+    setTrackResult(null);
+    setTrackError('');
     try {
       const resp = await fetch(`${BACKEND_URL}/applications/track/${encodeURIComponent(code)}`);
-      if (resp.ok) {
-        const json = await resp.json();
-        const app = json?.data;
-        if (app) {
-          setTrackResult({
-            code: app.id || code,
-            status: app.status || 'PENDING',
-            stage: app.stageLabel || (app.status === 'SHORTLISTED' ? 'Shortlisted for Exam & Interview' : app.status === 'HIRED' ? 'Selected / Onboarding' : app.status === 'REJECTED' ? 'Reviewed - Not Selected' : 'Document Verification & Eligibility Check'),
-            updatedAt: app.updatedAt ? String(app.updatedAt).slice(0, 10) : (app.appliedDate || '2026-11-20'),
-            message: app.notes || `Application for ${app.jobTitle || 'Civil Service Role'} (${app.fullName || 'Candidate'}) is currently ${app.status || 'PENDING'}.`,
-          });
-          toast.success(`Live status loaded for ${app.id || code}`);
-          return;
-        }
+      if (resp.status === 404) {
+        setTrackError('No application found. Check your reference code or National ID and try again.');
+        return;
       }
+      if (!resp.ok) throw new Error('Application lookup failed');
+      const { data } = await resp.json();
+      if (!data) throw new Error('Application progress is missing');
+      setTrackResult(data);
     } catch {
-      // Fallback below
+      setTrackError('Could not load application progress. Please try again.');
+    } finally {
+      setTracking(false);
     }
-    setTrackResult({
-      code,
-      status: 'UNDER_REVIEW',
-      stage: 'Document Verification & Eligibility Check',
-      updatedAt: '2026-11-20',
-      message: 'Your application has been received and verified for civil service criteria evaluation.',
-    });
-    toast.info(`Status retrieved for ${code}`);
   };
 
   const headerStats = [
@@ -265,34 +260,51 @@ export default function CareersPage() {
             <div>
               <h2 className="text-base font-bold text-[#0a4738]">Track Existing Application Status</h2>
               <p className="text-xs text-[#516d63] mt-0.5">
-                Enter your application reference code (e.g. APP-7412 or National ID) to check evaluation progress.
+                Enter your application reference code or National ID to check your progress.
               </p>
             </div>
             <form onSubmit={handleTrack} className="flex gap-2 w-full md:w-auto">
               <input
                 type="text"
                 placeholder="Enter reference ID..."
+                aria-label="Application reference code or National ID"
                 value={trackId}
                 onChange={(e) => setTrackId(e.target.value)}
                 className="px-3.5 py-2 text-xs bg-[#f4faf7] border border-[#dbebe3] rounded-xl text-[#0a4738] focus:outline-none focus:border-[#0d6b52] w-full md:w-64"
               />
               <button
                 type="submit"
-                className="px-4 py-2 bg-[#0d6b52] hover:bg-[#074533] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0"
+                disabled={tracking}
+                className="px-4 py-2 bg-[#0d6b52] hover:bg-[#074533] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0 disabled:opacity-60"
               >
-                Track
+                {tracking ? 'Checking…' : 'Track'}
               </button>
             </form>
           </div>
+          {trackError && <p role="alert" className="mt-4 text-xs text-[#9d3347]">{trackError}</p>}
           {trackResult && (
             <div className="mt-4 p-4 bg-[#e6f7f1] border border-[#b2e2d3] rounded-xl text-xs text-[#0a4738]">
-              <div className="flex items-center justify-between font-bold mb-1">
-                <span>Application: {trackResult.code}</span>
-                <span className="px-2 py-0.5 rounded-full bg-[#0d6b52] text-white text-[10px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-bold" aria-live="polite">
+                <span className="[overflow-wrap:anywhere]">{trackResult.jobTitle} · {trackResult.referenceNumber}</span>
+                <span className={`px-2.5 py-1 rounded-full text-white text-[11px] ${trackResult.stageKey === 'rejected' ? 'bg-[#9d3347]' : 'bg-[#0d6b52]'}`}>
                   {trackResult.status}
                 </span>
               </div>
-              <p className="text-[#36594d]">{trackResult.stage} · {trackResult.message}</p>
+              <ol className="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" aria-label="Application progress">
+                {trackResult.stages?.map((stage) => (
+                  <li
+                    key={stage.key || stage.title}
+                    aria-current={stage.current ? 'step' : undefined}
+                    className={`flex items-center gap-1.5 rounded-lg border p-2 leading-snug ${stage.current
+                      ? 'bg-white border-[#0d6b52] font-bold text-[#0a4738]'
+                      : 'border-[#b2e2d3] text-[#36594d]'}`}
+                  >
+                    {stage.completed && !stage.current && <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />}
+                    {stage.shortLabel || stage.title}
+                    {stage.completed && !stage.current && <span className="sr-only"> (completed)</span>}
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
         </div>
@@ -499,13 +511,19 @@ export default function CareersPage() {
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#0a4738] mb-1">National ID / Fayda Number</label>
+                    <label htmlFor="application-national-id" className="block font-semibold text-[#0a4738] mb-1">
+                      National ID / Fayda Number
+                    </label>
                     <input
+                      id="application-national-id"
                       type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]{16}"
+                      title="Enter exactly 16 digits."
                       required
-                      placeholder="e.g. 100234567"
+                      placeholder="Enter 16 digits"
                       value={formData.nationalId}
-                      onChange={(e) => setFormData({ ...formData, nationalId: e.target.value })}
+                      onChange={handleNationalIdChange}
                       className="w-full px-3 py-2 bg-[#f4faf7] border border-[#dbebe3] rounded-lg focus:outline-none focus:border-[#0d6b52]"
                     />
                   </div>
@@ -517,7 +535,7 @@ export default function CareersPage() {
                         required
                         placeholder="you@example.com"
                         value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        readOnly
                         className="w-full px-3 py-2 bg-[#f4faf7] border border-[#dbebe3] rounded-lg focus:outline-none focus:border-[#0d6b52]"
                       />
                     </div>

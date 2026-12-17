@@ -5,7 +5,7 @@ import SearchBar from '@/components/common/SearchBar';
 import ServiceCard from '@/components/services/ServiceCard';
 import ServiceModal from '@/components/services/ServiceModal';
 import { useAdminSync } from '@/hooks/useAdminSync';
-import { SERVICES, SERVICE_CATEGORIES } from '@/constants/data';
+import { SERVICE_CATEGORIES } from '@/constants/data';
 import { useLanguage } from '@/context/app/LanguageContext';
 
 export default function ServicesPage() {
@@ -16,7 +16,7 @@ export default function ServicesPage() {
   const { t } = useLanguage();
 
   const mergedServices = useMemo(() => {
-    const formattedAdmin = adminServices.map((s) => ({
+    return adminServices.map((s) => ({
       name: s.title || s.name,
       category: s.type === 'TRAINING' ? 'Training' : (s.category || 'Public Service'),
       timeframe: s.timeframe || '3-5 working days',
@@ -36,7 +36,6 @@ export default function ServicesPage() {
         ? s.steps.split('\n')
         : ['Visit the zonal service desk or apply online'],
     }));
-    return [...formattedAdmin, ...SERVICES.filter((s) => !formattedAdmin.some((a) => a.name === (s.title || s.name)))];
   }, [adminServices]);
 
   const filteredServices = useMemo(() => {

@@ -4,13 +4,15 @@ import ContactForm from '@/components/contact/ContactForm';
 import ContactInfo from '@/components/contact/ContactInfo';
 import FAQAccordion from '@/components/contact/FAQAccordion';
 import { useLanguage } from '@/context/app/LanguageContext';
+import { usePublicProfile } from '@/context/app/PublicProfileContext';
 
 export default function ContactPage() {
   const { t } = useLanguage();
+  const { officeAddress } = usePublicProfile();
 
   const headerStats = [
     { label: t('contactStatSLA'), value: '< 24 Hrs', subtext: t('contactStatCommitment'), icon: Clock },
-    { label: t('contactStatOffice'), value: 'Hossana', subtext: t('contactStatRegion'), icon: MapPin },
+    ...(officeAddress ? [{ label: t('contactStatOffice'), value: <span className="text-sm font-semibold [overflow-wrap:anywhere]">{officeAddress}</span>, icon: MapPin }] : []),
     { label: t('contactStatDesk'), value: '8:30 - 17:30', subtext: 'Mon - Fri', icon: Calendar },
     { label: t('contactStatSupport'), value: t('servicesStatFree'), subtext: t('contactStatAssistance'), icon: ShieldCheck },
   ];

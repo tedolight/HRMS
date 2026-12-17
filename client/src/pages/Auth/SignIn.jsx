@@ -11,9 +11,7 @@ export default function SignIn() {
       <div className="max-w-md w-full bg-white rounded-3xl p-8 sm:p-10 border border-[#dbebe3] shadow-lg">
         {/* Brand Header */}
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-[#092b24] flex items-center justify-center mx-auto mb-4 shadow-md">
-            <BrandLogo className="w-8 h-9" />
-          </div>
+          <BrandLogo className="w-16 h-16 mx-auto mb-4" />
           <h2 className="text-2xl font-extrabold text-[#0a4738]">
             {t('signInTitle')}
           </h2>
