@@ -10,13 +10,8 @@ export const validateApplication = [
     .withMessage('Full name must be between 2 and 100 characters.'),
 
   body('nationalId')
-    .trim()
-    .notEmpty()
-    .withMessage('National ID number is required.')
-    .matches(/^\d+$/)
-    .withMessage('National ID must contain numbers only (no letters or special characters).')
-    .isLength({ min: 4, max: 20 })
-    .withMessage('National ID must be between 4 and 20 digits.'),
+    .custom((value) => typeof value === 'string' && /^[0-9]{16}$/.test(value))
+    .withMessage('National ID must be exactly 16 digits.'),
 
   body('email')
     .trim()
