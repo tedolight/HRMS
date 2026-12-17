@@ -1,0 +1,197 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Ethiopic:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Noto Sans Ethiopic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  
+  --color-primary: #0d6b52;
+  --color-primary-hover: #0a5742;
+  --color-primary-dark: #074533;
+  --color-primary-light: #e6f7f1;
+  --color-primary-subtle: #f0fbf7;
+  
+  --color-emerald-accent: #00b887;
+  --color-emerald-glow: rgba(0, 184, 135, 0.15);
+  
+  --color-navy: #092f24;
+  --color-navy-dark: #06221a;
+  --color-navy-light: #0f3d30;
+  
+  --color-accent: #d4a843;
+  --color-accent-light: #fef8ec;
+  
+  --color-bg: #f4faf7;
+  --color-surface: #ffffff;
+  
+  --color-text: #0a4738;
+  --color-text-secondary: #516d63;
+  --color-text-muted: #7c988e;
+  
+  --color-border: #dbebe3;
+  --color-border-subtle: #edf5f1;
+  
+  --color-heading: #0a4738;
+  --color-heading-hover: #0d6b52;
+  
+  --color-page: #f4faf7;
+  --color-brand: #00b887;
+  --color-icon-bg: #e6f7f1;
+  --color-sidebar-bg: #092f24;
+  --color-sidebar-bottom: #06221a;
+  --color-sidebar-text: #d1fae5;
+  --color-sidebar-muted: #86b9a7;
+}
+
+/* Force light mode regardless of OS theme */
+:root {
+  --font-sans: "Inter", "Noto Sans Ethiopic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  color: #0a4738;
+  background-color: #f4faf7;
+  color-scheme: light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: #f4faf7;
+  color: #0a4738;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:where(h1, h2, h3, h4, h5, h6):not([class*="text-"]) {
+  color: #0a4738;
+  font-family: var(--font-sans);
+}
+
+button, input, textarea, select {
+  font-family: var(--font-sans);
+  font-size: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Card Styling */
+.card-surface {
+  background-color: #ffffff;
+  border: 1px solid #dbebe3;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(10, 47, 36, 0.03);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-surface:hover {
+  border-color: #b9ddd1;
+  box-shadow: 0 8px 24px -4px rgba(10, 47, 36, 0.08);
+}
+
+/* Micro-interactions & animations */
+.hover-lift {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -4px rgba(10, 47, 36, 0.08);
+}
+
+.glass-header {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Table rows smooth hover */
+table tbody tr {
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+table tbody tr:hover {
+  background-color: #f0fbf7;
+}
+
+/* Selection color matching client */
+::selection {
+  background-color: #d1fae5;
+  color: #064e3b;
+}
+
+/* Focus outline utility matching client */
+*:focus-visible {
+  outline: 2px solid #0d6b52;
+  outline-offset: 2px;
+}
+
+/* Icon circle tones */
+.tone-green {
+  color: #0d6b52;
+  background-color: #e6f7f1;
+}
+
+.tone-amber {
+  color: #b45309;
+  background-color: #fef3c7;
+}
+
+.tone-blue {
+  color: #0369a1;
+  background-color: #e0f2fe;
+}
+
+.tone-lavender {
+  color: #6d28d9;
+  background-color: #ede9fe;
+}
+
+/* Status dots */
+.status-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: currentColor;
+}
+
+/* Scrollbars matching client */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c7ded5;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9cbdaf;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background: #145341;
+  border-radius: 9999px;
+}
