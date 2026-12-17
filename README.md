@@ -1,36 +1,159 @@
-# Hadiya HRMS
+# Hadiya Zone Science & IT Department — HRMS
 
-The backend runs from a Git checkout with `npm.cmd start`. Start the **MySQL** service in XAMPP before starting HRMS.
+A full-stack **Human Resource Management System (HRMS)** built for the **Hadiya Zone Innovation & Technology Department**. The platform unifies workforce administration, employee self-service, department head approvals, public recruitment, and institutional services across four dedicated frontend portals backed by a centralized Express and MySQL/MariaDB API.
 
-The server uses the standard local XAMPP settings by default. It connects to MariaDB at `127.0.0.1:3306` as the local `root` user. On startup it creates the selected database when needed, applies `server/src/database/schema.sql`, and loads the starter data or imports the previous local records. An empty admin table triggers the first Super Admin prompt in an interactive terminal. Save the email and password you choose.
+---
 
-Use `server/.env.example` as a template for private `server/.env` settings. Admin, Employee, and Applicant sign-ins use signed JWTs with an eight-hour default lifetime. `JWT_EXPIRES_IN` controls that lifetime. During local setup, the server creates a private key in `server/data/` if `JWT_SECRET` is blank. In production, set `JWT_SECRET` to a random secret of at least 32 bytes. Existing users need to sign in again after upgrading to JWT sign-in.
+## System Architecture
 
-## Database selection
+| Module | Directory | Description |
+| --- | --- | --- |
+| **Backend API** | [`server/`](./server) | Centralized REST API, JWT authentication, role-based access control, PDF/workbook generation, and MySQL/MariaDB persistence |
+| **Admin Portal** | [`admin/`](./admin) | HR & institutional management console for staff, departments, job grades, attendance, leave, payroll, recruitment, and governance |
+| **Employee Portal** | [`employee/`](./employee) | Self-service portal for employees and team leaders to manage attendance, leave requests, payslips, career milestones, reports, and rewards |
+| **Department Head Portal** | [`head/`](./head) | Dedicated portal for department heads to oversee team leaders, review escalated leave requests, and manage notifications |
+| **Public & Applicant Portal** | [`client/`](./client) | Public-facing website for institutional information, services, documents, news, job vacancies, applicant sign-in, and enquiries |
 
-- `hrms_hadiya_db` is the standard database for this project. The server continues to use an existing compatible installation there.
-- If another HRMS project already uses that name with a different schema, this server uses `hrms_teddy_db` on that computer.
-- Set the `DB_NAME` environment variable before starting if you need to select another compatible database explicitly. `DB_HOST`, `DB_PORT`, `DB_USER`, and `DB_PASSWORD` also support nonstandard MariaDB setups.
+---
 
-Check the active name and connection status after startup. [Database check](http://localhost:3000/api/health/db)
+## Key Capabilities
 
-## Database files
+- **Workforce & Organization Management**: Employee directory, onboarding, personal/job/salary/emergency records, department hierarchy, org chart visualization, and job grade management.
+- **Attendance & Leave Workflows**: Daily attendance tracking, check-in logs, late arrival monitoring, shift settings, and multi-tier leave approval workflows (**Employee → Team Leader → Department Head / Admin**).
+- **Payroll & Compensation**: Payroll run management, deductions, salary calculations, lock notices, and downloadable payslips.
+- **Recruitment & Public Portal**: Public vacancy listings, applicant registration and authentication, hiring pipeline tracking, document publishing, news announcements, and public enquiry handling.
+- **Growth, Recognition & Governance**: Career milestone tracking, employee reports, rewards and recognition, discipline/penalties management, and role-based system settings.
+- **Security & Authentication**: Role-scoped JWT authentication (`bcryptjs` password hashing, `helmet` security headers, `express-validator` input validation, and configurable token lifetimes).
 
-| File                                        | Purpose                                                                           |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `server/src/database/schema.sql`            | Tables for accounts, workforce, attendance, leave, payroll, and the public portal |
-| `server/src/database/schemaBootstrapper.js` | Database selection, automatic schema setup, and legacy data import                |
-| `server/src/database/seed.js`               | First Super Admin setup                                                           |
-| `server/src/database/migrate.js`            | Optional command-line migration entry point                                       |
+---
 
-`npm.cmd run migrate` applies the schema and any pending import. `npm.cmd run setup:admin` can create the first admin separately. For an unattended first-admin setup, supply `HRMS_INITIAL_ADMIN_EMAIL` and `HRMS_INITIAL_ADMIN_PASSWORD` as private environment variables.
+## Tech Stack
 
-## Move an existing installation
+- **Frontend**: React 19, Vite, Tailwind CSS v4, React Router, Zustand, React Hook Form, Zod, Axios, Lucide React
+- **Backend**: Node.js (ESM), Express 5, MySQL / MariaDB (`mysql2`), JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, `jspdf`, `helmet`, `morgan`
+- **Testing**: Node.js built-in test runner (`node --test`) for unit and integration suites
 
-MariaDB holds employee accounts, department assignments, job grades, attendance, leave, payroll, applications, enquiries, and the other portal records. The first startup after upgrading imports `server/data/store.json` once. Keep the old file in a private backup alongside your SQL export.
+---
 
-1. On the old PC, let the updated backend start once so it can finish the import. Then stop the HRMS backend and keep XAMPP MySQL running.
-2. In phpMyAdmin, select the database shown by your HRMS health check. Use **Export → Custom → SQL** and export all tables with both structure and data. Leave **Add CREATE DATABASE / USE statement** unchecked. Start XAMPP Apache for phpMyAdmin. [phpMyAdmin](http://localhost/phpmyadmin/)
-3. On the new PC, create an empty database for this installation and import the SQL into it. If you chose a custom name, set `DB_NAME` to that name before starting the backend.
-4. If you exported the old SQL database before upgrading, include the matching `server/data/store.json` on the new PC for the one-time import. Keep the SQL export, the legacy file, and your environment settings private.
-5. Start HRMS and sign in with the restored accounts. Check a few employee, attendance, leave, payroll, and application records.
+## Repository Structure
+
+```text
+HRMS/
+├── admin/          # HR & System Administration Portal (React + Vite)
+├── client/         # Public & Applicant Portal (React + Vite)
+├── employee/       # Employee & Team Leader Portal (React + Vite)
+├── head/           # Department Head Portal (React + Vite, port 5176)
+├── server/         # Express REST API, database schema, models, and tests
+│   ├── src/
+│   │   ├── config/         # Environment and database configuration
+│   │   ├── controllers/    # Route handlers (admin, auth, client, employee, head)
+│   │   ├── database/       # schema.sql, schemaBootstrapper.js, migrate.js, seed.js
+│   │   ├── models/         # Data access models and unified dataStore
+│   │   ├── routes/         # Modular Express routers
+│   │   ├── services/       # Business logic and auth session services
+│   │   ├── utils/          # Response helpers, PDF/workbook, and date utilities
+│   │   └── validators/     # Request validation schemas
+│   └── test/               # Unit and integration test suites
+└── package.json    # Root workspace scripts
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js** (v20+ recommended) and **npm**
+- **MySQL / MariaDB** (e.g., via XAMPP or standalone MariaDB server)
+
+### 1. Install Dependencies
+
+Install dependencies across all five modules from the repository root:
+
+```bash
+npm run install:all
+```
+
+### 2. Configure Environment Variables
+
+Create private `.env` files for the backend (and frontends if overriding API URLs). In `server/.env`:
+
+```env
+PORT=3000
+NODE_ENV=development
+
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=hrms_hadiya_db
+
+JWT_SECRET=replace-with-a-random-32-byte-secret
+JWT_EXPIRES_IN=8h
+```
+
+> **Note**: In local development, if `JWT_SECRET` is omitted, the server generates a local key in `server/data/`. In production, always set a strong random `JWT_SECRET` of at least 32 bytes.
+
+### 3. Initialize Database & Super Admin
+
+Start your MySQL/MariaDB service, then run the schema migration and optional Super Admin setup:
+
+```bash
+npm run migrate
+npm run setup:admin
+```
+
+On startup, the backend also automatically bootstraps `server/src/database/schema.sql` if the target database has not been initialized yet.
+
+### 4. Run the Applications
+
+Start the backend API server (default `http://localhost:3000`):
+
+```bash
+npm run dev
+```
+
+In separate terminals, start the frontend portals as needed:
+
+```bash
+npm run dev --prefix admin
+npm run dev --prefix employee
+npm run dev --prefix head      # Runs on port 5176
+npm run dev --prefix client
+```
+
+Verify database connectivity after startup via the health check endpoint:
+
+```text
+GET http://localhost:3000/api/health/db
+```
+
+---
+
+## Scripts & Testing
+
+### Root Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run install:all` | Install dependencies for `server`, `admin`, `client`, `employee`, and `head` |
+| `npm run dev` | Start the backend server in watch mode (`nodemon`) |
+| `npm start` | Start the backend server in standard mode |
+| `npm run migrate` | Apply database schema and run pending data migrations |
+| `npm run setup:admin` | Create or update the initial Super Admin account |
+
+### Server Tests & Frontend Builds
+
+```bash
+# Run all backend tests (unit + integration)
+npm test --prefix server
+
+# Run unit tests only
+npm run test:unit --prefix server
+
+# Build any frontend portal for production
+npm run build --prefix admin
+npm run build --prefix employee
+npm run build --prefix head
+npm run build --prefix client
+```
