@@ -1,5 +1,6 @@
+import { requireSession, endSession } from '../../services/auth/session.js';
 import { Router } from 'express';
-import { adminLogin, getAdminProfile } from '../../controllers/admin/auth.controller.js';
+import { adminLogin, getAdminProfile, updateAdminProfile, updateAdminCredentials } from '../../controllers/admin/auth.controller.js';
 import dashboardRoutes from './dashboard.routes.js';
 import employeeRoutes from './employee.routes.js';
 import departmentRoutes from './department.routes.js';
@@ -13,10 +14,14 @@ import communicationRoutes from './communication.routes.js';
 import notificationRoutes from './notification.routes.js';
 import reportRoutes from './report.routes.js';
 import settingsRoutes from './settings.routes.js';
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from '../../models/dataStore.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 
 const router = Router();
+
+router.post('/auth/login', adminLogin);
+router.post('/auth/logout', endSession('admin'));
+router.use(requireSession('admin'));
 
 // Master Admin API Index (GET /api/admin)
 router.get('/', (req, res) => {
@@ -68,9 +73,10 @@ router.get('/', (req, res) => {
   );
 });
 
-// Admin Authentication
-router.post('/auth/login', adminLogin);
+// Admin account
 router.get('/auth/me', getAdminProfile);
+router.put('/auth/me', updateAdminProfile);
+router.put('/auth/credentials', updateAdminCredentials);
 
 // Core Modules
 router.use('/dashboard', dashboardRoutes);

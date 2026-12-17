@@ -1,4 +1,4 @@
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from '../../models/dataStore.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 
 export const getAttendanceOverview = (req, res) => {
@@ -19,7 +19,7 @@ export const getLateArrivals = (req, res) => {
   return sendSuccess(res, late, 'Late arrivals retrieved.');
 };
 
-export const checkIn = (req, res) => {
+export const checkIn = async (req, res) => {
   const { employeeId, status = 'Present', checkIn, checkOut, checkInIp } = req.body;
   if (!employeeId) {
     return sendError(res, 'employeeId is required.', 400);
@@ -27,7 +27,7 @@ export const checkIn = (req, res) => {
   const employee = dataStore.getEmployeeById(employeeId);
   const date = new Date().toISOString().split('T')[0];
 
-  const log = dataStore.recordAttendance({
+  const log = await dataStore.change(() => dataStore.recordAttendance({
     employeeId,
     employeeName: employee ? employee.name : 'Staff Member',
     department: employee ? employee.department : 'General IT',
@@ -37,7 +37,7 @@ export const checkIn = (req, res) => {
     checkOut: checkOut || null,
     checkInIp: checkInIp || req.ip || '127.0.0.1',
     checkInVerification: 'Verified',
-  });
+  }));
 
   return sendSuccess(res, log, 'Attendance recorded successfully.', 201);
 };
@@ -47,8 +47,8 @@ export const getAttendanceSettings = (req, res) => {
   return sendSuccess(res, settings, 'Attendance settings retrieved.');
 };
 
-export const updateAttendanceSettings = (req, res) => {
-  const settings = dataStore.updateAttendanceSettings(req.body);
+export const updateAttendanceSettings = async (req, res) => {
+  const settings = await dataStore.change(() => dataStore.updateAttendanceSettings(req.body));
   return sendSuccess(res, settings, 'Attendance settings updated.');
 };
 

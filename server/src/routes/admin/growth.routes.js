@@ -7,6 +7,8 @@ import {
   createDiscipline,
   deleteDiscipline,
   getCareerHistory,
+  createCareerMilestone,
+  cancelCareerMilestone,
   promoteEmployee,
 } from '../../controllers/admin/growth.controller.js';
 
@@ -24,7 +26,8 @@ router.delete('/discipline/:id', deleteDiscipline);
 
 // Career
 router.get('/career', getCareerHistory);
-router.post('/career', promoteEmployee);
+router.post('/career', createCareerMilestone);
+router.patch('/career/:id/cancel', cancelCareerMilestone);
 router.post('/career/promote', promoteEmployee);
 
 export default router;

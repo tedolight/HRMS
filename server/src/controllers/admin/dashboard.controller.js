@@ -1,4 +1,4 @@
-import { dataStore } from '../../database/dataStore.js';
+import { dataStore } from '../../models/dataStore.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 
 export const getDashboardSummary = (req, res) => {
